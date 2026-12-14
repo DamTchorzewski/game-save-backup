@@ -15,6 +15,7 @@
     "format:check": "dotnet format SaveVault.slnx --verify-no-changes && prettier --check .",
     "lint": "dotnet build SaveVault.slnx -c Release -warnaserror",
     "test": "dotnet test --solution SaveVault.slnx -c Release",
+    "test:adapters": "dotnet test --project tests/SaveVault.Infrastructure.Tests -c Release",
     "check": "pnpm format:check && pnpm lint && pnpm test",
     "build": "node scripts/publish.mjs",
     "changelog": "git-cliff --output CHANGELOG.md"
