@@ -1,0 +1,7 @@
+{
+  "Tide": {
+    "winePrefix": "{{root}}/heroic/prefixes/Tide Tales",
+    "wineVersion": { "name": "Proton - GE", "type": "proton" }
+  },
+  "version": "v0"
+}

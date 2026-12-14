@@ -11,6 +11,9 @@ public sealed record AppPaths(string Data, string Cache)
 
     public string Catalog => Path.Combine(Data, "catalog.db");
 
+    /// <summary>The user's own games and save paths, in the Ludusavi manifest format (docs/game-detection.md).</summary>
+    public string CustomGames => Path.Combine(Data, "custom-games.yaml");
+
     /// <summary>The OS locations: %APPDATA% / %LOCALAPPDATA% on Windows, the XDG folders on Linux.</summary>
     public static AppPaths ForCurrentUser()
     {
