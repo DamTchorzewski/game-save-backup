@@ -1,0 +1,21 @@
+# Decisions
+
+The index of the architecture decision records in [adr/](adr) and the decisions that are not about the architecture.
+A changed decision is a new record; the old one gets the status "superseded".
+
+## Architecture decision records
+
+| #                                                      | Decision                                                  | Status   |
+| ------------------------------------------------------ | --------------------------------------------------------- | -------- |
+| [0001](adr/0001-dotnet-avalonia-clean-architecture.md) | .NET 10 and Avalonia with a clean architecture            | accepted |
+| [0002](adr/0002-own-content-defined-chunk-store.md)    | own content-defined, deduplicated chunk store             | accepted |
+| [0003](adr/0003-ludusavi-manifest-at-runtime.md)       | download the Ludusavi manifest at run time, never ship it | accepted |
+
+## Other decisions
+
+| Date       | Decision                                                                                                    |
+| ---------- | ----------------------------------------------------------------------------------------------------------- |
+| 2026-12-14 | MIT, holder DamReboot IT Damian Chabracki; private repository until the `v1.0.0` launch checklist is done.  |
+| 2026-12-14 | Windows and Linux (Steam Deck included) for 1.0; macOS, own cloud accounts and save sharing are out of 1.0. |
+| 2026-12-14 | No telemetry; the only network calls are the manifest download, the rclone download and the user's remote.  |
+| 2026-12-14 | A root `package.json` wraps the dotnet commands in the standard script names (`standards/dotnet.md`).       |
