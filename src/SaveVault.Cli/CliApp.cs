@@ -1,6 +1,10 @@
 using System.CommandLine;
 using System.Globalization;
 
+using Microsoft.Extensions.Logging.Abstractions;
+
+using SaveVault.Application.Games;
+using SaveVault.Infrastructure.Games;
 using SaveVault.Infrastructure.Platform;
 using SaveVault.Storage;
 using SaveVault.Storage.Snapshots;
@@ -17,9 +21,11 @@ public static class CliApp
     public const int Unhealthy = 2;
 
     public static async Task<int> RunAsync(string[] args, TextWriter output, TextWriter error,
-        AppPaths? paths = null, CancellationToken cancellationToken = default)
+        AppPaths? paths = null, Func<ScanGames>? scanner = null, CancellationToken cancellationToken = default)
     {
-        paths ??= AppPaths.ForCurrentUser();
+        var appPaths = paths ?? AppPaths.ForCurrentUser();
+        paths = appPaths;
+        scanner ??= () => GameScanner.Create(appPaths, GameScanner.CreateHttpClient(), NullLoggerFactory.Instance);
         var vaultOption = new Option<string>("--vault", "-v")
         {
             Description = "The vault folder (default: the app's vault in the user data folder).",
@@ -29,8 +35,9 @@ public static class CliApp
 
         var root = new RootCommand("SaveVault: versioned, deduplicated backups of game saves.");
         root.Options.Add(vaultOption);
-        var context = new CliContext(vaultOption, output, error);
+        var context = new CliContext(vaultOption, output, error, scanner);
         root.Subcommands.Add(VaultCommands.Build(context));
+        root.Subcommands.Add(GamesCommand.Build(context));
         root.Subcommands.Add(BackupCommand.Build(context));
         root.Subcommands.Add(SnapshotCommands.BuildList(context));
         root.Subcommands.Add(SnapshotCommands.BuildShow(context));
@@ -47,7 +54,11 @@ public static class CliApp
 }
 
 /// <summary>What every command needs: the vault option and the output.</summary>
-internal sealed record CliContext(Option<string> VaultOption, TextWriter Output, TextWriter Error)
+internal sealed record CliContext(
+    Option<string> VaultOption,
+    TextWriter Output,
+    TextWriter Error,
+    Func<ScanGames> Scanner)
 {
     public Vault OpenVault(ParseResult result) => Vault.Open(result.GetValue(VaultOption)!);
 
