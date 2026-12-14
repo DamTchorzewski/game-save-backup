@@ -22,6 +22,13 @@ public static class SafePath
             throw new VaultException($"'{relative}' is not a relative path.");
         }
 
+        // Snapshots travel between machines: a path that is rooted on Windows ("C:/...") is refused on every OS, so a
+        // snapshot made on Linux can always be restored on Windows and the reverse.
+        if (relative.Length >= 2 && char.IsAsciiLetter(relative[0]) && relative[1] == ':')
+        {
+            throw new VaultException($"'{relative}' starts with a drive letter.");
+        }
+
         foreach (var segment in relative.Split('/'))
         {
             if (segment.Length == 0 || segment is "." or "..")
