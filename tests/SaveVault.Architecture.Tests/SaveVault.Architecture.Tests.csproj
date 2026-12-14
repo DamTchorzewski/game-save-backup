@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The dependency rule of docs/architecture.md, tested rather than trusted. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SaveVault.Cli\SaveVault.Cli.csproj" />
+    <ProjectReference Include="..\..\src\SaveVault.Watcher\SaveVault.Watcher.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <PackageReference Include="NetArchTest.Rules" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

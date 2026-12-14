@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SaveVault.Application/SaveVault.Application.csproj" />
+    <Project Path="src/SaveVault.Cli/SaveVault.Cli.csproj" />
+    <Project Path="src/SaveVault.Desktop/SaveVault.Desktop.csproj" />
+    <Project Path="src/SaveVault.Domain/SaveVault.Domain.csproj" />
+    <Project Path="src/SaveVault.Infrastructure/SaveVault.Infrastructure.csproj" />
+    <Project Path="src/SaveVault.Storage/SaveVault.Storage.csproj" />
+    <Project Path="src/SaveVault.Watcher/SaveVault.Watcher.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SaveVault.Application.Tests/SaveVault.Application.Tests.csproj" />
+    <Project Path="tests/SaveVault.Architecture.Tests/SaveVault.Architecture.Tests.csproj" />
+    <Project Path="tests/SaveVault.Domain.Tests/SaveVault.Domain.Tests.csproj" />
+    <Project Path="tests/SaveVault.Infrastructure.Tests/SaveVault.Infrastructure.Tests.csproj" />
+    <Project Path="tests/SaveVault.Storage.Tests/SaveVault.Storage.Tests.csproj" />
+  </Folder>
+</Solution>

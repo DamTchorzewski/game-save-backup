@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The chunk store: FastCDC, BLAKE3, Zstandard, packs, snapshots, restore, prune. Format: docs/storage-format.md. -->
+  <PropertyGroup>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Blake3" />
+    <PackageReference Include="ZstdSharp.Port" />
+    <PackageReference Include="System.IO.Hashing" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SaveVault.Storage.Tests" />
+    <InternalsVisibleTo Include="SaveVault.Storage.Benchmarks" />
+  </ItemGroup>
+</Project>

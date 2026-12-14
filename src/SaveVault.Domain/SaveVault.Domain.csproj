@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Entities and value objects. No package reference outside the BCL (tested in SaveVault.Architecture.Tests). -->
+</Project>
