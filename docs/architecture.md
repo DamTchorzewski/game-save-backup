@@ -29,6 +29,8 @@ on-disk format of the store is in [storage-format.md](storage-format.md).
   snapshots, restore, prune. Its own tests, including property tests.
 - **Infrastructure**: implements the ports: the store adapter, the launcher detectors, the manifest client, the rclone
   client, the SQLite catalog, the process watcher, the OS paths.
+  How a scan finds games and saves (detectors, manifest, Wine/Proton prefixes, globbing) is in
+  [game-detection.md](game-detection.md).
 - **Hosts**: the composition roots. Each wires the same use cases into a UI, a background service or a terminal.
 
 The dependency rule is enforced by `tests/SaveVault.Architecture.Tests`.
