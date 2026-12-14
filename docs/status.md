@@ -4,7 +4,7 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
 
 | #   | Milestone                                               | State       |
 | --- | ------------------------------------------------------- | ----------- |
-| M0  | bootstrap: solution, tooling, CI, community files, ADRs | in progress |
+| M0  | bootstrap: solution, tooling, CI, community files, ADRs | done        |
 | M1  | chunk store                                             | not started |
 | M2  | game detection                                          | not started |
 | M3  | desktop UI                                              | not started |
