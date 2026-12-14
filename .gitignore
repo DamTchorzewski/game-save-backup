@@ -1,0 +1,26 @@
+# .NET build output
+bin/
+obj/
+artifacts/
+TestResults/
+*.user
+*.suo
+.vs/
+.idea/
+*.DotSettings.user
+BenchmarkDotNet.Artifacts/
+
+# Node tooling (husky, commitlint, prettier)
+node_modules/
+
+# env files (secrets never go to git; the example file is tracked)
+.env*
+!.env.example
+
+# local working files and assistants' worktrees (standards/scratch.md, git.md)
+.scratch/
+/.claude/worktrees/
+
+# OS
+.DS_Store
+Thumbs.db
