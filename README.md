@@ -1,0 +1,124 @@
+<h1 align="center">SaveVault</h1>
+
+<p align="center"><b>Every version of every game save, deduplicated, guarded against corruption and synced encrypted to
+the cloud you already have. Windows, Linux and the Steam Deck.</b></p>
+
+<p align="center">
+  <a href="https://github.com/DamTchorzewski/savevault/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/DamTchorzewski/savevault/build.yml?branch=main&style=flat&label=build"></a>
+  <a href="https://github.com/DamTchorzewski/savevault/releases"><img alt="Release" src="https://img.shields.io/github/v/release/DamTchorzewski/savevault?style=flat&include_prereleases"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat"></a>
+  <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4?style=flat">
+  <img alt="Avalonia 12" src="https://img.shields.io/badge/Avalonia-12-8B44AC?style=flat">
+</p>
+
+> **Status:** in development, private until `v1.0.0`. What works today is in [docs/status.md](docs/status.md); the
+> road to 1.0 is in [docs/plan.md](docs/plan.md).
+
+## Features
+
+Planned for 1.0 ([plan](docs/plan.md)); each line moves from the plan to this list when it is built and tested.
+
+## About
+
+SaveVault finds your games (Steam, Epic, GOG, Heroic, Lutris and more), backs up their saves automatically and keeps
+every version without wasting disk: saves are split into content-defined chunks, so a hundred snapshots of a campaign
+cost little more than one.
+
+- **Local-first**: no account, no telemetry ([docs/privacy.md](docs/privacy.md)).
+- **Save locations** come from the community [Ludusavi manifest](https://github.com/mtkennerly/ludusavi-manifest)
+  (compiled from [PCGamingWiki](https://www.pcgamingwiki.com)), downloaded at run time and credited in the app.
+
+## Tech stack
+
+|         |                                                                                                            |
+| ------- | ---------------------------------------------------------------------------------------------------------- |
+| Stack   | .NET 10 (C#), clean architecture ([ADR 0001](docs/adr/0001-dotnet-avalonia-clean-architecture.md))         |
+| UI      | Avalonia 12, FluentAvalonia, CommunityToolkit.Mvvm                                                         |
+| Storage | own chunk store: FastCDC, BLAKE3, Zstandard ([ADR 0002](docs/adr/0002-own-content-defined-chunk-store.md)) |
+| Tests   | xUnit v3, FsCheck, NSubstitute, NetArchTest                                                                |
+| Tooling | pnpm scripts around `dotnet`, husky, commitlint, Prettier, git-cliff                                       |
+
+Code, comments, documentation and commits are in English.
+
+## Quick start
+
+```bash
+git clone https://github.com/DamTchorzewski/savevault && cd savevault
+pnpm install
+dotnet run --project src/SaveVault.Desktop
+```
+
+Requirements: .NET 10 SDK (`global.json`), Node 22 (`.nvmrc`) and pnpm 11 (`packageManager`) for the scripts and hooks.
+
+## Scripts
+
+| Script              | Does                                                                        |
+| ------------------- | --------------------------------------------------------------------------- |
+| `pnpm format`       | `dotnet format` and Prettier                                                |
+| `pnpm format:check` | the same, verify only                                                       |
+| `pnpm lint`         | Release build, warnings as errors (the analyzers are the linter)            |
+| `pnpm test`         | every test project                                                          |
+| `pnpm check`        | `format:check`, `lint`, `test`                                              |
+| `pnpm build`        | self-contained builds for `win-x64` and `linux-x64` in `artifacts/publish/` |
+| `pnpm changelog`    | `CHANGELOG.md` from the commits (git-cliff)                                 |
+
+## Configuration
+
+SaveVault reads no environment variables; everything is in the app's settings ([docs/architecture.md](docs/architecture.md#data-locations)).
+
+## Structure
+
+```
+src/
+  SaveVault.Domain/          entities, value objects
+  SaveVault.Application/     use cases and ports
+  SaveVault.Storage/         ★ the chunk store (docs/storage-format.md)
+  SaveVault.Infrastructure/  adapters: store, launchers, manifest, rclone, catalog, OS
+  SaveVault.Desktop/         Avalonia app
+  SaveVault.Watcher/         background worker
+  SaveVault.Cli/             savevault-cli
+tests/                       one test project per layer + architecture tests
+docs/                        documentation, ADRs in docs/adr/
+scripts/publish.mjs          pnpm build
+```
+
+## Branches and workflows
+
+Work happens on `<type>/<topic>` branches merged into `develop` and released into `main`, with Conventional Commits,
+as in the shared `reops/standards` (`git.md`, `workflows.md`, `dotnet.md`, `open-source.md`). CI is
+[ci.yml](.github/workflows/ci.yml), builds are [build.yml](.github/workflows/build.yml).
+
+**Departures from the standards (and why)**
+
+- No `deploy.yml` and no `weekly.yml`: nothing is hosted; releases are built from tags.
+- The three executables share one self-contained folder instead of being single files
+  ([ADR 0001](docs/adr/0001-dotnet-avalonia-clean-architecture.md)).
+
+## Documentation
+
+| Document                                         | Covers                                |
+| ------------------------------------------------ | ------------------------------------- |
+| [docs/plan.md](docs/plan.md)                     | scope of 1.0, milestones, risks       |
+| [docs/status.md](docs/status.md)                 | what works now                        |
+| [docs/architecture.md](docs/architecture.md)     | layers, principles, data locations    |
+| [docs/storage-format.md](docs/storage-format.md) | the on-disk format of the store       |
+| [docs/decisions.md](docs/decisions.md)           | index of the ADRs and other decisions |
+| [docs/testing.md](docs/testing.md)               | test projects and how to run them     |
+| [docs/privacy.md](docs/privacy.md)               | every network call and what it sends  |
+| [docs/repository.md](docs/repository.md)         | GitHub settings (owner checklist)     |
+
+## Contributing
+
+See [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md). Issues labelled `good first issue` are a good start.
+
+## License
+
+[MIT](LICENSE) © 2026 DamReboot IT Damian Chabracki.
+
+---
+
+<p align="center"><a href="https://damreboot.pl"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/company-dark.svg"><img src="docs/images/damreboot/company-light.svg" alt="damreboot.pl: company website" height="36"></picture></a><a href="https://www.linkedin.com/in/damian-tchorzewski-3b2388275/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/linkedin-dark.svg"><img src="docs/images/damreboot/linkedin-light.svg" alt="LinkedIn: let's connect" height="36"></picture></a><a href="mailto:damianchabracki@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/email-dark.svg"><img src="docs/images/damreboot/email-light.svg" alt="E-mail: write to me" height="36"></picture></a></p>
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/engineered-dark.svg"><img src="docs/images/damreboot/engineered-light.svg" alt="" height="33" align="middle"></picture> Engineered by <b>Damian Chabracki</b> (DamReboot IT)
+</p>

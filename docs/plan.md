@@ -78,26 +78,26 @@ and updates), xUnit v3, FsCheck, NSubstitute, NetArchTest.
 
 ## Milestones
 
-| #  | Branch                  | Delivers                                                                                          | Done when                                                       |
-| -- | ----------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| M0 | `chore/bootstrap`       | solution per `dotnet.md`, package.json wrapper, CI, `.github/` community files, docs skeleton, ADR 0001-0003 | `pnpm check` and CI green                                       |
-| M1 | `feat/chunk-store`      | FastCDC + BLAKE3 + Zstd + packs + snapshots + restore + prune/GC, CLI commands                     | property tests (restore = original, dedup ratio on fixtures), benchmark in docs |
-| M2 | `feat/game-detection`   | manifest client and cache, launcher detectors (Steam, Epic, GOG, Heroic, Lutris first), path resolution incl. Proton | fixture-based tests per launcher on both OSes                   |
-| M3 | `feat/desktop-ui`       | Avalonia app: library, game page with snapshot timeline and diff, backup/restore, settings, light/dark | UI smoke test (Avalonia.Headless), keyboard and gamepad navigation |
-| M4 | `feat/guard-watcher`    | Corruption Guard rules, process watcher service, scheduled backups, tray, notifications            | guard rules unit-tested; watcher CPU measured and documented     |
-| M5 | `feat/cloud-sync`       | encryption, rclone integration, remote setup wizard, upload/download, conflict handling             | e2e against a local rclone remote (folder, MinIO-compatible) in CI |
-| M6 | `feat/profiles`         | profiles/slots, atomic switch, more launchers (Xbox, Ubisoft, EA)                                  | switch tested with a crash-in-the-middle fixture                 |
-| M7 | `chore/launch`          | Velopack installers, AppImage, Steam Deck check, README with hero GIF, docs, `v1.0.0`               | `open-source.md` launch checklist complete                       |
+| #   | Branch                | Delivers                                                                                                             | Done when                                                                       |
+| --- | --------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| M0  | `chore/bootstrap`     | solution per `dotnet.md`, package.json wrapper, CI, `.github/` community files, docs skeleton, ADR 0001-0003         | `pnpm check` and CI green                                                       |
+| M1  | `feat/chunk-store`    | FastCDC + BLAKE3 + Zstd + packs + snapshots + restore + prune/GC, CLI commands                                       | property tests (restore = original, dedup ratio on fixtures), benchmark in docs |
+| M2  | `feat/game-detection` | manifest client and cache, launcher detectors (Steam, Epic, GOG, Heroic, Lutris first), path resolution incl. Proton | fixture-based tests per launcher on both OSes                                   |
+| M3  | `feat/desktop-ui`     | Avalonia app: library, game page with snapshot timeline and diff, backup/restore, settings, light/dark               | UI smoke test (Avalonia.Headless), keyboard and gamepad navigation              |
+| M4  | `feat/guard-watcher`  | Corruption Guard rules, process watcher service, scheduled backups, tray, notifications                              | guard rules unit-tested; watcher CPU measured and documented                    |
+| M5  | `feat/cloud-sync`     | encryption, rclone integration, remote setup wizard, upload/download, conflict handling                              | e2e against a local rclone remote (folder, MinIO-compatible) in CI              |
+| M6  | `feat/profiles`       | profiles/slots, atomic switch, more launchers (Xbox, Ubisoft, EA)                                                    | switch tested with a crash-in-the-middle fixture                                |
+| M7  | `chore/launch`        | Velopack installers, AppImage, Steam Deck check, README with hero GIF, docs, `v1.0.0`                                | `open-source.md` launch checklist complete                                      |
 
 ## Risks
 
-| Risk                                                  | Answer                                                                    |
-| ----------------------------------------------------- | ------------------------------------------------------------------------- |
-| Xbox/Game Pass saves live in containers               | read-only support where the format is known; documented as limited        |
-| anti-cheat or launchers dislike watchers              | no injection, no handles to the game process; only process start/stop     |
-| restoring the wrong save                              | safety snapshot before every restore and switch; undo in the UI           |
-| manifest license                                      | downloaded at runtime with attribution, not shipped in the repo or binary |
-| no code signing certificate                           | checksums, SmartScreen note in the README; signing later                  |
+| Risk                                     | Answer                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------- |
+| Xbox/Game Pass saves live in containers  | read-only support where the format is known; documented as limited        |
+| anti-cheat or launchers dislike watchers | no injection, no handles to the game process; only process start/stop     |
+| restoring the wrong save                 | safety snapshot before every restore and switch; undo in the UI           |
+| manifest license                         | downloaded at runtime with attribution, not shipped in the repo or binary |
+| no code signing certificate              | checksums, SmartScreen note in the README; signing later                  |
 
 ## Owner steps
 
