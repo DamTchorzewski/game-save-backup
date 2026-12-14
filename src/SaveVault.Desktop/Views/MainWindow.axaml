@@ -1,0 +1,7 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SaveVault.Desktop.Views.MainWindow"
+        Title="SaveVault"
+        Width="1100" Height="720" MinWidth="720" MinHeight="480">
+  <TextBlock Text="SaveVault" HorizontalAlignment="Center" VerticalAlignment="Center" />
+</Window>
