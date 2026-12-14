@@ -10,7 +10,7 @@ choice becomes an ADR in `docs/adr/` when it is built. Standards: `reops/standar
 every version without wasting disk (Git-like, deduplicated), refuses to overwrite a good backup with a corrupted save,
 and syncs encrypted to the cloud you already have. Windows and Linux, including the Steam Deck.
 
-- Repository: `savevault`, MIT, holder DamReboot IT Damian Chabracki, private until `v1.0.0`.
+- Repository: `game-save-backup`, MIT, holder DamReboot IT Damian Chabracki, private until `v1.0.0`.
 - About: `Cross-platform game save manager with Git-like deduplicated versioning, corruption guard, and E2E encrypted cloud sync.`
 - Topics: `csharp`, `dotnet`, `avalonia`, `gaming`, `save-manager`, `backup`, `steam-deck`, `windows`, `linux`,
   `rclone`, `sqlite`, `cross-platform`, `deduplication`.

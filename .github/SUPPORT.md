@@ -1,8 +1,8 @@
 # Support
 
-- **Questions and ideas**: [GitHub Discussions](https://github.com/DamTchorzewski/savevault/discussions)
+- **Questions and ideas**: [GitHub Discussions](https://github.com/DamTchorzewski/game-save-backup/discussions)
   (Q&A, Ideas, Show and tell).
-- **Bugs**: open an issue with the [bug report form](https://github.com/DamTchorzewski/savevault/issues/new?template=bug_report.yml);
+- **Bugs**: open an issue with the [bug report form](https://github.com/DamTchorzewski/game-save-backup/issues/new?template=bug_report.yml);
   attach the log from the Settings page (_Open log folder_).
 - **A game whose saves are not found**: the save locations come from the community
   [Ludusavi manifest](https://github.com/mtkennerly/ludusavi-manifest) (PCGamingWiki data). Add the location to the

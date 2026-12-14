@@ -1,5 +1,5 @@
 {
-  "name": "savevault",
+  "name": "game-save-backup",
   "version": "0.1.0",
   "description": "Cross-platform game save manager with Git-like deduplicated versioning, corruption guard, and E2E encrypted cloud sync.",
   "author": "DamReboot IT Damian Chabracki",

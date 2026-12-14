@@ -1,6 +1,6 @@
 # Repository settings
 
-What is set by hand on GitHub for `DamTchorzewski/savevault`: the About box, the topics and the settings of
+What is set by hand on GitHub for `DamTchorzewski/game-save-backup`: the About box, the topics and the settings of
 `reops/standards/github-settings.md` plus `open-source.md`. A setting cannot live in the repository's files, so this
 is the owner's checklist; tick a line when it is done. Status as of 2026-12-14.
 
@@ -9,15 +9,15 @@ is the owner's checklist; tick a line when it is done. Status as of 2026-12-14.
 | Field       | Value                                                                                                                                                       |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Description | `Cross-platform game save manager with Git-like deduplicated versioning, corruption guard, and E2E encrypted cloud sync.`                                   |
-| Website     | the documentation (`https://github.com/DamTchorzewski/savevault/tree/main/docs`) until a site exists                                                        |
+| Website     | the documentation (`https://github.com/DamTchorzewski/game-save-backup/tree/main/docs`) until a site exists                                                 |
 | Topics      | `csharp`, `dotnet`, `avalonia`, `gaming`, `save-manager`, `backup`, `steam-deck`, `windows`, `linux`, `rclone`, `sqlite`, `cross-platform`, `deduplication` |
 | Show        | Releases and Packages on, Deployments off                                                                                                                   |
 
 The description was set when the repository was created (`gh repo create --description`). The rest in one command:
 
 ```bash
-gh repo edit DamTchorzewski/savevault \
-  --homepage "https://github.com/DamTchorzewski/savevault/tree/main/docs" \
+gh repo edit DamTchorzewski/game-save-backup \
+  --homepage "https://github.com/DamTchorzewski/game-save-backup/tree/main/docs" \
   --add-topic csharp,dotnet,avalonia,gaming,save-manager,backup,steam-deck,windows,linux,rclone,sqlite,cross-platform,deduplication
 ```
 
@@ -38,7 +38,7 @@ General → Danger Zone → Change visibility → Public, and add the repository
     only_.
   - `Protect develop`: branch `develop`; _Require a pull request_ (0 approvals, merge method **Rebase**), _Require
     status checks_ `Format, lint, tests`, _Require branches to be up to date_; bypass: Repository admin, _always_.
-  - Verify: `gh api repos/DamTchorzewski/savevault/rules/branches/main` and `.../develop` list the rules.
+  - Verify: `gh api repos/DamTchorzewski/game-save-backup/rules/branches/main` and `.../develop` list the rules.
 - [ ] **3. Environments**: none needed (nothing is deployed; releases use the built-in `GITHUB_TOKEN`).
 - [ ] **4. Actions**: Settings → Actions → General: _Require approval for all outside collaborators_; _Workflow
       permissions_: _Read repository contents and packages permissions_.
@@ -47,7 +47,7 @@ General → Danger Zone → Change visibility → Public, and add the repository
       Free plan offers on a private repository); at the launch also **Private vulnerability reporting** and **CodeQL
       default setup** (C#, GitHub Actions).
 - [ ] **7. Pull request creation**: private → _Collaborators only_
-      (`gh api -X PATCH repos/DamTchorzewski/savevault -f pull_request_creation_policy=collaborators_only`); public →
+      (`gh api -X PATCH repos/DamTchorzewski/game-save-backup -f pull_request_creation_policy=collaborators_only`); public →
       _All users_, and fork pull requests from first-time contributors need approval to run workflows.
 - [ ] **Features**: Issues on, **Discussions on** at the launch (categories Announcements, Q&A, Ideas, Show and tell),
       **Wiki off**, Projects off, Sponsorships off.

@@ -4,8 +4,8 @@
 the cloud you already have. Windows, Linux and the Steam Deck.</b></p>
 
 <p align="center">
-  <a href="https://github.com/DamTchorzewski/savevault/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/DamTchorzewski/savevault/build.yml?branch=main&style=flat&label=build"></a>
-  <a href="https://github.com/DamTchorzewski/savevault/releases"><img alt="Release" src="https://img.shields.io/github/v/release/DamTchorzewski/savevault?style=flat&include_prereleases"></a>
+  <a href="https://github.com/DamTchorzewski/game-save-backup/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/DamTchorzewski/game-save-backup/build.yml?branch=main&style=flat&label=build"></a>
+  <a href="https://github.com/DamTchorzewski/game-save-backup/releases"><img alt="Release" src="https://img.shields.io/github/v/release/DamTchorzewski/game-save-backup?style=flat&include_prereleases"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat"></a>
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4?style=flat">
   <img alt="Avalonia 12" src="https://img.shields.io/badge/Avalonia-12-8B44AC?style=flat">
@@ -51,7 +51,7 @@ Code, comments, documentation and commits are in English.
 ## Quick start
 
 ```bash
-git clone https://github.com/DamTchorzewski/savevault && cd savevault
+git clone https://github.com/DamTchorzewski/game-save-backup && cd game-save-backup
 pnpm install
 dotnet run --project src/SaveVault.Desktop
 ```
