@@ -417,3 +417,7 @@ dotnet_naming_style.underscore_camel.required_prefix = _
 dotnet_naming_style.underscore_camel.capitalization = camel_case
 # ConfigureAwait: this is an application, not a library with unknown callers; UI code needs the context
 dotnet_diagnostic.CA2007.severity = none
+
+# Tests: a test's own cancellation token adds noise to every call and buys little for short tests.
+[tests/**.cs]
+dotnet_diagnostic.xUnit1051.severity = suggestion
