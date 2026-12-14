@@ -1,0 +1,32 @@
+namespace SaveVault.Infrastructure.Platform;
+
+/// <summary>Where SaveVault keeps its files on this OS (docs/architecture.md#data-locations).</summary>
+public sealed record AppPaths(string Data, string Cache)
+{
+    public string DefaultVault => Path.Combine(Data, "vault");
+
+    public string Logs => Path.Combine(Data, "logs");
+
+    public string Settings => Path.Combine(Data, "settings.json");
+
+    public string Catalog => Path.Combine(Data, "catalog.db");
+
+    /// <summary>The OS locations: %APPDATA% / %LOCALAPPDATA% on Windows, the XDG folders on Linux.</summary>
+    public static AppPaths ForCurrentUser()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return new AppPaths(
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SaveVault"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SaveVault",
+                    "cache"));
+        }
+
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var data = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
+        var cache = Environment.GetEnvironmentVariable("XDG_CACHE_HOME");
+        return new AppPaths(
+            Path.Combine(string.IsNullOrEmpty(data) ? Path.Combine(home, ".local", "share") : data, "savevault"),
+            Path.Combine(string.IsNullOrEmpty(cache) ? Path.Combine(home, ".cache") : cache, "savevault"));
+    }
+}

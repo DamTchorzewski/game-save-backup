@@ -1,0 +1,82 @@
+using SaveVault.Infrastructure.Platform;
+
+namespace SaveVault.Cli.Tests;
+
+public sealed class CliTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "savevault-cli-tests", Guid.NewGuid().ToString("N"));
+
+    public CliTests() => Directory.CreateDirectory(_root);
+
+    private string Vault => Path.Combine(_root, "vault");
+
+    private string Live => Path.Combine(_root, "live");
+
+    [Fact]
+    public async Task Backup_change_restore_and_check()
+    {
+        Directory.CreateDirectory(Live);
+        await File.WriteAllTextAsync(Path.Combine(Live, "slot.sav"), "level 1", TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, (await Run("vault", "init")).Code);
+        var backup = await Run("backup", "--source", $"saves={Live}", "--tag", "first");
+        Assert.Equal(0, backup.Code);
+        var id = backup.Output.Split(' ', ':')[1];
+
+        await File.WriteAllTextAsync(Path.Combine(Live, "slot.sav"), "level 9", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(Live, "extra.tmp"), "x", TestContext.Current.CancellationToken);
+        var restore = await Run("restore", id, "--target", $"saves={Live}");
+
+        Assert.Equal(0, restore.Code);
+        Assert.Contains("Safety snapshot", restore.Output, StringComparison.Ordinal);
+        Assert.Equal("level 1", await File.ReadAllTextAsync(Path.Combine(Live, "slot.sav"), TestContext.Current.CancellationToken));
+        Assert.False(File.Exists(Path.Combine(Live, "extra.tmp")));
+        var list = await Run("snapshots");
+        Assert.Equal(2, list.Output.Trim().Split('\n').Length);
+        Assert.Equal(0, (await Run("check", "--read-data")).Code);
+    }
+
+    [Fact]
+    public async Task Errors_are_one_line_and_exit_code_1()
+    {
+        var result = await Run("snapshots");
+
+        Assert.Equal(1, result.Code);
+        Assert.StartsWith("error: ", result.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_damaged_vault_fails_the_check_with_exit_code_2()
+    {
+        Directory.CreateDirectory(Live);
+        await File.WriteAllBytesAsync(Path.Combine(Live, "a"), new byte[5000], TestContext.Current.CancellationToken);
+        await Run("vault", "init");
+        await Run("backup", "--source", $"s={Live}");
+        foreach (var pack in Directory.EnumerateFiles(Path.Combine(Vault, "packs"), "*", SearchOption.AllDirectories))
+        {
+            File.Delete(pack);
+        }
+
+        Assert.Equal(2, (await Run("check")).Code);
+    }
+
+    private async Task<(int Code, string Output, string Error)> Run(params string[] args)
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var code = await CliApp.RunAsync(["--vault", Vault, .. args], output, error,
+            new AppPaths(Path.Combine(_root, "data"), Path.Combine(_root, "cache")), TestContext.Current.CancellationToken);
+        return (code, output.ToString(), error.ToString());
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+    }
+}
