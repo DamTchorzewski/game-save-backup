@@ -1,0 +1,149 @@
+using SaveVault.Application.Games;
+using SaveVault.Application.Saves;
+using SaveVault.Domain.Games;
+using SaveVault.Infrastructure.Saves;
+using SaveVault.Storage;
+
+namespace SaveVault.Infrastructure.Tests;
+
+/// <summary>Game histories on a real vault: a folder location and a single-file location side by side.</summary>
+public sealed class VaultSaveStoreTests : IDisposable
+{
+    private readonly string _root =
+        PathText.Normalize(Path.Combine(Path.GetTempPath(), "savevault-tests", Guid.NewGuid().ToString("N")));
+
+    private readonly VaultSaveStore _store;
+
+    public VaultSaveStoreTests()
+    {
+        _store = new VaultSaveStore(Path.Combine(_root, "vault"));
+        Directory.CreateDirectory(Folder);
+        Directory.CreateDirectory(Path.Combine(_root, "docs"));
+        Write("Saves/slot1.sav", "level 1");
+        Write("Saves/sub/meta.json", "{}");
+        Write("docs/settings.ini", "volume=5");
+        Write("docs/unrelated.txt", "not a save");
+    }
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private string Folder => PathText.Join(_root, "Saves");
+
+    private DetectedGame Game => new("Hollow Depths", null,
+    [
+        new SaveLocation(Folder, SaveKind.Save, IsDirectory: true),
+        new SaveLocation(PathText.Join(_root, "docs", "settings.ini"), SaveKind.Config, IsDirectory: false),
+    ]);
+
+    [Fact]
+    public async Task Backup_change_and_restore_put_every_file_back_after_a_safety_snapshot()
+    {
+        var first = await _store.BackupAsync(Game, SnapshotReason.Manual, Ct);
+        Write("Saves/slot1.sav", "level 9");
+        Write("Saves/slot2.sav", "new slot");
+        Write("docs/settings.ini", "volume=1");
+        File.Delete(Path.Combine(Folder, "sub", "meta.json"));
+
+        var restore = await _store.RestoreAsync(Game, first.Snapshot.Id, Ct);
+
+        Assert.Equal("level 1", Read("Saves/slot1.sav"));
+        Assert.Equal("{}", Read("Saves/sub/meta.json"));
+        Assert.False(File.Exists(Path.Combine(Folder, "slot2.sav")));
+        Assert.Equal("volume=5", Read("docs/settings.ini"));
+        Assert.Equal("not a save", Read("docs/unrelated.txt"));
+        Assert.NotNull(restore.SafetySnapshot);
+        Assert.Equal(SnapshotReason.Safety, restore.SafetySnapshot.Reason);
+
+        // The safety snapshot undoes the restore.
+        await _store.RestoreAsync(Game, restore.SafetySnapshot.Id, Ct);
+        Assert.Equal("level 9", Read("Saves/slot1.sav"));
+        Assert.Equal("new slot", Read("Saves/slot2.sav"));
+        Assert.Equal("volume=1", Read("docs/settings.ini"));
+    }
+
+    [Fact]
+    public async Task History_is_per_game_newest_first_and_unchanged_saves_add_nothing()
+    {
+        await _store.BackupAsync(Game, SnapshotReason.Manual, Ct);
+        var again = await _store.BackupAsync(Game, SnapshotReason.Automatic, Ct);
+        Write("Saves/slot1.sav", "level 2");
+        var second = await _store.BackupAsync(Game, SnapshotReason.Automatic, Ct);
+        await _store.BackupAsync(Game with { Title = "Other Game" }, SnapshotReason.Manual, Ct);
+
+        var history = await _store.ListAsync(GameKey.Of("Hollow Depths"), Ct);
+
+        Assert.True(again.Unchanged);
+        Assert.Equal(2, history.Count);
+        Assert.Equal(second.Snapshot.Id, history[0].Id);
+        Assert.Equal(SnapshotReason.Automatic, history[0].Reason);
+        Assert.Equal(3, history[0].Files);
+        var latest = await _store.LatestAsync(Ct);
+        Assert.Equal([GameKey.Of("Hollow Depths"), GameKey.Of("Other Game")], latest.Keys.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task Diff_names_files_by_their_full_path()
+    {
+        var first = await _store.BackupAsync(Game, SnapshotReason.Manual, Ct);
+        Write("Saves/slot1.sav", "level 2!");
+        Write("Saves/slot3.sav", "x");
+        Write("docs/settings.ini", "volume=7");
+        var second = await _store.BackupAsync(Game, SnapshotReason.Manual, Ct);
+
+        var diff = await _store.DiffAsync(first.Snapshot.Id, second.Snapshot.Id, Ct);
+        var all = await _store.DiffAsync(null, first.Snapshot.Id, Ct);
+
+        Assert.Equal(
+        [
+            (PathText.Join(Folder, "slot1.sav"), ChangeType.Modified),
+            (PathText.Join(Folder, "slot3.sav"), ChangeType.Added),
+            (PathText.Join(_root, "docs", "settings.ini"), ChangeType.Modified),
+        ], diff.OrderBy(d => d.Path, StringComparer.Ordinal).Select(d => (d.Path, d.Change)));
+        Assert.All(all, d => Assert.Equal(ChangeType.Added, d.Change));
+        Assert.Equal(3, all.Count);
+    }
+
+    [Fact]
+    public async Task A_snapshot_of_another_game_is_never_restored_over_this_one()
+    {
+        var other = await _store.BackupAsync(Game with { Title = "Other Game" }, SnapshotReason.Manual, Ct);
+
+        await Assert.ThrowsAsync<VaultException>(() => _store.RestoreAsync(Game, other.Snapshot.Id, Ct));
+    }
+
+    [Fact]
+    public async Task A_game_without_saves_on_disk_is_not_backed_up()
+    {
+        var gone = new DetectedGame("Gone", null, [new SaveLocation(PathText.Join(_root, "nope"), SaveKind.Save, true)]);
+
+        await Assert.ThrowsAsync<VaultException>(() => _store.BackupAsync(gone, SnapshotReason.Manual, Ct));
+        Assert.Empty(await _store.ListAsync(GameKey.Of("Gone"), Ct));
+    }
+
+    [Fact]
+    public void Root_names_are_stable_and_differ_per_location()
+    {
+        Assert.Equal(VaultSaveStore.RootName("/a/b"), VaultSaveStore.RootName("/a/b/"));
+        Assert.NotEqual(VaultSaveStore.RootName("/a/b"), VaultSaveStore.RootName("/a/c"));
+    }
+
+    private void Write(string relative, string text)
+    {
+        var path = Path.Combine(_root, relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text);
+    }
+
+    private string Read(string relative) => File.ReadAllText(Path.Combine(_root, relative));
+
+    public void Dispose()
+    {
+        try
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+    }
+}

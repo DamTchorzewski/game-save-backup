@@ -1,0 +1,40 @@
+using SaveVault.Domain.Games;
+
+namespace SaveVault.Application.Saves;
+
+/// <summary>The key of a game's history: the same game found again later, by any launcher, maps to the same key.</summary>
+public static class GameKey
+{
+    public static string Of(string title) => Games.Manifest.NormalizeTitle(title);
+
+    public static string Of(DetectedGame game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        return Of(game.Title);
+    }
+}
+
+/// <summary>
+/// The backups of games: one history per game, kept in the chunk store. Implementations never overwrite live files
+/// without taking a safety snapshot of them first.
+/// </summary>
+public interface ISaveStore
+{
+    /// <summary>Snapshots every save location of the game; nothing is written when nothing changed since the last one.</summary>
+    Task<GameBackupResult> BackupAsync(DetectedGame game, SnapshotReason reason, CancellationToken cancellationToken);
+
+    /// <summary>The game's snapshots, newest first.</summary>
+    Task<IReadOnlyList<GameSnapshot>> ListAsync(string gameKey, CancellationToken cancellationToken);
+
+    /// <summary>The latest snapshot of every game that has one, by game key.</summary>
+    Task<IReadOnlyDictionary<string, GameSnapshot>> LatestAsync(CancellationToken cancellationToken);
+
+    /// <summary>What changed from <paramref name="olderId"/> (null: nothing) to <paramref name="newerId"/>.</summary>
+    Task<IReadOnlyList<FileDifference>> DiffAsync(string? olderId, string newerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Puts the snapshot's files back where they were backed up from: takes a safety snapshot of the current files,
+    /// then swaps the snapshot in as one transaction (files the snapshot does not have are removed from its folders).
+    /// </summary>
+    Task<GameRestoreResult> RestoreAsync(DetectedGame game, string snapshotId, CancellationToken cancellationToken);
+}
