@@ -34,5 +34,5 @@ on-disk format needs a new format version and an update of [docs/storage-format.
 - One pull request per piece of work, into `develop`. Fill in the template (What / Why / Checked / Heads-up).
 - Architecture decisions are recorded in [docs/adr/](../docs/adr); a change of one is a new record.
 
-Good first issues are labelled [`good first issue`](https://github.com/DamTchorzewski/savevault/labels/good%20first%20issue).
+Good first issues are labelled [`good first issue`](https://github.com/DamTchorzewski/game-save-backup/labels/good%20first%20issue).
 By contributing you agree that your contribution is licensed under the [MIT License](../LICENSE).

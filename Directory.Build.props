@@ -15,7 +15,7 @@
     <Product>SaveVault</Product>
     <Copyright>Copyright (c) 2026 DamReboot IT Damian Chabracki</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <RepositoryUrl>https://github.com/DamTchorzewski/savevault</RepositoryUrl>
+    <RepositoryUrl>https://github.com/DamTchorzewski/game-save-backup</RepositoryUrl>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <!-- The runtimes the release ships; listed here so the lock files cover `dotnet publish -r`. -->
     <RuntimeIdentifiers>win-x64;linux-x64</RuntimeIdentifiers>
