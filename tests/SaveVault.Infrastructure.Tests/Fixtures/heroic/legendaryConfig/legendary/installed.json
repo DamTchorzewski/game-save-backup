@@ -1,0 +1,9 @@
+{
+  "Tide": {
+    "app_name": "Tide",
+    "title": "Tide Tales",
+    "install_path": "{{root}}/heroic/games/Tide Tales",
+    "platform": "Windows",
+    "version": "1.2"
+  }
+}

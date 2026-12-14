@@ -1,0 +1,8 @@
+{
+	"FormatVersion": 0,
+	"bIsIncompleteInstall": false,
+	"AppName": "Falcon",
+	"DisplayName": "Skyward Run",
+	"InstallLocation": "{{root}}/epic/games/Skyward Run",
+	"CatalogNamespace": "abc"
+}

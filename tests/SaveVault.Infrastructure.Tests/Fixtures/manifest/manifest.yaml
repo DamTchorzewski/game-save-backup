@@ -1,0 +1,80 @@
+# A hand-written manifest in the Ludusavi format for the tests (ADR 0003: never a copy of the real data).
+Hollow Depths:
+  files:
+    <winAppData>/HollowDepths:
+      tags:
+        - save
+      when:
+        - os: windows
+    <xdgData>/HollowDepths/settings.ini:
+      tags:
+        - config
+      when:
+        - os: linux
+  installDir:
+    Hollow Depths: {}
+  steam:
+    id: 4242
+Lantern Keep:
+  files:
+    <root>/userdata/<storeUserId>/<storeGameId>/remote:
+      tags:
+        - save
+      when:
+        - store: steam
+    <home>/Library/Lantern:
+      when:
+        - os: mac
+  steam:
+    id: 4243
+  id:
+    steamExtra:
+      - 4244
+Skyward Run:
+  files:
+    <base>/Saved/SaveGames:
+      tags:
+        - save
+  installDir:
+    Skyward Run: {}
+Tide Tales:
+  files:
+    <winDocuments>/TideTales:
+      tags:
+        - save
+      when:
+        - os: windows
+          store: epic
+  launch:
+    <base>/Tide.exe:
+      - when:
+          - bit: 64
+Brass Orchard:
+  gog:
+    id: 1207658924
+  files:
+    <xdgConfig>/brass-orchard/*.json:
+      tags:
+        - save
+Ember Saga:
+  files:
+    <winLocalAppData>/Ember Saga:
+      tags:
+        - save
+  id:
+    lutris: ember-saga
+    flatpak: io.example.EmberSaga
+Old Friend:
+  files:
+    <home>/.oldfriend/save[0-9].dat:
+      tags:
+        - save
+      when:
+        - os: linux
+    <home>/.oldfriend/ignored:
+      when:
+        - store: discord
+  futureField:
+    anything: [1, 2, 3]
+Old Friend Alias:
+  alias: Old Friend

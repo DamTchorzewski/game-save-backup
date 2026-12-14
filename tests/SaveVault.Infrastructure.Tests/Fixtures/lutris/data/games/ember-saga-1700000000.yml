@@ -1,0 +1,6 @@
+game:
+  exe: "{{root}}/lutris/prefix/drive_c/Games/Ember Saga/ember.exe"
+  prefix: "{{root}}/lutris/prefix"
+system: {}
+wine:
+  version: lutris-GE-Proton8-26-x86_64

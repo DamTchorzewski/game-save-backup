@@ -1,0 +1,12 @@
+"AppState"
+{
+	"appid"		"4242"
+	"universe"		"1"
+	"name"		"Hollow Depths"
+	"StateFlags"		"4"
+	"installdir"		"Hollow Depths"
+	"UserConfig"
+	{
+		"language"		"english"
+	}
+}
