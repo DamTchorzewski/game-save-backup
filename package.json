@@ -1,0 +1,31 @@
+{
+  "name": "savevault",
+  "version": "0.1.0",
+  "description": "Cross-platform game save manager with Git-like deduplicated versioning, corruption guard, and E2E encrypted cloud sync.",
+  "author": "DamReboot IT Damian Chabracki",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "format": "dotnet format SaveVault.slnx && prettier --write .",
+    "format:check": "dotnet format SaveVault.slnx --verify-no-changes && prettier --check .",
+    "lint": "dotnet build SaveVault.slnx -c Release -warnaserror",
+    "test": "dotnet test --solution SaveVault.slnx -c Release",
+    "check": "pnpm format:check && pnpm lint && pnpm test",
+    "build": "node scripts/publish.mjs",
+    "changelog": "git-cliff --output CHANGELOG.md"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.2.4",
+    "@commitlint/config-conventional": "^21.2.4",
+    "git-cliff": "^2.14.2",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.2",
+    "prettier": "^3.10.1"
+  },
+  "packageManager": "pnpm@11.18.0"
+}
