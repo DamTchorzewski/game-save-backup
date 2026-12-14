@@ -1,3 +1,8 @@
+using Microsoft.Extensions.Logging.Abstractions;
+
+using SaveVault.Application.Games;
+using SaveVault.Domain.Games;
+using SaveVault.Infrastructure.Games;
 using SaveVault.Infrastructure.Platform;
 
 namespace SaveVault.Cli.Tests;
@@ -60,12 +65,44 @@ public sealed class CliTests : IDisposable
         Assert.Equal(2, (await Run("check")).Code);
     }
 
-    private async Task<(int Code, string Output, string Error)> Run(params string[] args)
+    [Fact]
+    public async Task Games_lists_detected_games_and_their_paths()
+    {
+        var save = Path.Combine(_root, "saves", "Hollow Depths");
+        Directory.CreateDirectory(save);
+        await File.WriteAllTextAsync(Path.Combine(save, "slot1.sav"), "hp=3", TestContext.Current.CancellationToken);
+        var install = new InstalledGame("Hollow Depths", Store.Steam, "Steam", "4242",
+            PathText.Join(_root, "steam", "steamapps", "common", "Hollow Depths"));
+        var manifest = new Manifest(
+        [
+            new ManifestGame("Hollow Depths",
+                [new ManifestPath(PathText.Join(SavePathResolver.Escape(_root)!, "saves", "<game>"), [SaveKind.Save], [])],
+                [], [4242], []),
+        ]);
+        var scanner = new ScanGames(
+            [new FixedDetector(install)], new FixedManifest(manifest), new FixedManifest(manifest),
+            new FileSystemGlobber(), new SavePathResolver(new SystemFolders(
+                OperatingSystem.IsWindows() ? HostOs.Windows : HostOs.Linux, "/nonexistent", "user")),
+            NullLogger<ScanGames>.Instance);
+
+        var result = await Run(scanner, "games", "--paths", "hollow");
+
+        Assert.Equal(0, result.Code);
+        Assert.Contains("Hollow Depths", result.Output, StringComparison.Ordinal);
+        Assert.Contains("Steam", result.Output, StringComparison.Ordinal);
+        Assert.Contains(PathText.Normalize(save), result.Output, StringComparison.Ordinal);
+        Assert.Contains("1 games, 1 with saves", result.Output, StringComparison.Ordinal);
+    }
+
+    private Task<(int Code, string Output, string Error)> Run(params string[] args) => Run(null, args);
+
+    private async Task<(int Code, string Output, string Error)> Run(ScanGames? scanner, params string[] args)
     {
         using var output = new StringWriter();
         using var error = new StringWriter();
         var code = await CliApp.RunAsync(["--vault", Vault, .. args], output, error,
-            new AppPaths(Path.Combine(_root, "data"), Path.Combine(_root, "cache")), TestContext.Current.CancellationToken);
+            new AppPaths(Path.Combine(_root, "data"), Path.Combine(_root, "cache")),
+            scanner is null ? null : () => scanner, TestContext.Current.CancellationToken);
         return (code, output.ToString(), error.ToString());
     }
 
@@ -79,4 +116,20 @@ public sealed class CliTests : IDisposable
         {
         }
     }
+}
+
+internal sealed class FixedDetector(params InstalledGame[] games) : ILauncherDetector
+{
+    public string Name => "Fixed";
+
+    public Task<IReadOnlyList<InstalledGame>> DetectAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<InstalledGame>>(games);
+}
+
+internal sealed class FixedManifest(Manifest manifest) : IManifestSource, ICustomGameSource
+{
+    public Task<Manifest> GetAsync(bool refresh, CancellationToken cancellationToken) => Task.FromResult(manifest);
+
+    Task<IReadOnlyList<ManifestGame>> ICustomGameSource.GetAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ManifestGame>>([]);
 }
