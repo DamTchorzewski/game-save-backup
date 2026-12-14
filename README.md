@@ -24,7 +24,10 @@ Built and tested so far; the rest of 1.0 is in the [plan](docs/plan.md) and [sta
   rolled back after a crash; a safety snapshot is taken first ([ADR 0004](docs/adr/0004-journaled-restore-transactions.md)).
 - **Self-checking**: every file of the store is named after its hash; `check --read-data` verifies every chunk and a
   lost index is rebuilt from the packs.
-- **CLI**: `savevault-cli backup`, `snapshots`, `diff`, `restore`, `forget`, `prune`, `check`.
+- **Finds your games and their saves**: Steam (every library, Proton prefixes), Epic, GOG, Heroic, Legendary, Lutris
+  and your own entries; saves of uninstalled games too; the whole 52,000-game manifest in about 2 s
+  ([game detection](docs/game-detection.md)).
+- **CLI**: `savevault-cli games`, `backup`, `snapshots`, `diff`, `restore`, `forget`, `prune`, `check`.
 
 ## About
 

@@ -32,3 +32,18 @@ FastCDC alone cuts 1.2–2.1 GiB/s; the average chunk on random data is 18.2 KiB
   swap is journaled ([ADR 0004](adr/0004-journaled-restore-transactions.md)); 400 files take about 1.5 s.
 - Saves that the game already compresses or encrypts (the open-world row) deduplicate only by the parts that did not
   change; they still gain from versions sharing unchanged regions.
+
+## Game detection
+
+Measured on 2026-12-14 on the same machine with `savevault-cli games` against the live Ludusavi manifest (17.0 MB,
+52,542 games, 45,211 path rules), Windows host:
+
+| Step                                                      |   Time |
+| --------------------------------------------------------- | -----: |
+| parse the manifest (streamed YAML)                        | 1.73 s |
+| resolve the rules for this machine (23,187 patterns)      | 0.08 s |
+| expand the patterns on disk (folder listings cached)      | 0.21 s |
+| whole scan with every launcher, 21 games with saves found |  2.2 s |
+
+Peak memory of the CLI during the scan: 120 MB. Before the folder listings were cached, expanding the patterns took
+33 s, because a missing name made the globber list a large folder (Documents, AppData) again for every pattern.
