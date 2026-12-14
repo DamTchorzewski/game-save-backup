@@ -16,7 +16,15 @@ the cloud you already have. Windows, Linux and the Steam Deck.</b></p>
 
 ## Features
 
-Planned for 1.0 ([plan](docs/plan.md)); each line moves from the plan to this list when it is built and tested.
+Built and tested so far; the rest of 1.0 is in the [plan](docs/plan.md) and [status](docs/status.md).
+
+- **Versioned, deduplicated store**: content-defined chunks (FastCDC), BLAKE3 ids, Zstandard; 100 versions of a 2 MiB
+  save take 3.4 MiB on disk ([benchmarks](docs/benchmarks.md)).
+- **Restores that cannot half-happen**: files are staged and verified, then swapped in one journaled transaction that is
+  rolled back after a crash; a safety snapshot is taken first ([ADR 0004](docs/adr/0004-journaled-restore-transactions.md)).
+- **Self-checking**: every file of the store is named after its hash; `check --read-data` verifies every chunk and a
+  lost index is rebuilt from the packs.
+- **CLI**: `savevault-cli backup`, `snapshots`, `diff`, `restore`, `forget`, `prune`, `check`.
 
 ## About
 
@@ -78,6 +86,7 @@ src/
   SaveVault.Watcher/         background worker
   SaveVault.Cli/             savevault-cli
 tests/                       one test project per layer + architecture tests
+benchmarks/                  dedup and throughput of the store (docs/benchmarks.md)
 docs/                        documentation, ADRs in docs/adr/
 scripts/publish.mjs          pnpm build
 ```
