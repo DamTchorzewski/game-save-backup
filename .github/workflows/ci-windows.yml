@@ -1,0 +1,73 @@
+# CI on Windows: the adapter tests (launcher detectors, manifest client, globber, path resolution) on a Windows runner,
+# because drive letters, the registry port and case-insensitive file names behave differently there. The main CI runs
+# the same tests on Linux.
+#
+# Triggers: pull requests that touch the adapters or the game scan (not drafts), and a manual run. A Windows runner
+# costs twice the minutes of a Linux one (standards/workflows.md), so nothing else starts it.
+# Secrets: none. Runner: Windows, for the reason above.
+# Standard: reops/standards/workflows.md and dotnet.md (global, outside this repo)
+
+name: CI (Windows adapters)
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "src/SaveVault.Domain/**"
+      - "src/SaveVault.Application/**"
+      - "src/SaveVault.Infrastructure/**"
+      - "tests/SaveVault.Infrastructure.Tests/**"
+      - "Directory.*.props"
+      - ".github/workflows/ci-windows.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+
+jobs:
+  adapters:
+    name: Adapter tests (Windows)
+    if: ${{ github.event.pull_request.draft != true }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/packages.lock.json"
+
+      - name: Install tooling
+        run: pnpm install --frozen-lockfile
+
+      - name: Restore (locked)
+        run: dotnet restore tests/SaveVault.Infrastructure.Tests --locked-mode
+
+      - name: Adapter tests
+        run: pnpm test:adapters --report-xunit-trx
+
+      - name: Test results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-windows-${{ github.run_id }}
+          path: "**/TestResults/**"
+          retention-days: 7
