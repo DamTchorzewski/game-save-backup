@@ -4,6 +4,8 @@ using System.Globalization;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using SaveVault.Application.Games;
+using SaveVault.Application.Saves;
+using SaveVault.Domain.Games;
 using SaveVault.Infrastructure.Games;
 using SaveVault.Infrastructure.Platform;
 using SaveVault.Storage;
@@ -47,6 +49,8 @@ public static class CliApp
         root.Subcommands.Add(MaintenanceCommands.BuildPrune(context));
         root.Subcommands.Add(MaintenanceCommands.BuildCheck(context));
         root.Subcommands.Add(CloudCommands.Build(context));
+        root.Subcommands.Add(GameCommands.BuildProfiles(context));
+        root.Subcommands.Add(GameCommands.BuildXbox(context));
 
         var parsed = root.Parse(args);
         return await parsed.InvokeAsync(new InvocationConfiguration { Output = output, Error = error },
@@ -65,6 +69,40 @@ internal sealed record CliContext(
     public Vault OpenVault(ParseResult result) => Vault.Open(result.GetValue(VaultOption)!);
 
     public string VaultPath(ParseResult result) => result.GetValue(VaultOption)!;
+
+    /// <summary>
+    /// The detected game a title names: the one with that exact title, else the only one whose title contains it.
+    /// </summary>
+    public async Task<DetectedGame> FindGameAsync(string title, CancellationToken cancellationToken)
+    {
+        var scan = await Scanner().RunAsync(new ScanOptions(false, true), cancellationToken).ConfigureAwait(false);
+        var exact = scan.Games.Where(g => string.Equals(g.Title, title, StringComparison.OrdinalIgnoreCase)).ToList();
+        var matches = exact.Count > 0
+            ? exact
+            : [.. scan.Games.Where(g => g.Title.Contains(title, StringComparison.OrdinalIgnoreCase))];
+        return matches.Count switch
+        {
+            1 => matches[0],
+            0 => throw new VaultException($"No detected game is called '{title}'; `games` lists them."),
+            _ when matches.Select(g => GameKey.Of(g)).Distinct(StringComparer.Ordinal).Count() == 1 =>
+                matches.FirstOrDefault(g => g.Installation is not null) ?? matches[0],
+            _ => throw new VaultException(
+                $"'{title}' matches {matches.Count} games: {string.Join(", ", matches.Take(5).Select(g => g.Title))}. Give more of the title."),
+        };
+    }
+
+    /// <summary>The history key of a game: a detected one by title, else the title itself (a game no longer here).</summary>
+    public async Task<string> GameKeyAsync(string title, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return GameKey.Of(await FindGameAsync(title, cancellationToken).ConfigureAwait(false));
+        }
+        catch (VaultException)
+        {
+            return GameKey.Of(title);
+        }
+    }
 
     /// <summary>Runs a command body; store errors become one line on stderr and exit code 1.</summary>
     public async Task<int> Guard(Func<Task<int>> body)
