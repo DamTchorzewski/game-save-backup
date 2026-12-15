@@ -74,6 +74,9 @@ jobs:
 
       - name: Tests
         run: pnpm test --no-build --report-xunit-trx
+        env:
+          # Downloads the pinned rclone (checking its checksum) and syncs through it to a local folder.
+          SAVEVAULT_RCLONE_TESTS: "1"
 
       - name: Test results
         if: failure()

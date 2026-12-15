@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using SaveVault.Application.Games;
+using SaveVault.Infrastructure.Cloud;
 using SaveVault.Infrastructure.Games;
 using SaveVault.Infrastructure.Platform;
 using SaveVault.Infrastructure.Saves;
@@ -50,10 +51,13 @@ internal static class Program
             builder.Services.AddSingleton(paths);
             builder.Services.AddSingleton(TimeProvider.System);
             builder.Services.AddSingleton(_ => GameScanner.CreateHttpClient());
+            builder.Services.AddSingleton(s => new CloudService(paths, s.GetRequiredService<HttpClient>(),
+                TimeProvider.System, s.GetRequiredService<ILogger<CloudService>>()));
             builder.Services.AddSingleton(s => new WatcherEngine(paths,
                 () => GameScanner.Create(paths, s.GetRequiredService<HttpClient>(), s.GetRequiredService<ILoggerFactory>()),
                 (vault, guard) => new VaultSaveStore(vault, guard: guard), ProcessLists.ForCurrentOs(),
-                Notifiers.ForCurrentOs(), TimeProvider.System, s.GetRequiredService<ILogger<WatcherEngine>>()));
+                Notifiers.ForCurrentOs(), TimeProvider.System, s.GetRequiredService<ILogger<WatcherEngine>>(),
+                (vault, target, ct) => s.GetRequiredService<CloudService>().SyncAsync(vault, target, null, ct)));
             builder.Services.AddHostedService<WatcherService>();
             using var host = builder.Build();
             await host.RunAsync().ConfigureAwait(false);

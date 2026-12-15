@@ -44,6 +44,12 @@ public sealed record AppSettings
     /// <summary>Closing the window leaves SaveVault in the tray.</summary>
     public bool CloseToTray { get; init; } = true;
 
+    /// <summary>Where the encrypted copy goes; null: no cloud sync.</summary>
+    public Cloud.CloudTarget? Cloud { get; init; }
+
+    /// <summary>Sync after every backup the watcher or the app makes.</summary>
+    public bool SyncAfterBackup { get; init; } = true;
+
     public WatcherOptions ToWatcherOptions() => new()
     {
         AfterExit = BackupAfterExit,
