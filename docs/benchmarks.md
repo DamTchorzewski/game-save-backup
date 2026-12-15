@@ -47,3 +47,21 @@ Measured on 2026-12-14 on the same machine with `savevault-cli games` against th
 
 Peak memory of the CLI during the scan: 120 MB. Before the folder listings were cached, expanding the patterns took
 33 s, because a missing name made the globber list a large folder (Documents, AppData) again for every pattern.
+
+## Watcher
+
+Measured on 2026-12-15 on the same machine with `savevault-watcher --measure 120`: a real process list and the real
+game matcher, polling every 5 s, no backups.
+
+| Measure                                 |                         Value |
+| --------------------------------------- | ----------------------------: |
+| processes read per poll                 |                           481 |
+| CPU over 120 s                          |                        344 ms |
+| share of the machine (24 logical cores) | 0.012 % (≈ 0.3 % of one core) |
+| CPU per poll (average / slowest)        |                 14 ms / 30 ms |
+| disk writes while polling               |                          none |
+| live managed memory after the scan      |                        < 1 MB |
+| private memory of the process           |                         73 MB |
+
+The manifest (tens of MB once parsed) is dropped after each scan; most of the private memory is the .NET runtime
+and the native libraries. Windows reads each new process's path once; Linux reads `/proc`, which is in memory.

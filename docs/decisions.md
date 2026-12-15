@@ -13,6 +13,7 @@ A changed decision is a new record; the old one gets the status "superseded".
 | [0004](adr/0004-journaled-restore-transactions.md)            | journaled restore transactions                              | accepted |
 | [0005](adr/0005-read-launcher-files-and-map-wine-prefixes.md) | read launcher files, resolve Windows rules in Wine prefixes | accepted |
 | [0006](adr/0006-desktop-ui-stack-and-design-tokens.md)        | FluentAvalonia restyled with own tokens, icons and charts   | accepted |
+| [0007](adr/0007-corruption-guard-and-polling-watcher.md)      | Corruption Guard in the store, a polling watcher process    | accepted |
 
 ## Other decisions
 

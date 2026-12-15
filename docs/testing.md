@@ -41,7 +41,7 @@ Throughput and deduplication ratios: [benchmarks.md](benchmarks.md).
 `SaveVault.Desktop.Tests` starts the real `App` (styles, tokens, templates) on Avalonia's headless platform, drawn with
 Skia. The tests open the window over a real vault in a temp folder filled with fictional games, then press keys and
 check the view models: the first run, the library, arrow keys and search, Ctrl+B, the theme switch, restore with its
-preview and safety snapshot, the storage page. `TokenContrastTests` checks the palette's contrast in both themes.
+preview and safety snapshot, the storage page, the Corruption Guard page and the watcher's alerts and settings. `TokenContrastTests` checks the palette's contrast in both themes.
 
 The same tests render the library, storage, settings and first run at 1280 × 800 in both themes. To refresh the
 screenshots in `docs/images/screenshots`:
