@@ -106,6 +106,22 @@ SaveVault's own `meta` keys: `game`, `title`, `reason` (`manual`, `automatic`, `
 size, first 8 bytes in hex, `1` if zero-filled, root/path). Snapshots the user marked as good are listed, one id per
 line, in `guard/accepted` at the top of the vault; the store's own code never reads that folder.
 
+## The cloud copy
+
+`sync/<cloud vault id>.json` in the vault lists the files that were in sync with that cloud at the end of the last
+sync (to tell a prune from a new file). The cloud folder holds:
+
+```
+keys.json                     plain JSON: version, id, created, kdf {algorithm, memoryKiB, iterations, salt},
+                              passphrase {nonce, cipher, tag}, recovery {nonce, cipher, tag}  (byte arrays in base64)
+config, packs/<xx>/<id>, index/<id>, snapshots/<id>, guard/accepted
+                              each:  "SVCRYP" 00 01 | nonce (12) | AES-256-GCM ciphertext | tag (16)
+                              associated data: the magic and the file's path in the cloud (UTF-8)
+```
+
+The vault key is 32 random bytes, wrapped (AES-256-GCM, associated data `savevault/passphrase` or
+`savevault/recovery`) with the Argon2id output and with the recovery key. Design: ADR 0008.
+
 A reader ignores unknown properties. A restore refuses any path that is rooted, has a `..` or empty segment, or would
 resolve outside its target folder, whatever the snapshot says.
 

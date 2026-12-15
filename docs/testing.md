@@ -41,13 +41,25 @@ Throughput and deduplication ratios: [benchmarks.md](benchmarks.md).
 `SaveVault.Desktop.Tests` starts the real `App` (styles, tokens, templates) on Avalonia's headless platform, drawn with
 Skia. The tests open the window over a real vault in a temp folder filled with fictional games, then press keys and
 check the view models: the first run, the library, arrow keys and search, Ctrl+B, the theme switch, restore with its
-preview and safety snapshot, the storage page, the Corruption Guard page and the watcher's alerts and settings. `TokenContrastTests` checks the palette's contrast in both themes.
+preview and safety snapshot, the storage page, the Corruption Guard page and the watcher's alerts and settings, and the cloud setup wizard on two machines. `TokenContrastTests` checks the palette's contrast in both themes.
 
 The same tests render the library, storage, settings and first run at 1280 × 800 in both themes. To refresh the
 screenshots in `docs/images/screenshots`:
 
 ```bash
 SAVEVAULT_SCREENSHOTS=1 dotnet test --project tests/SaveVault.Desktop.Tests -c Release
+```
+
+## Cloud sync
+
+- **Storage.** `SyncTests` syncs two vaults through a folder. Its property is that whatever two machines do, in any
+  order (back up, sync, forget and prune), after syncing they hold the same snapshots and every one of them restores
+  exactly. `CryptoTests` checks every flipped bit is caught and that the passphrase and recovery key unlock.
+- **rclone.** `CloudServiceTests.Sync_through_rclone_reaches_another_machine` uses the real rclone. It runs when
+  `SAVEVAULT_RCLONE_TESTS=1`, which CI sets. It downloads the pinned rclone, so CI also checks the pinned checksum.
+
+```bash
+SAVEVAULT_RCLONE_TESTS=1 dotnet test --project tests/SaveVault.Infrastructure.Tests
 ```
 
 Avalonia.Headless.XUnit 12.2 is built against xUnit v3 3.2, so this one project pins `xunit.v3.mtp-v2` to 3.2.2.

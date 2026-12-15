@@ -31,6 +31,9 @@ Built and tested so far; the rest of 1.0 is in the [plan](docs/plan.md) and [sta
   damaged files); a damaged save is kept but flagged, never counted as good.
 - **Backs up when you stop playing**: a light background watcher sees games close (Proton included) and backs them up;
   0.012 % CPU and no disk writes while you play ([watcher](docs/watcher.md)).
+- **End-to-end encrypted cloud sync**: your own NAS, Google Drive, OneDrive, Dropbox, S3 and 40+ more through
+  rclone. Files are sealed with AES-256-GCM under a key only your passphrase unlocks
+  ([cloud sync](docs/cloud-sync.md)).
 - **Desktop app**: your library with each game's history as a timeline, one-click backup, restore with a preview of
   what changes, storage health and cleanup, dark and light themes, keyboard and controller friendly.
 - **CLI**: `savevault-cli games`, `backup`, `snapshots`, `diff`, `restore`, `forget`, `prune`, `check`.
@@ -116,18 +119,19 @@ as in the shared `reops/standards` (`git.md`, `workflows.md`, `dotnet.md`, `open
 
 ## Documentation
 
-| Document                                         | Covers                                |
-| ------------------------------------------------ | ------------------------------------- |
-| [DESIGN.md](DESIGN.md)                           | the visual direction and palette      |
-| [docs/plan.md](docs/plan.md)                     | scope of 1.0, milestones, risks       |
-| [docs/status.md](docs/status.md)                 | what works now                        |
-| [docs/architecture.md](docs/architecture.md)     | layers, principles, data locations    |
-| [docs/storage-format.md](docs/storage-format.md) | the on-disk format of the store       |
-| [docs/decisions.md](docs/decisions.md)           | index of the ADRs and other decisions |
-| [docs/testing.md](docs/testing.md)               | test projects and how to run them     |
-| [docs/watcher.md](docs/watcher.md)               | the background watcher and autostart  |
-| [docs/privacy.md](docs/privacy.md)               | every network call and what it sends  |
-| [docs/repository.md](docs/repository.md)         | GitHub settings (owner checklist)     |
+| Document                                         | Covers                                  |
+| ------------------------------------------------ | --------------------------------------- |
+| [DESIGN.md](DESIGN.md)                           | the visual direction and palette        |
+| [docs/plan.md](docs/plan.md)                     | scope of 1.0, milestones, risks         |
+| [docs/status.md](docs/status.md)                 | what works now                          |
+| [docs/architecture.md](docs/architecture.md)     | layers, principles, data locations      |
+| [docs/storage-format.md](docs/storage-format.md) | the on-disk format of the store         |
+| [docs/decisions.md](docs/decisions.md)           | index of the ADRs and other decisions   |
+| [docs/testing.md](docs/testing.md)               | test projects and how to run them       |
+| [docs/watcher.md](docs/watcher.md)               | the background watcher and autostart    |
+| [docs/cloud-sync.md](docs/cloud-sync.md)         | encrypted cloud sync, set up and limits |
+| [docs/privacy.md](docs/privacy.md)               | every network call and what it sends    |
+| [docs/repository.md](docs/repository.md)         | GitHub settings (owner checklist)       |
 
 ## Contributing
 

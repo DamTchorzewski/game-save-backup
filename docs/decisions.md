@@ -5,15 +5,16 @@ A changed decision is a new record; the old one gets the status "superseded".
 
 ## Architecture decision records
 
-| #                                                             | Decision                                                    | Status   |
-| ------------------------------------------------------------- | ----------------------------------------------------------- | -------- |
-| [0001](adr/0001-dotnet-avalonia-clean-architecture.md)        | .NET 10 and Avalonia with a clean architecture              | accepted |
-| [0002](adr/0002-own-content-defined-chunk-store.md)           | own content-defined, deduplicated chunk store               | accepted |
-| [0003](adr/0003-ludusavi-manifest-at-runtime.md)              | download the Ludusavi manifest at run time, never ship it   | accepted |
-| [0004](adr/0004-journaled-restore-transactions.md)            | journaled restore transactions                              | accepted |
-| [0005](adr/0005-read-launcher-files-and-map-wine-prefixes.md) | read launcher files, resolve Windows rules in Wine prefixes | accepted |
-| [0006](adr/0006-desktop-ui-stack-and-design-tokens.md)        | FluentAvalonia restyled with own tokens, icons and charts   | accepted |
-| [0007](adr/0007-corruption-guard-and-polling-watcher.md)      | Corruption Guard in the store, a polling watcher process    | accepted |
+| #                                                              | Decision                                                    | Status   |
+| -------------------------------------------------------------- | ----------------------------------------------------------- | -------- |
+| [0001](adr/0001-dotnet-avalonia-clean-architecture.md)         | .NET 10 and Avalonia with a clean architecture              | accepted |
+| [0002](adr/0002-own-content-defined-chunk-store.md)            | own content-defined, deduplicated chunk store               | accepted |
+| [0003](adr/0003-ludusavi-manifest-at-runtime.md)               | download the Ludusavi manifest at run time, never ship it   | accepted |
+| [0004](adr/0004-journaled-restore-transactions.md)             | journaled restore transactions                              | accepted |
+| [0005](adr/0005-read-launcher-files-and-map-wine-prefixes.md)  | read launcher files, resolve Windows rules in Wine prefixes | accepted |
+| [0006](adr/0006-desktop-ui-stack-and-design-tokens.md)         | FluentAvalonia restyled with own tokens, icons and charts   | accepted |
+| [0007](adr/0007-corruption-guard-and-polling-watcher.md)       | Corruption Guard in the store, a polling watcher process    | accepted |
+| [0008](adr/0008-encrypted-sync-of-the-vault-through-rclone.md) | Encrypted file-level sync of the vault, through rclone      | accepted |
 
 ## Other decisions
 
