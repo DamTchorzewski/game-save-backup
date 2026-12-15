@@ -20,6 +20,15 @@ public sealed class ScreenshotTests
     {
         using var box = new Sandbox();
         await Demo.FillAsync(box);
+        await box.Cloud.CreateAsync(Infrastructure.Cloud.CloudKind.Folder, Path.Combine(box.Root, "cloud"),
+            "screenshot passphrase", CancellationToken.None);
+        await box.Cloud.SyncAsync(null, CancellationToken.None);
+        // Shown as the rclone remote most people use; the key stays the one just made.
+        var settingsFile = new SettingsFile(box.Paths.Settings);
+        settingsFile.Save(settingsFile.Load() with
+        {
+            Cloud = box.Cloud.Target! with { Kind = Infrastructure.Cloud.CloudKind.Rclone, Location = "gdrive:SaveVault" },
+        });
         box.Watcher.IsRunning = true;
         box.Watcher.Status = new Infrastructure.Watcher.WatcherStatus
         {

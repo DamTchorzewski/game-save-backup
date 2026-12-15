@@ -5,12 +5,15 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 
+using Microsoft.Extensions.Logging;
+
 using SaveVault.Application.Games;
 using SaveVault.Application.Saves;
 using SaveVault.Desktop.Controls;
 using SaveVault.Desktop.Services;
 using SaveVault.Desktop.ViewModels;
 using SaveVault.Desktop.Views;
+using SaveVault.Infrastructure.Cloud;
 using SaveVault.Infrastructure.Games;
 using SaveVault.Infrastructure.Platform;
 using SaveVault.Infrastructure.Saves;
@@ -39,7 +42,11 @@ public sealed partial class App : Avalonia.Application
             var http = GameScanner.CreateHttpClient();
             var scanner = GameScanner.Create(paths, http, loggers);
             var watcher = new WatcherControl(paths, Autostarts.ForCurrentUser(), TimeProvider.System);
-            var model = Compose(paths, scanner, new ContentDialogs(), watcher: watcher);
+            var settingsFile = new SettingsFile(paths.Settings);
+            var cloud = new CloudControl(
+                new CloudService(paths, http, TimeProvider.System, loggers.CreateLogger<CloudService>()), settingsFile,
+                () => settingsFile.Load().VaultFolder ?? paths.DefaultVault, loggers.CreateLogger<CloudControl>());
+            var model = Compose(paths, scanner, new ContentDialogs(), watcher: watcher, cloud: cloud);
             var icon = Icon();
             var window = new MainWindow
             {
@@ -65,13 +72,15 @@ public sealed partial class App : Avalonia.Application
     /// The composition root: the pages over a vault, the first run until it is finished. Tests call it with fakes.
     /// </summary>
     internal MainWindowViewModel Compose(AppPaths paths, IGameScanner scanner, IDialogs dialogs,
-        TimeProvider? time = null, Func<string, ISaveStore>? openStore = null, IWatcherControl? watcher = null)
+        TimeProvider? time = null, Func<string, ISaveStore>? openStore = null, IWatcherControl? watcher = null,
+        ICloud? cloud = null)
     {
         ArgumentNullException.ThrowIfNull(paths);
         var clock = time ?? TimeProvider.System;
         var file = new SettingsFile(paths.Settings);
         var saved = file.Load();
-        var settings = new SettingsViewModel(paths, file, variant => RequestedThemeVariant = variant, watcher);
+        var settings = new SettingsViewModel(paths, file, variant => RequestedThemeVariant = variant, watcher, cloud,
+            dialogs, clock);
         VaultSaveStore? current = null;
         settings.Changed += changed =>
         {
@@ -83,10 +92,11 @@ public sealed partial class App : Avalonia.Application
 
         AppPages Pages(string vault)
         {
-            var store = openStore?.Invoke(vault) ?? new VaultSaveStore(vault, guard: file.Load().ToGuardOptions());
-            current = store as VaultSaveStore;
-            return new AppPages(new LibraryViewModel(scanner, store, dialogs, clock), new StorageViewModel(store, dialogs),
-                new GuardViewModel(store, watcher, clock));
+            var inner = openStore?.Invoke(vault) ?? new VaultSaveStore(vault, guard: file.Load().ToGuardOptions());
+            current = inner as VaultSaveStore;
+            ISaveStore store = cloud is null ? inner : new SyncingSaveStore(inner, cloud.RequestSync);
+            return new AppPages(new LibraryViewModel(scanner, store, dialogs, clock) { Cloud = cloud },
+                new StorageViewModel(store, dialogs), new GuardViewModel(store, watcher, clock));
         }
 
         Func<Action<string>, FirstRunViewModel>? firstRun = saved.FirstRunDone

@@ -70,7 +70,7 @@ public sealed partial class LibraryViewModel(IGameScanner scanner, ISaveStore st
             [
                 .. result.Games
                     .Where(g => g.HasSaves || g.Installation is not null)
-                    .Select(g => new GameViewModel(g, latest.GetValueOrDefault(GameKey.Of(g)), store, dialogs, time)),
+                    .Select(g => new GameViewModel(g, latest.GetValueOrDefault(GameKey.Of(g)), store, dialogs, time) { Cloud = Cloud }),
             ];
             HasScanned = true;
             Apply();
@@ -131,6 +131,9 @@ public sealed partial class LibraryViewModel(IGameScanner scanner, ISaveStore st
     }
 
     private bool IsIdle() => !IsScanning;
+
+    /// <summary>The cloud copy, for the game page's cloud card; null when the app runs without one (tests).</summary>
+    public ICloud? Cloud { get; set; }
 
     /// <summary>Backups made elsewhere (the watcher): new latest snapshots, and the open game's history.</summary>
     public async Task RefreshBackupsAsync()

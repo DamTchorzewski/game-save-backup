@@ -236,16 +236,14 @@
               </StackPanel>
             </Grid>
           </Border>
-          <!-- Cloud copies arrive with encrypted sync; until then the card says so instead of showing numbers. -->
-          <Border Classes="card">
+          <Border Classes="card" Classes.flagged="{Binding CloudFailed}">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-              <Border Classes="iconwell">
-                <c:StrokeIcon Data="{StaticResource IconCloud}" Foreground="{DynamicResource SvTextMutedBrush}" />
+              <Border Classes="iconwell" Classes.good="{Binding CloudSynced}" Classes.flagged="{Binding CloudFailed}">
+                <c:StrokeIcon Data="{StaticResource IconCloud}" />
               </Border>
               <StackPanel Grid.Column="1" Spacing="2">
-                <TextBlock Classes="h3" Text="Cloud copy" />
-                <TextBlock Classes="muted small" TextWrapping="Wrap"
-                           Text="This computer only. Encrypted copies to your own cloud come later." />
+                <TextBlock Classes="h3" Text="{Binding CloudTitle}" Name="CloudTitle" />
+                <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding CloudText}" />
               </StackPanel>
             </Grid>
           </Border>
