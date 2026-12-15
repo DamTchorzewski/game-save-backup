@@ -1,0 +1,69 @@
+# SaveVault design
+
+The visual direction of SaveVault, written on 2026-12-15 from the owner's concept (`.scratch/design/concept.jpg`, local
+only). The concept is the target: a gamer-grade but trustworthy vault, near-black with an acid-lime signature, where a
+game's save history reads like a Git graph. Bring every view (library, game, version tree, guard, sync, storage,
+settings, first run) to this level, and make it work with a gamepad on the Steam Deck (1280 × 800).
+
+## What to take from the concept
+
+- **Rail + library + detail**: an icon rail (Library, Version tree, Sync, Corruption Guard, Storage, Settings), a
+  searchable game list with cover art, platform, size and cloud state, and the game detail.
+- **Game hero**: cover/hero art with a dark gradient, title, chips (platform, deduplicated, guard active) and four stats
+  (last backup, snapshots, deduplicated footprint with % saved, integrity).
+- **Branching save timeline**: snapshots as nodes on a vertical graph, the active one highlighted, forks for profiles
+  ("Modded"), each row with time, size, short hash and actions (Restore, quick actions).
+- **Side cards**: Corruption Guard honeycomb (one cell per verified snapshot), deduplication ring (raw vs stored), cloud
+  destinations with an encryption badge.
+- Top bar: status pills (games monitored, cloud synced), global search, one lime primary action.
+
+## What not to copy
+
+- Copyrighted game art in the repository, README or screenshots: the app shows art from the user's own launchers at
+  runtime (Steam library cache, SteamGridDB only if the user adds a key); demo screenshots use generated placeholder
+  covers and fictional game names.
+- "Git" wording in the UI: users see "history", "snapshot", "branch/profile"; the Git analogy stays in the README.
+- Numbers that do not add up ("Checkpoint #55, 512 MB" for every row): every value comes from the store.
+
+## Palette: "Vault Lime"
+
+Unique to SaveVault: green-tinted black with acid lime. Defined once in `Themes/Tokens.axaml` as Avalonia resources
+(dark and light `ThemeDictionaries`); check contrast (text ≥ 4.5:1, UI ≥ 3:1). Lime text on lime fills is never used:
+the primary button is lime with near-black text.
+
+| Token           | Dark      | Light     | Use                                |
+| --------------- | --------- | --------- | ---------------------------------- |
+| `Bg`            | `#090C0A` | `#F5F7F3` | window                             |
+| `Surface`       | `#101511` | `#FFFFFF` | panels                             |
+| `SurfaceRaised` | `#161D18` | `#EDF1EA` | cards, selected row                |
+| `Border`        | `#233026` | `#D6DED2` | hairlines                          |
+| `Text`          | `#E8F0E9` | `#0D140F` | body                               |
+| `TextMuted`     | `#93A396` | `#4F5E52` | labels                             |
+| `Primary`       | `#C6F432` | `#4F7A00` | primary action, active node, focus |
+| `OnPrimary`     | `#0B0F05` | `#FFFFFF` | text on primary                    |
+| `Info`          | `#5CC8FF` | `#0B6FA8` | cloud, sync                        |
+| `Success`       | `#3BE38E` | `#0E7A45` | verified, synced                   |
+| `Warning`       | `#FFC247` | `#9A5B00` | guard: suspicious                  |
+| `Danger`        | `#FF5D5D` | `#B42318` | guard: blocked, restore conflicts  |
+
+## Type, space, shape
+
+- **Inter** (UI) and **JetBrains Mono** (hashes, sizes), embedded as Avalonia font resources; the title in the hero may
+  use **Space Grotesk**.
+- 4 px grid; radius 6 / 12 / 16; focus visuals thick (2 px lime) for gamepad and keyboard; hit targets ≥ 40 px, ≥ 48 px
+  in the Deck layout.
+- Motion: Avalonia transitions 150–200 ms; timeline nodes ease in; no motion while a game is running.
+
+## Libraries
+
+Avalonia + **FluentAvalonia** as the control base restyled with these tokens (or **ShadUI**/SukiUI if they fit better:
+decide in an ADR before finishing M3); **CommunityToolkit.Mvvm**; **Lucide.Avalonia** (or Material.Icons.Avalonia) icons;
+**LiveCharts2** (SkiaSharp) for the dedup ring and storage charts; the version graph as an own `Control` drawn with
+Skia (virtualised); `Avalonia.Xaml.Behaviors` for interactions; gamepad navigation through XY focus and an input layer
+for SDL2 controllers on Linux.
+
+## Views to bring to this level
+
+First run (detect launchers, choose vault location, set passphrase), Library (concept), Game detail and history (concept),
+Restore dialog with diff and safety snapshot notice, Profiles, Corruption Guard (events and rules), Sync (destinations
+via rclone, status), Storage (dedup, prune), Settings, tray menu; light theme of equal quality; Deck layout.
