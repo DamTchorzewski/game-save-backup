@@ -21,6 +21,9 @@ public interface IDialogs
 
     /// <summary>Shows the cloud setup until it is finished or cancelled.</summary>
     Task ShowCloudSetupAsync(CloudSetupViewModel model);
+
+    /// <summary>"Change art" until it is closed.</summary>
+    Task ShowArtPickerAsync(ArtPickerViewModel model);
 }
 
 /// <summary>Fluent content dialogs over the main window. The safe answer (Cancel) is the default button.</summary>
@@ -58,6 +61,20 @@ public sealed class ContentDialogs : IDialogs
         };
         dialog.Opened += (_, _) => box.Focus();
         return await dialog.ShowAsync() == FAContentDialogResult.Primary ? box.Text : null;
+    }
+
+    public async Task ShowArtPickerAsync(ArtPickerViewModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var dialog = new FAContentDialog
+        {
+            Title = model.Title,
+            Content = new ArtPickerView { DataContext = model },
+            CloseButtonText = "Done",
+            DefaultButton = FAContentDialogButton.Close,
+        };
+        dialog.Opened += async (_, _) => await model.LoadAsync();
+        await dialog.ShowAsync();
     }
 
     public async Task ShowCloudSetupAsync(CloudSetupViewModel model)

@@ -163,7 +163,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.16, )",
-          "SaveVault.Domain": "[0.1.0, )"
+          "SaveVault.Domain": "[1.0.0, )"
         }
       },
       "savevault.domain": {

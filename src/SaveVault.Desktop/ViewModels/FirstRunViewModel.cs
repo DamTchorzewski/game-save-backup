@@ -43,6 +43,13 @@ public sealed partial class FirstRunViewModel(IGameScanner scanner, string defau
 
     public bool IsVault => Step == 1;
 
+    /// <summary>The first-run choice "Download cover art" (docs/privacy.md); on unless the user turns it off.</summary>
+    [ObservableProperty]
+    public partial bool DownloadArt { get; set; } = true;
+
+    /// <summary>Called with the art choice when the first run is finished.</summary>
+    public Action<bool>? SaveDownloadArt { get; init; }
+
     public string StepText => $"Step {Step + 1} of 2";
 
     [RelayCommand]
@@ -82,5 +89,9 @@ public sealed partial class FirstRunViewModel(IGameScanner scanner, string defau
     public void Back() => Step = 0;
 
     [RelayCommand]
-    public void Finish() => finish(VaultFolder);
+    public void Finish()
+    {
+        SaveDownloadArt?.Invoke(DownloadArt);
+        finish(VaultFolder);
+    }
 }

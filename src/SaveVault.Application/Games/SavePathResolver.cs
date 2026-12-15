@@ -49,6 +49,44 @@ public sealed class SavePathResolver(SystemFolders host)
         return patterns;
     }
 
+    /// <summary>
+    /// The registry keys of an entry's <c>registry</c> rules that apply here: this machine's registry on Windows, the
+    /// game's Wine or Proton prefix on Linux. Keys with placeholders are left out (none is defined for keys).
+    /// </summary>
+    public IReadOnlyList<RegistryLocation> ResolveRegistry(ManifestGame game, InstalledGame? install)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        string? prefix = null;
+        if (Host.Os != HostOs.Windows)
+        {
+            if (install?.WinePrefix is not { } winePrefix)
+            {
+                return [];
+            }
+
+            prefix = winePrefix;
+        }
+
+        var keys = new List<RegistryLocation>();
+        foreach (var rule in game.RegistryRules)
+        {
+            if (rule.Pattern.Contains('<', StringComparison.Ordinal) || !Applies(rule, HostOs.Windows, install))
+            {
+                continue;
+            }
+
+            var key = rule.Pattern.Trim('/');
+            if (keys.All(k => !string.Equals(k.Key, key, StringComparison.OrdinalIgnoreCase)))
+            {
+                keys.Add(new RegistryLocation(key,
+                    rule.Kinds.Count == 0 || rule.Kinds.Contains(SaveKind.Save) ? SaveKind.Save : SaveKind.Config,
+                    prefix));
+            }
+        }
+
+        return keys;
+    }
+
     /// <summary>Proton prefixes use the user "steamuser"; Wine prefixes the OS user.</summary>
     private string PrefixUser(InstalledGame install) =>
         install.Launcher == "Steam" || install.WinePrefix!.EndsWith("/pfx", StringComparison.Ordinal)

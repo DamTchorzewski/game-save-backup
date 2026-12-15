@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using SaveVault.Application.Games;
 using SaveVault.Application.Saves;
 using SaveVault.Desktop.Services;
 using SaveVault.Domain.Games;
@@ -32,6 +33,92 @@ public sealed partial class GameViewModel : ObservableObject
     public DetectedGame Game { get; }
 
     public ICloud? Cloud { get; init; }
+
+    // ---- art -----------------------------------------------------------------------------------------------------
+
+    /// <summary>Where the game's art comes from; null: the generated covers only.</summary>
+    public IGameArt? Art { get; init; }
+
+    [ObservableProperty]
+    public partial Avalonia.Media.Imaging.Bitmap? Cover { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HeroImage))]
+    public partial Avalonia.Media.Imaging.Bitmap? Hero { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLogo))]
+    public partial Avalonia.Media.Imaging.Bitmap? Logo { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Avatar))]
+    public partial Avalonia.Media.Imaging.Bitmap? Icon { get; set; }
+
+    /// <summary>The hero's background: the wide art, else the cover.</summary>
+    public Avalonia.Media.Imaging.Bitmap? HeroImage => Hero ?? Cover;
+
+    /// <summary>The small picture in lists: the cover, else the icon; null shows the generated one.</summary>
+    public Avalonia.Media.Imaging.Bitmap? Avatar => Cover ?? Icon;
+
+    public bool HasLogo => Logo is not null;
+
+    partial void OnCoverChanged(Avalonia.Media.Imaging.Bitmap? value)
+    {
+        OnPropertyChanged(nameof(Avatar));
+        OnPropertyChanged(nameof(HeroImage));
+    }
+
+    /// <summary>Loads (or reloads) the game's art; a failure leaves the generated cover.</summary>
+    public async Task LoadArtAsync()
+    {
+        if (Art is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var art = await Art.GetAsync(Game, CancellationToken.None);
+            Cover = Load(art.Cover);
+            Hero = Load(art.Hero);
+            Logo = Load(art.Logo);
+            Icon = Load(art.Icon);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException
+                                       or HttpRequestException)
+        {
+            // No art is not an error: the generated cover stays.
+        }
+    }
+
+    private static Avalonia.Media.Imaging.Bitmap? Load(string? path)
+    {
+        if (path is null || !File.Exists(path))
+        {
+            return null;
+        }
+
+        // Read into memory so the cache file is not held open.
+        using var stream = new MemoryStream(File.ReadAllBytes(path));
+        return new Avalonia.Media.Imaging.Bitmap(stream);
+    }
+
+    /// <summary>"Change art": pick a cover, hero or logo from SteamGridDB or a file, or go back to the automatic one.</summary>
+    [RelayCommand]
+    public async Task ChangeArtAsync()
+    {
+        if (Art is null)
+        {
+            return;
+        }
+
+        var picker = new ArtPickerViewModel(Game, Art);
+        await _dialogs.ShowArtPickerAsync(picker);
+        if (picker.Changed)
+        {
+            await LoadArtAsync();
+        }
+    }
 
     // ---- the cloud card ------------------------------------------------------------------------------------------
 

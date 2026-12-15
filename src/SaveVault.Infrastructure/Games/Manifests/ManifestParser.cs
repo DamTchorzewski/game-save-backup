@@ -107,6 +107,19 @@ public static class ManifestParser
             }
         }
 
+        var registry = new List<ManifestPath>();
+        if (Map(entry, "registry") is { } registryMap)
+        {
+            foreach (var (key, rule) in registryMap)
+            {
+                var ruleMap = rule as Dictionary<string, object?>;
+                if (key.Length > 0)
+                {
+                    registry.Add(new ManifestPath(key.Replace('\\', '/'), Kinds(ruleMap), Conditions(ruleMap)));
+                }
+            }
+        }
+
         var ids = Map(entry, "id");
         return new ManifestGame(
             title,
@@ -115,7 +128,8 @@ public static class ManifestParser
             [.. Ids(Map(entry, "steam")?.GetValueOrDefault("id"), ids?.GetValueOrDefault("steamExtra"))],
             [.. Ids(Map(entry, "gog")?.GetValueOrDefault("id"), ids?.GetValueOrDefault("gogExtra"))],
             ids?.GetValueOrDefault("lutris") as string,
-            entry.GetValueOrDefault("alias") as string);
+            entry.GetValueOrDefault("alias") as string,
+            registry);
     }
 
     private static Dictionary<string, object?>? Map(Dictionary<string, object?> map, string key) =>

@@ -16,7 +16,12 @@ public sealed record ManifestGame(
     IReadOnlyList<long> SteamIds,
     IReadOnlyList<long> GogIds,
     string? LutrisSlug = null,
-    string? AliasOf = null);
+    string? AliasOf = null,
+    IReadOnlyList<ManifestPath>? Registry = null)
+{
+    /// <summary>The manifest's <c>registry</c> rules: keys such as <c>HKEY_CURRENT_USER/Software/Studio/Game</c>.</summary>
+    public IReadOnlyList<ManifestPath> RegistryRules => Registry ?? [];
+}
 
 /// <summary>The parsed manifest with the lookups the scan needs. Built once per scan; read-only afterwards.</summary>
 public sealed class Manifest

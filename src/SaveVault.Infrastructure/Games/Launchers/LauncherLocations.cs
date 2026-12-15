@@ -14,8 +14,12 @@ public sealed record LauncherLocations(
     IReadOnlyList<string> LutrisDataFolders,
     IReadOnlyList<string> LutrisConfigFolders,
     IReadOnlyList<string>? EaLibraryFolders = null,
-    IReadOnlyList<string>? XboxLibraryFolders = null)
+    IReadOnlyList<string>? XboxLibraryFolders = null,
+    IReadOnlyList<string>? GalaxyFolders = null)
 {
+    /// <summary>GOG Galaxy's data folder (<c>storage/galaxy-2.0.db</c>, <c>webcache</c>): game art only.</summary>
+    public IReadOnlyList<string> Galaxy => GalaxyFolders ?? [];
+
     public IReadOnlyList<string> EaLibraries => EaLibraryFolders ?? [];
 
     public IReadOnlyList<string> XboxLibraries => XboxLibraryFolders ?? [];
@@ -44,7 +48,8 @@ public sealed record LauncherLocations(
                     .. EaDetector.DownloadFolders(Path.Combine(
                         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Electronic Arts", "EA Desktop")),
                 ]),
-                XboxLibraryFolders: Existing([.. XboxDetector.LibraryFolders()]));
+                XboxLibraryFolders: Existing([.. XboxDetector.LibraryFolders()]),
+                GalaxyFolders: Existing(Path.Combine(programData, "GOG.com", "Galaxy")));
         }
 
         var xdgData = Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } d

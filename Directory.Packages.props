@@ -11,6 +11,9 @@
     <PackageVersion Include="System.IO.Hashing" Version="10.0.16" />
     <PackageVersion Include="NSec.Cryptography" Version="26.4.0" />
     <PackageVersion Include="Velopack" Version="1.2.161" />
+    <!-- The same SkiaSharp Avalonia ships: game art is resized with it (ADR 0011). -->
+    <PackageVersion Include="SkiaSharp" Version="3.119.4" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
   </ItemGroup>
 
   <ItemGroup Label="Game detection">

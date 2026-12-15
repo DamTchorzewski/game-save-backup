@@ -72,6 +72,21 @@ internal sealed class FakeDialogs : IDialogs
         }
     }
 
+    public List<ArtPickerViewModel> ArtPickers { get; } = [];
+
+    /// <summary>What the test does in "Change art" while it is open.</summary>
+    public Func<ArtPickerViewModel, Task>? OnArtPicker { get; set; }
+
+    public async Task ShowArtPickerAsync(ArtPickerViewModel model)
+    {
+        ArtPickers.Add(model);
+        await model.LoadAsync();
+        if (OnArtPicker is not null)
+        {
+            await OnArtPicker(model);
+        }
+    }
+
     /// <summary>What the text prompts answer; null cancels.</summary>
     public string? Text { get; set; }
 
@@ -112,6 +127,11 @@ internal sealed class Sandbox : IDisposable
     public FakeDialogs Dialogs { get; } = new();
 
     public FakeWatcher Watcher { get; } = new();
+
+    private FakeArt? _art;
+
+    /// <summary>Drawn art for the fictional games; none until a test adds titles to WithArt.</summary>
+    public FakeArt Art => _art ??= new FakeArt(Path.Combine(Root, "art"));
 
     private static readonly HttpClient Http = new();
     private CloudControl? _cloud;

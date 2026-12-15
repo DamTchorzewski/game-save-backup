@@ -29,6 +29,15 @@ public sealed record AppPaths(string Data, string Cache)
     /// <summary>Tools SaveVault downloads on first use (rclone), each in a folder named by version.</summary>
     public string Tools => Path.Combine(Data, "tools");
 
+    /// <summary>Resized game art found or downloaded automatically; safe to delete.</summary>
+    public string ArtCache => Path.Combine(Cache, "art");
+
+    /// <summary>The user's SteamGridDB API key, protected (SecretFile).</summary>
+    public string SteamGridDbKey => Path.Combine(Data, "steamgriddb.key");
+
+    /// <summary>Art the user chose; kept with the data, not the cache.</summary>
+    public string ArtChoices => Path.Combine(Data, "art");
+
     /// <summary>The OS locations: %APPDATA% / %LOCALAPPDATA% on Windows, the XDG folders on Linux.</summary>
     public static AppPaths ForCurrentUser()
     {

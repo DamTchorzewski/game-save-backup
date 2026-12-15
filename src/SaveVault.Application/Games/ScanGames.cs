@@ -30,7 +30,8 @@ public sealed partial class ScanGames(
     ICustomGameSource customGames,
     IPathGlobber globber,
     SavePathResolver resolver,
-    ILogger<ScanGames> logger) : IGameScanner
+    ILogger<ScanGames> logger,
+    IRegistryProbe? registry = null) : IGameScanner
 {
     private readonly IReadOnlyList<ILauncherDetector> _detectors = [.. detectors];
 
@@ -78,14 +79,16 @@ public sealed partial class ScanGames(
 
             var title = entry?.Title ?? install.Title;
             var locations = entry is null ? [] : Locate(entry, install);
-            Merge(games, new DetectedGame(title, install, locations));
+            Merge(games, new DetectedGame(title, install, locations, SteamIdOf(entry, install),
+                entry is null ? null : LocateRegistry(entry, install)));
         }
 
         foreach (var entry in custom)
         {
             // A custom game replaces the manifest's entry of the same title (the user knows better).
             var install = installs.FirstOrDefault(i => new Manifest([entry]).Find(i) is not null);
-            Merge(games, new DetectedGame(entry.Title, install, Locate(entry, install)));
+            Merge(games, new DetectedGame(entry.Title, install, Locate(entry, install), SteamIdOf(entry, install),
+                LocateRegistry(entry, install)));
         }
 
         if (options.IncludeUninstalled)
@@ -99,9 +102,10 @@ public sealed partial class ScanGames(
                 }
 
                 var locations = Locate(entry, install: null);
-                if (locations.Count > 0)
+                var keys = LocateRegistry(entry, install: null);
+                if (locations.Count > 0 || keys.Count > 0)
                 {
-                    Merge(games, new DetectedGame(entry.Title, null, locations));
+                    Merge(games, new DetectedGame(entry.Title, null, locations, SteamIdOf(entry, null), keys));
                 }
             }
         }
@@ -134,6 +138,23 @@ public sealed partial class ScanGames(
                 .Where(l => !folders.Any(f => l.Path.StartsWith(f, StringComparison.Ordinal)))
                 .OrderBy(l => l.Path, StringComparer.Ordinal),
         ];
+    }
+
+    /// <summary>The registry keys of an entry that exist here.</summary>
+    internal IReadOnlyList<RegistryLocation> LocateRegistry(ManifestGame entry, InstalledGame? install) =>
+        registry is null || entry.RegistryRules.Count == 0
+            ? []
+            : [.. resolver.ResolveRegistry(entry, install).Where(registry.Exists)];
+
+    /// <summary>The Steam app id: Steam's own, else the manifest's (so a GOG or Epic copy gets the same art).</summary>
+    internal static long? SteamIdOf(ManifestGame? entry, InstalledGame? install)
+    {
+        if (install is { Store: Store.Steam } && long.TryParse(install.StoreGameId, out var id))
+        {
+            return id;
+        }
+
+        return entry is { SteamIds.Count: > 0 } ? entry.SteamIds[0] : null;
     }
 
     /// <summary>

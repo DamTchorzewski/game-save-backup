@@ -13,8 +13,10 @@ using SaveVault.Desktop.Controls;
 using SaveVault.Desktop.Services;
 using SaveVault.Desktop.ViewModels;
 using SaveVault.Desktop.Views;
+using SaveVault.Infrastructure.Art;
 using SaveVault.Infrastructure.Cloud;
 using SaveVault.Infrastructure.Games;
+using SaveVault.Infrastructure.Games.Launchers;
 using SaveVault.Infrastructure.Platform;
 using SaveVault.Infrastructure.Saves;
 using SaveVault.Infrastructure.Settings;
@@ -46,7 +48,11 @@ public sealed partial class App : Avalonia.Application
             var cloud = new CloudControl(
                 new CloudService(paths, http, TimeProvider.System, loggers.CreateLogger<CloudService>()), settingsFile,
                 () => settingsFile.Load().VaultFolder ?? paths.DefaultVault, loggers.CreateLogger<CloudControl>());
-            var model = Compose(paths, scanner, new ContentDialogs(), watcher: watcher, cloud: cloud);
+            var steamGridDb = new SecretFile(paths.SteamGridDbKey);
+            var art = new GameArtService(paths, LauncherLocations.ForCurrentUser(new WindowsRegistry()), http,
+                () => new ArtSettings(settingsFile.Load().DownloadArt, steamGridDb.Load()), TimeProvider.System,
+                loggers.CreateLogger<GameArtService>());
+            var model = Compose(paths, scanner, new ContentDialogs(), watcher: watcher, cloud: cloud, art: art);
             var icon = Icon();
             var window = new MainWindow
             {
@@ -61,6 +67,7 @@ public sealed partial class App : Avalonia.Application
             desktop.Exit += (_, _) =>
             {
                 http.Dispose();
+                art.Dispose();
                 loggers.Dispose();
             };
         }
@@ -73,7 +80,7 @@ public sealed partial class App : Avalonia.Application
     /// </summary>
     internal MainWindowViewModel Compose(AppPaths paths, IGameScanner scanner, IDialogs dialogs,
         TimeProvider? time = null, Func<string, ISaveStore>? openStore = null, IWatcherControl? watcher = null,
-        ICloud? cloud = null)
+        ICloud? cloud = null, IGameArt? art = null)
     {
         ArgumentNullException.ThrowIfNull(paths);
         var clock = time ?? TimeProvider.System;
@@ -95,7 +102,7 @@ public sealed partial class App : Avalonia.Application
             var inner = openStore?.Invoke(vault) ?? new VaultSaveStore(vault, guard: file.Load().ToGuardOptions());
             current = inner as VaultSaveStore;
             ISaveStore store = cloud is null ? inner : new SyncingSaveStore(inner, cloud.RequestSync);
-            return new AppPages(new LibraryViewModel(scanner, store, dialogs, clock) { Cloud = cloud },
+            return new AppPages(new LibraryViewModel(scanner, store, dialogs, clock) { Cloud = cloud, Art = art },
                 new StorageViewModel(store, dialogs), new GuardViewModel(store, watcher, clock));
         }
 
@@ -109,7 +116,14 @@ public sealed partial class App : Avalonia.Application
                     FirstRunDone = true,
                 });
                 open(folder);
-            });
+            })
+            {
+                SaveDownloadArt = download =>
+                {
+                    file.Save(file.Load() with { DownloadArt = download });
+                    settings.DownloadArt = download;
+                },
+            };
 
         return new MainWindowViewModel(settings, Pages, firstRun, saved.VaultFolder ?? paths.DefaultVault, watcher);
     }

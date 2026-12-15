@@ -17,6 +17,7 @@ A changed decision is a new record; the old one gets the status "superseded".
 | [0008](adr/0008-encrypted-sync-of-the-vault-through-rclone.md)            | Encrypted file-level sync of the vault, through rclone      | accepted |
 | [0009](adr/0009-profiles-as-snapshot-metadata-with-a-journaled-switch.md) | Profiles as snapshot metadata, with a journaled switch      | accepted |
 | [0010](adr/0010-velopack-installers-without-an-update-check.md)           | Velopack installers, without an update check                | accepted |
+| [0011](adr/0011-game-art-from-local-caches-first.md)                      | Game art from local caches first, downloads opt-in          | accepted |
 
 ## Other decisions
 
