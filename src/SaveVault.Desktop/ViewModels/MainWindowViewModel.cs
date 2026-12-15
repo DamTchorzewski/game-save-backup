@@ -3,10 +3,13 @@ using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using SaveVault.Desktop.Services;
+using SaveVault.Infrastructure.Watcher;
+
 namespace SaveVault.Desktop.ViewModels;
 
 /// <summary>The pages of a configured app; built once the vault location is known.</summary>
-public sealed record AppPages(LibraryViewModel Library, StorageViewModel Storage);
+public sealed record AppPages(LibraryViewModel Library, StorageViewModel Storage, GuardViewModel Guard);
 
 /// <summary>
 /// The window: the first-run guide until it is finished, then the rail with Library, Storage and Settings, the status
@@ -15,14 +18,17 @@ public sealed record AppPages(LibraryViewModel Library, StorageViewModel Storage
 public sealed partial class MainWindowViewModel : ObservableObject
 {
     private readonly Func<string, AppPages> _createPages;
+    private readonly IWatcherControl? _watcher;
     private bool _started;
+    private DateTimeOffset _seenActivity = DateTimeOffset.MaxValue;
 
     public MainWindowViewModel(SettingsViewModel settings, Func<string, AppPages> createPages,
-        Func<Action<string>, FirstRunViewModel>? firstRun, string vaultFolder)
+        Func<Action<string>, FirstRunViewModel>? firstRun, string vaultFolder, IWatcherControl? watcher = null)
     {
         ArgumentNullException.ThrowIfNull(createPages);
         Settings = settings;
         _createPages = createPages;
+        _watcher = watcher;
         if (firstRun is null)
         {
             Open(vaultFolder);
@@ -46,7 +52,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public partial StorageViewModel? Storage { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsLibrary), nameof(IsStorage), nameof(IsSettings), nameof(IsFirstRun))]
+    public partial GuardViewModel? Guard { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WatcherPill))]
+    public partial bool WatcherOn { get; set; }
+
+    public string WatcherPill => WatcherOn ? "Watcher on" : "Watcher off";
+
+    /// <summary>A flagged save the watcher found: the window shows it as a notification.</summary>
+    public event Action<string, string>? Alert;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLibrary), nameof(IsStorage), nameof(IsSettings), nameof(IsFirstRun),
+        nameof(IsGuard))]
     public partial ObservableObject? CurrentPage { get; set; }
 
     /// <summary>The view moves the keyboard focus to the search box (Ctrl+F).</summary>
@@ -59,6 +78,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public bool IsLibrary => CurrentPage is LibraryViewModel;
 
     public bool IsStorage => CurrentPage is StorageViewModel;
+
+    public bool IsGuard => CurrentPage is GuardViewModel;
 
     public bool IsSettings => CurrentPage is SettingsViewModel;
 
@@ -106,10 +127,58 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
+    public async Task ShowGuardAsync()
+    {
+        if (Guard is not null)
+        {
+            CurrentPage = Guard;
+            await Guard.LoadAsync();
+        }
+    }
+
+    /// <summary>
+    /// Every few seconds: is the watcher running, and did it back up or flag something since the last look.
+    /// </summary>
+    public async Task TickAsync()
+    {
+        if (_watcher is null)
+        {
+            return;
+        }
+
+        _watcher.Refresh();
+        WatcherOn = _watcher.IsRunning;
+        var activity = _watcher.Status?.Activity ?? [];
+        var fresh = activity.Where(a => a.Time > _seenActivity).ToList();
+        _seenActivity = activity.Count > 0 ? activity[0].Time : _seenActivity == DateTimeOffset.MaxValue
+            ? DateTimeOffset.MinValue
+            : _seenActivity;
+        if (fresh.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var flagged in fresh.Where(a => a.Kind == ActivityKind.Suspicious))
+        {
+            Alert?.Invoke($"{flagged.Title}: the save looks damaged", flagged.Message);
+        }
+
+        if (fresh.Any(a => a.Kind is ActivityKind.BackedUp or ActivityKind.Suspicious) && Library is not null)
+        {
+            await Library.RefreshBackupsAsync();
+            if (IsGuard)
+            {
+                await Guard!.LoadAsync();
+            }
+        }
+    }
+
+    [RelayCommand]
     public void ShowSettings()
     {
         if (IsConfigured)
         {
+            Settings.RefreshWatcher();
             CurrentPage = Settings;
         }
     }
@@ -120,6 +189,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var pages = _createPages(vaultFolder);
         Library = pages.Library;
         Storage = pages.Storage;
+        Guard = pages.Guard;
+        Guard.OpenGame = key =>
+        {
+            ShowLibrary();
+            Library.Reveal(key);
+        };
         FirstRun = null;
         OnPropertyChanged(nameof(FirstRun));
         CurrentPage = Library;

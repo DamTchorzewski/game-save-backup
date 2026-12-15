@@ -15,7 +15,7 @@ internal static class Demo
         var starfall = box.AddGame("Starfall Tactics", "GOG Galaxy",
             new Dictionary<string, int> { ["campaign.sav"] = 600_000 });
         box.AddGame("Neon Drift 2088", "Epic Games", new Dictionary<string, int> { ["garage.bin"] = 90_000 });
-        box.AddGame("Moss and Marrow", "Heroic", new Dictionary<string, int> { ["world.sav"] = 300_000 });
+        var moss = box.AddGame("Moss and Marrow", "Heroic", new Dictionary<string, int> { ["world.sav"] = 300_000 });
         box.AddGame("Tidebreaker", "Lutris", new Dictionary<string, int> { ["tide.sav"] = 40_000 });
 
         var store = box.OpenStore(box.Paths.DefaultVault);
@@ -42,6 +42,13 @@ internal static class Demo
         Sandbox.Touch(lantern, "slot1.sav", 1_390_000, "Chapter 2 again, new route");
         await store.BackupAsync(lantern, SnapshotReason.Manual, CancellationToken.None);
 
+        // A save the game wrote as zeros: kept, flagged by the Corruption Guard.
+        box.Time.SetUtcNow(Sandbox.Now.AddHours(-3));
+        await store.BackupAsync(moss, SnapshotReason.Automatic, CancellationToken.None);
+        box.Time.Advance(TimeSpan.FromHours(2));
+        File.WriteAllBytes(Path.Combine(moss.Locations[0].Path, "world.sav"), new byte[300_000]);
+        await store.BackupAsync(moss, SnapshotReason.Automatic, CancellationToken.None);
+
         box.Time.SetUtcNow(Sandbox.Now);
         return lantern;
     }
@@ -60,7 +67,7 @@ internal static class Demo
         }
 
         var app = (App)Avalonia.Application.Current!;
-        var model = app.Compose(box.Paths, new FakeScanner(box.Games), box.Dialogs, box.Time, box.OpenStore);
+        var model = app.Compose(box.Paths, new FakeScanner(box.Games), box.Dialogs, box.Time, box.OpenStore, box.Watcher);
         var window = new MainWindow { DataContext = model };
         window.Show();
         return (window, model);

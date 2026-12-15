@@ -132,6 +132,40 @@ public sealed partial class LibraryViewModel(IGameScanner scanner, ISaveStore st
 
     private bool IsIdle() => !IsScanning;
 
+    /// <summary>Backups made elsewhere (the watcher): new latest snapshots, and the open game's history.</summary>
+    public async Task RefreshBackupsAsync()
+    {
+        var latest = await store.LatestAsync(CancellationToken.None);
+        foreach (var game in _all)
+        {
+            game.Latest = latest.GetValueOrDefault(game.Key);
+        }
+
+        UpdateSummary();
+        if (Selected is not null)
+        {
+            await Selected.LoadHistoryAsync();
+        }
+    }
+
+    /// <summary>Shows a game by its key, clearing search and filter if they hide it.</summary>
+    public void Reveal(string key)
+    {
+        var game = _all.FirstOrDefault(g => g.Key == key);
+        if (game is null)
+        {
+            return;
+        }
+
+        if (!Games.Contains(game))
+        {
+            Search = "";
+            Filter = LibraryFilter.All;
+        }
+
+        Selected = game;
+    }
+
     private void UpdateSummary()
     {
         Summary = $"{Format.Plural(_all.Count(g => g.HasSaves), "game")} · {_all.Count(g => g.Latest is not null)} backed up";

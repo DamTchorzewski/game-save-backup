@@ -29,6 +29,9 @@
     <DataTemplate DataType="vm:StorageViewModel">
       <views:StorageView />
     </DataTemplate>
+    <DataTemplate DataType="vm:GuardViewModel">
+      <views:GuardView />
+    </DataTemplate>
     <DataTemplate DataType="vm:SettingsViewModel">
       <views:SettingsView />
     </DataTemplate>

@@ -1,0 +1,110 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SaveVault.Desktop.ViewModels"
+             xmlns:c="using:SaveVault.Desktop.Controls"
+             x:Class="SaveVault.Desktop.Views.GuardView"
+             x:DataType="vm:GuardViewModel">
+  <ScrollViewer>
+    <Grid Margin="28,22,28,28" ColumnDefinitions="*,320" ColumnSpacing="20" MaxWidth="1100" HorizontalAlignment="Left">
+      <StackPanel Spacing="16">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="h1" Text="Corruption Guard" />
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="Every backup is compared with the game's last good snapshot. A save that looks damaged is kept, flagged, and never counted as the last good one." />
+        </StackPanel>
+
+        <Border Classes="card" Classes.flagged="{Binding HasFlags}" Padding="20">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+            <Border Classes="iconwell" Width="52" Height="52" CornerRadius="14" Classes.good="{Binding IsClear}"
+                    Classes.flagged="{Binding HasFlags}">
+              <c:StrokeIcon Data="{StaticResource IconShield}" Width="26" Height="26" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+              <TextBlock Classes="h2" Text="{Binding Headline}" Name="GuardHeadline" />
+              <TextBlock Classes="muted small" TextWrapping="Wrap"
+                         Text="Rules: big size drops, truncated or emptied files, zero-filled files, damaged headers, missing files, unreadable files." />
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <TextBlock Classes="primary small" Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <ItemsControl ItemsSource="{Binding Events}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="10" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:GuardEventViewModel">
+              <Border Classes="card">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                  <c:GameCover Title="{Binding Title}" Width="44" Height="44" CornerRadius="10" VerticalAlignment="Top" />
+                  <StackPanel Grid.Column="1" Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Classes="h3" Text="{Binding Title}" />
+                      <Border Classes="badge suspicious" IsVisible="{Binding IsSuspicious}">
+                        <TextBlock Text="Suspicious" />
+                      </Border>
+                      <Border Classes="badge" IsVisible="{Binding IsAccepted}">
+                        <TextBlock Text="Marked good" />
+                      </Border>
+                    </StackPanel>
+                    <TextBlock Classes="muted small" Text="{Binding When}" />
+                    <ItemsControl ItemsSource="{Binding Findings}" Margin="0,4,0,0">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2">
+                            <c:StrokeIcon Data="{StaticResource IconWarning}" Width="14" Height="14"
+                                          Foreground="{DynamicResource SvDangerBrush}" />
+                            <TextBlock Classes="mono" Text="{Binding}" TextWrapping="Wrap" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="mono muted" Text="{Binding Details}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Spacing="8" VerticalAlignment="Top">
+                    <Button Content="Open game" Command="{Binding Open}" CommandParameter="{Binding}" />
+                    <Button Content="Mark as good" Command="{Binding Accept}" CommandParameter="{Binding}"
+                            IsVisible="{Binding IsSuspicious}" ToolTip.Tip="You checked the save in the game and it is fine" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <!-- What the watcher did lately -->
+      <Border Grid.Column="1" Classes="card" VerticalAlignment="Top">
+        <StackPanel Spacing="10">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <c:StrokeIcon Data="{StaticResource IconClock}" Width="16" Height="16"
+                          Foreground="{DynamicResource SvInfoBrush}" />
+            <TextBlock Classes="h3" Text="Recent activity" />
+          </StackPanel>
+          <TextBlock Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding !HasActivity}"
+                     Text="Nothing yet. With the watcher on, games are backed up after you close them (Settings)." />
+          <ItemsControl ItemsSource="{Binding Activity}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ActivityViewModel">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,5">
+                  <Ellipse Classes="dot" Margin="0,6,0,0" VerticalAlignment="Top" Classes.problem="{Binding IsProblem}"
+                           Classes.backup="{Binding IsBackup}" />
+                  <StackPanel Grid.Column="1" Spacing="1">
+                    <TextBlock FontWeight="Medium">
+                      <Run Text="{Binding Title}" />
+                      <Run Classes="muted" Text="{Binding Ago}" FontWeight="Normal" FontSize="12" />
+                    </TextBlock>
+                    <TextBlock Classes="muted small" Text="{Binding Message}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </ScrollViewer>
+</UserControl>

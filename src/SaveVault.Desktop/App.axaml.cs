@@ -1,17 +1,21 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-
-using Microsoft.Extensions.Logging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 
 using SaveVault.Application.Games;
 using SaveVault.Application.Saves;
+using SaveVault.Desktop.Controls;
 using SaveVault.Desktop.Services;
 using SaveVault.Desktop.ViewModels;
 using SaveVault.Desktop.Views;
 using SaveVault.Infrastructure.Games;
 using SaveVault.Infrastructure.Platform;
 using SaveVault.Infrastructure.Saves;
+using SaveVault.Infrastructure.Settings;
+using SaveVault.Infrastructure.Watcher;
 
 using Serilog;
 using Serilog.Extensions.Logging;
@@ -34,7 +38,19 @@ public sealed partial class App : Avalonia.Application
             var loggers = new SerilogLoggerFactory(logger, dispose: true);
             var http = GameScanner.CreateHttpClient();
             var scanner = GameScanner.Create(paths, http, loggers);
-            desktop.MainWindow = new MainWindow { DataContext = Compose(paths, scanner, new ContentDialogs()) };
+            var watcher = new WatcherControl(paths, Autostarts.ForCurrentUser(), TimeProvider.System);
+            var model = Compose(paths, scanner, new ContentDialogs(), watcher: watcher);
+            var icon = Icon();
+            var window = new MainWindow
+            {
+                DataContext = model,
+                Icon = icon,
+                HideOnClose = () => new SettingsFile(paths.Settings).Load().CloseToTray,
+            };
+            desktop.MainWindow = window;
+            desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            window.Closed += (_, _) => desktop.Shutdown();
+            Tray(desktop, window, model, icon);
             desktop.Exit += (_, _) =>
             {
                 http.Dispose();
@@ -49,18 +65,28 @@ public sealed partial class App : Avalonia.Application
     /// The composition root: the pages over a vault, the first run until it is finished. Tests call it with fakes.
     /// </summary>
     internal MainWindowViewModel Compose(AppPaths paths, IGameScanner scanner, IDialogs dialogs,
-        TimeProvider? time = null, Func<string, ISaveStore>? openStore = null)
+        TimeProvider? time = null, Func<string, ISaveStore>? openStore = null, IWatcherControl? watcher = null)
     {
         ArgumentNullException.ThrowIfNull(paths);
         var clock = time ?? TimeProvider.System;
         var file = new SettingsFile(paths.Settings);
         var saved = file.Load();
-        var settings = new SettingsViewModel(paths, file, variant => RequestedThemeVariant = variant);
+        var settings = new SettingsViewModel(paths, file, variant => RequestedThemeVariant = variant, watcher);
+        VaultSaveStore? current = null;
+        settings.Changed += changed =>
+        {
+            if (current is not null)
+            {
+                current.Guard = changed.ToGuardOptions();
+            }
+        };
 
         AppPages Pages(string vault)
         {
-            var store = openStore?.Invoke(vault) ?? new VaultSaveStore(vault);
-            return new AppPages(new LibraryViewModel(scanner, store, dialogs, clock), new StorageViewModel(store, dialogs));
+            var store = openStore?.Invoke(vault) ?? new VaultSaveStore(vault, guard: file.Load().ToGuardOptions());
+            current = store as VaultSaveStore;
+            return new AppPages(new LibraryViewModel(scanner, store, dialogs, clock), new StorageViewModel(store, dialogs),
+                new GuardViewModel(store, watcher, clock));
         }
 
         Func<Action<string>, FirstRunViewModel>? firstRun = saved.FirstRunDone
@@ -75,6 +101,68 @@ public sealed partial class App : Avalonia.Application
                 open(folder);
             });
 
-        return new MainWindowViewModel(settings, Pages, firstRun, saved.VaultFolder ?? paths.DefaultVault);
+        return new MainWindowViewModel(settings, Pages, firstRun, saved.VaultFolder ?? paths.DefaultVault, watcher);
+    }
+
+    /// <summary>The tray icon: open, back up all, quit. Some Linux desktops have no tray; then there is none.</summary>
+    private static void Tray(IClassicDesktopStyleApplicationLifetime desktop, MainWindow window,
+        MainWindowViewModel model, WindowIcon icon)
+    {
+        void Show()
+        {
+            window.Show();
+            window.WindowState = WindowState.Normal;
+            window.Activate();
+        }
+
+        var open = new NativeMenuItem("Open SaveVault");
+        open.Click += (_, _) => Show();
+        var backup = new NativeMenuItem("Back up all");
+        backup.Click += async (_, _) =>
+        {
+            if (model.Library is { } library)
+            {
+                await library.BackupAllCommand.ExecuteAsync(null);
+            }
+        };
+        var quit = new NativeMenuItem("Quit");
+        quit.Click += (_, _) => desktop.Shutdown();
+
+        var tray = new TrayIcon
+        {
+            Icon = icon,
+            ToolTipText = "SaveVault",
+            Menu = [open, backup, new NativeMenuItemSeparator(), quit],
+        };
+        tray.Clicked += (_, _) => Show();
+        TrayIcon.SetIcons(Current!, [tray]);
+    }
+
+    /// <summary>The app icon, drawn from the logo geometry: a lime tile with the vault mark.</summary>
+    private static WindowIcon Icon()
+    {
+        var tile = new Border
+        {
+            Width = 64,
+            Height = 64,
+            CornerRadius = new CornerRadius(16),
+            Background = new SolidColorBrush(Color.Parse("#C6F432")),
+            Child = new StrokeIcon
+            {
+                Data = (Geometry)Current!.FindResource("IconLogo")!,
+                Width = 38,
+                Height = 38,
+                StrokeWidth = 2.2,
+                Foreground = new SolidColorBrush(Color.Parse("#0B0F05")),
+            },
+        };
+        tile.Measure(new Size(64, 64));
+        tile.Arrange(new Rect(0, 0, 64, 64));
+        using var bitmap = new RenderTargetBitmap(new PixelSize(64, 64));
+        bitmap.Render(tile);
+        var stream = new MemoryStream();
+        bitmap.Save(stream, PngBitmapEncoderOptions.Default);
+        stream.Position = 0;
+        return new WindowIcon(stream);
     }
 }
