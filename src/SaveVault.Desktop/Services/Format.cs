@@ -82,4 +82,44 @@ public static class Format
 
     public static string Plural(int count, string noun) =>
         string.Create(CultureInfo.InvariantCulture, $"{count} {noun}{(count == 1 ? "" : "s")}");
+
+    /// <summary>What a retention policy keeps, as a sentence start: "Keeps the newest 20".</summary>
+    public static string Retention(Domain.Games.RetentionPolicy policy)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+        return policy.Normalized() switch
+        {
+            { KeepLast: { } last, KeepDays: { } days } => $"Keeps the newest {last} and those under {Plural(days, "day")} old",
+            { KeepLast: { } last } => $"Keeps the newest {last}",
+            { KeepDays: { } days } => $"Keeps snapshots under {Plural(days, "day")} old",
+            _ => "Keeps every snapshot",
+        };
+    }
+
+    /// <summary>"20" (snapshots), "90d" (days), "20, 90d" or empty (keep all); null when it is neither.</summary>
+    public static Domain.Games.RetentionPolicy? ParseRetention(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        int? last = null, days = null;
+        foreach (var part in text.Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            var isDays = part.EndsWith('d') || part.EndsWith('D');
+            if (!int.TryParse(isDays ? part[..^1] : part, NumberStyles.None, CultureInfo.InvariantCulture, out var n)
+                || (isDays ? days : last) is not null)
+            {
+                return null;
+            }
+
+            if (isDays)
+            {
+                days = n;
+            }
+            else
+            {
+                last = n;
+            }
+        }
+
+        return new Domain.Games.RetentionPolicy(last, days).Normalized();
+    }
 }

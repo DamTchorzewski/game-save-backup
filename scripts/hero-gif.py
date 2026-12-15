@@ -1,4 +1,4 @@
-"""docs/images/hero.gif: a ~12 s tour of the app made from the headless screenshots (fictional games only).
+"""docs/images/hero.gif: a ~14 s tour of the app made from the headless screenshots (fictional games only).
 
 Rerun after `SAVEVAULT_SCREENSHOTS=1 dotnet test --project tests/SaveVault.Desktop.Tests -c Release`:
     python scripts/hero-gif.py            (needs Pillow)
@@ -9,7 +9,7 @@ from pathlib import Path
 from PIL import Image
 
 SHOTS = Path("docs/images/screenshots")
-SCENES = ["library-dark", "guard-dark", "storage-dark", "settings-dark", "library-light"]
+SCENES = ["library-dark", "library-deck-dark", "guard-dark", "storage-dark", "settings-dark", "library-light"]
 WIDTH = 880
 HOLD_MS, FADE_STEPS, FADE_MS = 2000, 5, 60
 

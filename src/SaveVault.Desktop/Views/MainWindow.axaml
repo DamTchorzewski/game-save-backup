@@ -5,7 +5,7 @@
         x:Class="SaveVault.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="SaveVault"
-        Width="1280" Height="800" MinWidth="960" MinHeight="600"
+        Width="1360" Height="860" MinWidth="960" MinHeight="600"
         WindowStartupLocation="CenterScreen">
   <Window.KeyBindings>
     <KeyBinding Gesture="F5" Command="{Binding Library.ScanCommand, FallbackValue={x:Null}}" />
@@ -62,7 +62,7 @@
       <!-- The top bar: search, state pills and the one primary action -->
       <Border Classes="panel" BorderThickness="0,0,0,1" IsVisible="{Binding IsConfigured}">
         <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="20,0,16,0">
-          <TextBox Name="SearchBox" Width="340" VerticalAlignment="Center" CornerRadius="999"
+          <TextBox Name="SearchBox" Classes="search" VerticalAlignment="Center" CornerRadius="999"
                    Text="{Binding Library.Search, FallbackValue=''}" PlaceholderText="Search games  (Ctrl+F)"
                    AutomationProperties.Name="Search games">
             <TextBox.InnerLeftContent>
@@ -78,7 +78,7 @@
                 <TextBlock Name="GamesPill" Text="{Binding Library.Summary, FallbackValue=''}" FontSize="13" />
               </StackPanel>
             </Border>
-            <Border Classes="pill" ToolTip.Tip="Backs up games after you close them (Settings)">
+            <Border Classes="pill wide" ToolTip.Tip="Backs up games after you close them (Settings)">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Ellipse Classes="dot" VerticalAlignment="Center" Classes.backup="{Binding WatcherOn}" />
                 <TextBlock Name="WatcherPill" Text="{Binding WatcherPill}" FontSize="13" />

@@ -141,7 +141,7 @@ public sealed partial class WatcherEngine(
                 var finding = result.Snapshot.GuardFindings[0];
                 var message = $"Kept but flagged: {finding.File ?? "the saves"} {finding.Message}. Your last good snapshot is untouched.";
                 Record(ActivityKind.Suspicious, due.Game.Title, message, result.Snapshot.Id);
-                notifier.Notify($"{due.Game.Title}: the save looks damaged", message);
+                Notify($"{due.Game.Title}: the save looks damaged", message);
                 LogSuspicious(logger, due.Game.Title, finding.Rule);
             }
             else
@@ -152,6 +152,7 @@ public sealed partial class WatcherEngine(
         catch (Exception ex) when (ex is VaultException or IOException or UnauthorizedAccessException)
         {
             Record(ActivityKind.Failed, due.Game.Title, "The backup failed: " + ex.Message);
+            Notify($"{due.Game.Title}: the backup failed", ex.Message);
             LogFailed(logger, ex, due.Game.Title);
         }
     }
@@ -199,6 +200,14 @@ public sealed partial class WatcherEngine(
         }
 
         return force;
+    }
+
+    private void Notify(string title, string body)
+    {
+        if (_settings.Notifications)
+        {
+            notifier.Notify(title, body);
+        }
     }
 
     private void Record(ActivityKind kind, string title, string message, string? snapshotId = null)

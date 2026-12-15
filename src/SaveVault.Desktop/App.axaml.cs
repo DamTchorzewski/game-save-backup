@@ -64,10 +64,12 @@ public sealed partial class App : Avalonia.Application
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             window.Closed += (_, _) => desktop.Shutdown();
             Tray(desktop, window, model, icon);
+            var gamepad = Gamepads.Open() is { } reader ? new GamepadInput(window, reader) : null;
             desktop.Exit += (_, _) =>
             {
                 http.Dispose();
                 art.Dispose();
+                gamepad?.Dispose();
                 loggers.Dispose();
             };
         }
