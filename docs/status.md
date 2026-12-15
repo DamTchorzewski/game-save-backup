@@ -93,10 +93,12 @@ From `standards/open-source.md`, as of 2026-12-15.
 - [x] README with banner, badges, hero GIF, features, a comparison table and a quick start; the downloads it points to
       appear with the release.
 - [x] `docs/`: architecture, ADRs 0001–0012, installation, privacy, status, configuration (in the app's settings).
-- [x] community files and issue forms in `.github/`. Labels `breaking` and `blocker` are owner steps
+- [x] community files and issue forms in `.github/`; labels, rulesets and the other settings applied on 2026-12-15
       ([repository.md](repository.md)).
-- [ ] social preview (`docs/images/social-preview.png` is ready), About, Discussions on, Wiki off: owner steps.
-- [ ] security: Private vulnerability reporting and CodeQL at the launch (owner). `dotnet list package --vulnerable`
+- [ ] social preview upload (`docs/images/social-preview.png` is ready) and Discussions on, at the launch. About and
+      Wiki off are done.
+- [ ] security: Dependabot alerts and security updates are on; secret scanning, push protection, Private vulnerability
+      reporting and CodeQL at the launch (GitHub refuses the first two on a private repository). `dotnet list package --vulnerable`
       and `pnpm audit --prod` are clean. Dependabot is configured. CI runs gitleaks over the whole history on every
       pull request.
 - [x] release binaries with checksums (`release.yml`). There is no package registry: a desktop app has no image.
@@ -104,6 +106,6 @@ From `standards/open-source.md`, as of 2026-12-15.
 
 ## Waits for the owner
 
-- GitHub settings from [repository.md](repository.md).
+- The launch settings of [repository.md](repository.md), which wait for the switch to public.
 - Testing on a real Steam Deck before `v1.0.0`.
 - Switching the repository to public at the launch.
