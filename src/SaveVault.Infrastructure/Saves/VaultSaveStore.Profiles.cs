@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
+using SaveVault.Application.Games;
 using SaveVault.Application.Saves;
 using SaveVault.Domain.Games;
 using SaveVault.Domain.Guard;
@@ -70,7 +71,8 @@ public sealed partial class VaultSaveStore
                 throw new VaultException($"{game.Title} already has a profile named {clean}.");
             }
 
-            var sources = LiveSources(game);
+            using var stage = new RegistryStage(Registry, game.RegistryKeys);
+            var sources = LiveSources(game, stage);
             if (sources.Count == 0)
             {
                 throw new VaultException($"No save of {game.Title} exists on disk to start the profile from.");
@@ -103,7 +105,8 @@ public sealed partial class VaultSaveStore
 
             // 1. Keep what is live in the profile it belongs to.
             GameSnapshot? kept = null;
-            var live = LiveSources(game);
+            using var stage = new RegistryStage(Registry, game.RegistryKeys);
+            var live = LiveSources(game, stage);
             if (live.Count > 0)
             {
                 var backup = await Backup(vault, key, game.Title, SnapshotReason.Safety, live, cancellationToken,
@@ -114,7 +117,13 @@ public sealed partial class VaultSaveStore
             // 2. Say what is about to happen, then 3. swap the files in one journaled transaction (ADR 0004).
             WriteSwitch(new SwitchIntent(key, from, name, target.Id.ToString()));
             Faults.Hit("switch:intent-written");
-            await vault.RestoreAsync(target.Id, RestoreTargets(target.Snapshot), cancellationToken).ConfigureAwait(false);
+            var targets = RestoreTargets(target.Snapshot);
+            if (targets.Count > 0)
+            {
+                await vault.RestoreAsync(target.Id, targets, cancellationToken).ConfigureAwait(false);
+            }
+
+            ImportRegistry(vault, target.Snapshot);
             Faults.Hit("switch:restored");
 
             // 4. The live save is the other profile's now.
@@ -155,13 +164,20 @@ public sealed partial class VaultSaveStore
     }
 
     /// <summary>Whether every file of the snapshot is on disk with the same content.</summary>
-    private static bool Matches(Snapshot snapshot) =>
+    private bool Matches(Snapshot snapshot) =>
         snapshot.Roots.All(root =>
         {
             var location = snapshot.Meta.GetValueOrDefault(RootMeta + root.Name);
             if (location is null)
             {
                 return false;
+            }
+
+            if (snapshot.Meta.GetValueOrDefault(KindMeta + root.Name) == RegistryKind)
+            {
+                var export = Registry.Export(new RegistryLocation(location, SaveKind.Save,
+                    snapshot.Meta.GetValueOrDefault(PrefixMeta + root.Name)));
+                return export is not null && root.Files.Count == 1 && ContentId.Compute(export) == root.Files[0].Hash;
             }
 
             var folder = snapshot.Meta.GetValueOrDefault(KindMeta + root.Name) == "file"
@@ -175,9 +191,10 @@ public sealed partial class VaultSaveStore
             });
         });
 
+    /// <summary>Where each file root of a snapshot goes back to; registry roots are imported instead.</summary>
     private static List<RestoreTarget> RestoreTargets(Snapshot snapshot) =>
     [
-        .. snapshot.Roots.Select(r =>
+        .. snapshot.Roots.Where(r => snapshot.Meta.GetValueOrDefault(KindMeta + r.Name) != RegistryKind).Select(r =>
         {
             var path = snapshot.Meta[RootMeta + r.Name];
             if (snapshot.Meta.GetValueOrDefault(KindMeta + r.Name) == "file")
@@ -193,12 +210,55 @@ public sealed partial class VaultSaveStore
         }),
     ];
 
-    private static List<(string Name, SaveLocation Location)> LiveSources(DetectedGame game) =>
+    /// <summary>The save files and folders of the game that exist, and its registry keys exported to the stage.</summary>
+    private static List<Source> LiveSources(DetectedGame game, RegistryStage stage) =>
     [
         .. game.Locations
             .Where(l => l.IsDirectory ? Directory.Exists(l.Path) : File.Exists(l.Path))
-            .Select(l => (RootName(l.Path), l)),
+            .Select(l => new Source(RootName(l.Path), l)),
+        .. stage.Sources,
     ];
+
+    /// <summary>The roots of a snapshot as sources: where each was backed up from, or which registry key.</summary>
+    private static List<Source> RootsOf(Snapshot snapshot) =>
+    [
+        .. snapshot.Roots.Select(r =>
+        {
+            var path = snapshot.Meta[RootMeta + r.Name];
+            return snapshot.Meta.GetValueOrDefault(KindMeta + r.Name) switch
+            {
+                RegistryKind => new Source(r.Name, new SaveLocation(path, SaveKind.Save, false),
+                    new RegistryLocation(path, SaveKind.Save, snapshot.Meta.GetValueOrDefault(PrefixMeta + r.Name))),
+                "file" => new Source(r.Name, new SaveLocation(path, SaveKind.Save, false)),
+                _ => new Source(r.Name, new SaveLocation(path, SaveKind.Save, true)),
+            };
+        }),
+    ];
+
+    /// <summary>Writes the registry keys of a snapshot back; returns how many keys were written.</summary>
+    private int ImportRegistry(Vault vault, Snapshot snapshot)
+    {
+        var count = 0;
+        foreach (var source in RootsOf(snapshot))
+        {
+            var root = snapshot.Roots.First(r => r.Name == source.Name);
+            if (source.Key is null || root.Files.Count != 1)
+            {
+                continue;
+            }
+
+            var export = vault.ReadFile(root.Files[0]);
+            if (Registry.Export(source.Key) is { } live && ContentId.Compute(live) == root.Files[0].Hash)
+            {
+                continue;
+            }
+
+            Registry.Import(source.Key, export);
+            count++;
+        }
+
+        return count;
+    }
 
     private static string ProfileOf(Snapshot snapshot) =>
         snapshot.Meta.GetValueOrDefault(ProfileMeta) ?? GameProfile.Default;
@@ -255,6 +315,58 @@ public sealed partial class VaultSaveStore
         }
 
         File.Move(temp, path, overwrite: true);
+    }
+}
+
+/// <summary>One root of a backup: a save file or folder, or a registry key exported to a file (<see cref="Key"/> set).</summary>
+internal sealed record Source(string Name, SaveLocation Location, RegistryLocation? Key = null)
+{
+    public void Deconstruct(out string name, out SaveLocation location)
+    {
+        name = Name;
+        location = Location;
+    }
+}
+
+/// <summary>
+/// Registry keys exported to files in a temporary folder for the length of a backup, one file per key
+/// (<c>registry.reg</c>), so the chunk store backs them up like any save file. The folder is deleted on dispose.
+/// </summary>
+internal sealed class RegistryStage : IDisposable
+{
+    public const string FileName = "registry.reg";
+
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "savevault-registry", Guid.NewGuid().ToString("N"));
+
+    public RegistryStage(IRegistryStore registry, IEnumerable<RegistryLocation> keys)
+    {
+        var sources = new List<Source>();
+        foreach (var key in keys)
+        {
+            var export = registry.Export(key);
+            if (export is null)
+            {
+                continue;
+            }
+
+            var name = VaultSaveStore.RegistryRootName(key);
+            var file = Path.Combine(_folder, name, FileName);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllBytes(file, export);
+            sources.Add(new Source(name, new SaveLocation(file, key.Kind, false), key));
+        }
+
+        Sources = sources;
+    }
+
+    public IReadOnlyList<Source> Sources { get; }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_folder))
+        {
+            Directory.Delete(_folder, recursive: true);
+        }
     }
 }
 

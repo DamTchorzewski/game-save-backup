@@ -78,7 +78,7 @@ public sealed partial class ScanGames(
             }
 
             var title = entry?.Title ?? install.Title;
-            var locations = entry is null ? [] : Locate(entry, install);
+            var locations = Locate(entry, install);
             Merge(games, new DetectedGame(title, install, locations, SteamIdOf(entry, install),
                 entry is null ? null : LocateRegistry(entry, install)));
         }
@@ -115,10 +115,10 @@ public sealed partial class ScanGames(
     }
 
     /// <summary>The existing paths of an entry; a path inside another matched folder is left out.</summary>
-    internal IReadOnlyList<SaveLocation> Locate(ManifestGame entry, InstalledGame? install)
+    internal IReadOnlyList<SaveLocation> Locate(ManifestGame? entry, InstalledGame? install)
     {
         var found = new Dictionary<string, SaveLocation>(StringComparer.Ordinal);
-        foreach (var pattern in resolver.Resolve(entry, install))
+        foreach (var pattern in entry is null ? [] : resolver.Resolve(entry, install))
         {
             foreach (var match in globber.Expand(pattern.Pattern))
             {
@@ -127,6 +127,20 @@ public sealed partial class ScanGames(
                                                                    && pattern.Kind == SaveKind.Save))
                 {
                     found[path] = new SaveLocation(path, pattern.Kind, match.IsDirectory);
+                }
+            }
+        }
+
+        // The Xbox app keeps saves in containers under the package's folder; the manifest does not always say so.
+        if (install is { Store: Store.Microsoft, StoreGameId: { Length: > 0 } package }
+            && resolver.Host.WinLocalAppData is { } local)
+        {
+            foreach (var match in globber.Expand(PathText.Join(local, "Packages", package + "_*", "SystemAppData", "wgs")))
+            {
+                var path = PathText.Normalize(match.Path);
+                if (match.IsDirectory && !found.ContainsKey(path))
+                {
+                    found[path] = new SaveLocation(path, SaveKind.Save, IsDirectory: true);
                 }
             }
         }
