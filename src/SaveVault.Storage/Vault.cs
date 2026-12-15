@@ -172,6 +172,59 @@ public sealed partial class Vault : IDisposable
         };
     }
 
+    /// <summary>
+    /// Writes snapshots again with other metadata and parents, then forgets the old files: the content, the time and
+    /// the chunks stay the same, only the ids change. Snapshots are rewritten oldest first, so a parent that is
+    /// rewritten too is named by its new id. Used to rename a profile; sync carries it over like any forget.
+    /// </summary>
+    /// <returns>The new id of every snapshot that was rewritten, by old id.</returns>
+    public IReadOnlyDictionary<ContentId, ContentId> Rewrite(IEnumerable<ContentId> ids,
+        Func<Snapshot, IReadOnlyDictionary<string, string>> meta)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        ArgumentNullException.ThrowIfNull(meta);
+        var renamed = new Dictionary<ContentId, ContentId>();
+        var entries = ids.Distinct().Select(id => new SnapshotEntry(id, GetSnapshot(id)))
+            .OrderBy(e => e.Snapshot.Time).ThenBy(e => e.Id).ToList();
+        foreach (var (id, snapshot) in entries)
+        {
+            var parent = snapshot.Parent is { } p && renamed.TryGetValue(p, out var moved) ? moved : snapshot.Parent;
+            var rewritten = snapshot with { Meta = meta(snapshot), Parent = parent };
+            var bytes = SnapshotSerializer.Encode(rewritten);
+            var newId = ContentId.Compute(bytes);
+            if (newId == id)
+            {
+                continue;
+            }
+
+            AtomicFile.Write(_layout.SnapshotPath(newId), bytes, Faults, "snapshot");
+            renamed[id] = newId;
+        }
+
+        // Children outside the set keep pointing at the old ids; parents are history, not structure.
+        Forget(renamed.Keys);
+        return renamed;
+    }
+
+    /// <summary>The bytes of one file of a snapshot, read from its chunks.</summary>
+    public byte[] ReadFile(SnapshotFile file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        using var buffer = new MemoryStream(checked((int)file.Size));
+        foreach (var chunk in file.Chunks)
+        {
+            buffer.Write(ReadChunk(chunk));
+        }
+
+        var bytes = buffer.ToArray();
+        if (ContentId.Compute(bytes) != file.Hash)
+        {
+            throw new CorruptDataException($"{file.Path} does not match its hash.");
+        }
+
+        return bytes;
+    }
+
     /// <summary>Deletes snapshot files. Their chunks stay until <see cref="PruneAsync"/>.</summary>
     public int Forget(IEnumerable<ContentId> ids)
     {

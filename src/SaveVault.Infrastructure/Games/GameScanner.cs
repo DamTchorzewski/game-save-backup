@@ -7,6 +7,7 @@ using SaveVault.Application.Games;
 using SaveVault.Infrastructure.Games.Launchers;
 using SaveVault.Infrastructure.Games.Manifests;
 using SaveVault.Infrastructure.Platform;
+using SaveVault.Infrastructure.Saves.Registry;
 
 namespace SaveVault.Infrastructure.Games;
 
@@ -37,7 +38,8 @@ public static class GameScanner
             new CustomGameFile(paths.CustomGames),
             new FileSystemGlobber(),
             new SavePathResolver(HostFolders.ForCurrentUser()),
-            loggers.CreateLogger<ScanGames>());
+            loggers.CreateLogger<ScanGames>(),
+            new PlatformRegistryStore());
     }
 
     /// <summary>An HTTP client for the manifest download: a product User-Agent and no identifier (docs/privacy.md).</summary>
