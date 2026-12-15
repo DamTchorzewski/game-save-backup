@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SaveVault.Desktop.ViewModels"
+             xmlns:c="using:SaveVault.Desktop.Controls"
+             x:Class="SaveVault.Desktop.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="28,22,28,28" Spacing="16" MaxWidth="820" HorizontalAlignment="Left">
+      <TextBlock Classes="h1" Text="Settings" />
+
+      <Border Classes="card">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <StackPanel Spacing="2" VerticalAlignment="Center">
+            <TextBlock Classes="h3" Text="Theme" />
+            <TextBlock Classes="muted small" Text="System follows your Windows or desktop setting." />
+          </StackPanel>
+          <ListBox Grid.Column="1" Classes="chips" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}"
+                   AutomationProperties.Name="Theme" Name="ThemeChoices" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <Border Classes="iconwell">
+              <c:StrokeIcon Data="{StaticResource IconFolder}" Foreground="{DynamicResource SvPrimaryBrush}" />
+            </Border>
+            <TextBlock Grid.Column="1" Classes="h3" Text="Where SaveVault keeps your data" VerticalAlignment="Center" />
+          </Grid>
+          <StackPanel Spacing="2">
+            <TextBlock Classes="label" Text="BACKUPS (THE VAULT)" />
+            <SelectableTextBlock Classes="mono" Text="{Binding VaultFolder}" TextWrapping="Wrap" />
+          </StackPanel>
+          <StackPanel Spacing="2">
+            <TextBlock Classes="label" Text="SETTINGS, CATALOG AND LOGS" />
+            <SelectableTextBlock Classes="mono" Text="{Binding DataFolder}" TextWrapping="Wrap" />
+          </StackPanel>
+          <StackPanel Spacing="2">
+            <TextBlock Classes="label" Text="YOUR OWN GAMES AND SAVE PATHS (LUDUSAVI MANIFEST FORMAT)" />
+            <SelectableTextBlock Classes="mono" Text="{Binding CustomGamesFile}" TextWrapping="Wrap" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <Border Classes="iconwell">
+              <c:StrokeIcon Data="{StaticResource IconGamepad}" Foreground="{DynamicResource SvInfoBrush}" />
+            </Border>
+            <TextBlock Grid.Column="1" Classes="h3" Text="Keyboard and controller" VerticalAlignment="Center" />
+          </Grid>
+          <TextBlock Classes="muted small" TextWrapping="Wrap"
+                     Text="Arrow keys and Tab move between items, Enter or Space activates. On a Steam Deck, add SaveVault to Steam and use the gamepad-with-mouse-trackpad layout: the D-pad becomes the arrow keys." />
+          <TextBlock Classes="mono muted" TextWrapping="Wrap"
+                     Text="F5 look for games · Ctrl+B back up game · Ctrl+Shift+B back up all · Ctrl+F search · Ctrl+1/2/3 pages" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h3" Text="About" />
+          <TextBlock Text="{Binding Version, StringFormat='SaveVault {0}'}" />
+          <TextBlock Classes="muted small" TextWrapping="Wrap"
+                     Text="Where games keep their saves comes from the Ludusavi manifest, compiled by its contributors from PCGamingWiki. SaveVault downloads it; it is not part of the app." />
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <HyperlinkButton Content="Ludusavi manifest" NavigateUri="https://github.com/mtkennerly/ludusavi-manifest" />
+            <HyperlinkButton Content="PCGamingWiki" NavigateUri="https://www.pcgamingwiki.com" />
+            <HyperlinkButton Content="Source code (MIT)" NavigateUri="https://github.com/DamTchorzewski/game-save-backup" />
+          </StackPanel>
+          <TextBlock Classes="muted small" TextWrapping="Wrap"
+                     Text="No telemetry. The only network call is the manifest download, at most once a day." />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

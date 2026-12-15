@@ -1,0 +1,255 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SaveVault.Desktop.ViewModels"
+             xmlns:c="using:SaveVault.Desktop.Controls"
+             x:Class="SaveVault.Desktop.Views.GameView"
+             x:DataType="vm:GameViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="24,20,24,28" Spacing="16">
+
+      <!-- Hero: generated cover, title, chips and the actions -->
+      <Border Height="208" CornerRadius="{StaticResource SvRadiusLarge}" ClipToBounds="True"
+              BorderBrush="{DynamicResource SvBorderBrush}" BorderThickness="1">
+        <Panel>
+          <c:GameCover Title="{Binding Title}" IsHero="True" CornerRadius="0" />
+          <Border>
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                <GradientStop Offset="0" Color="{DynamicResource SvHeroShade}" />
+                <GradientStop Offset="0.55" Color="{DynamicResource SvHeroShade}" />
+                <GradientStop Offset="1" Color="Transparent" />
+              </LinearGradientBrush>
+            </Border.Background>
+          </Border>
+          <Grid RowDefinitions="Auto,*,Auto" Margin="24,20,24,20">
+            <WrapPanel ItemSpacing="6">
+              <Border Classes="chip">
+                <TextBlock Text="{Binding Source}" />
+              </Border>
+              <Border Classes="chip" IsVisible="{Binding HasRuntime}">
+                <TextBlock Text="{Binding Runtime}" />
+              </Border>
+              <Border Classes="chip accent" IsVisible="{Binding IsDeduplicated}">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <c:StrokeIcon Data="{StaticResource IconDedup}" Width="12" Height="12"
+                                Foreground="{DynamicResource SvPrimaryBrush}" />
+                  <TextBlock Text="Deduplicated" />
+                </StackPanel>
+              </Border>
+            </WrapPanel>
+            <TextBlock Grid.Row="1" Classes="display" Text="{Binding Title}" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" MaxWidth="620" HorizontalAlignment="Left" />
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10">
+              <Button Classes="primary" Command="{Binding BackupCommand}" Name="BackupButton"
+                      ToolTip.Tip="Back up this game now (Ctrl+B)">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <c:StrokeIcon Data="{StaticResource IconPlus}" StrokeWidth="2.2" />
+                  <TextBlock Text="Back up now" />
+                </StackPanel>
+              </Button>
+              <Button Command="{Binding RestoreCommand}" ToolTip.Tip="Restore the selected snapshot">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <c:StrokeIcon Data="{StaticResource IconRestore}" />
+                  <TextBlock Text="Restore…" />
+                </StackPanel>
+              </Button>
+              <TextBlock Text="{Binding Status}" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center"
+                         TextWrapping="Wrap" MaxWidth="420" FontSize="13" Margin="6,0,0,0" />
+            </StackPanel>
+          </Grid>
+        </Panel>
+      </Border>
+
+      <!-- Four numbers, all from the store -->
+      <UniformGrid Columns="4" ColumnSpacing="12">
+        <Border Classes="card">
+          <StackPanel Spacing="6">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:StrokeIcon Data="{StaticResource IconClock}" Width="14" Height="14"
+                            Foreground="{DynamicResource SvTextMutedBrush}" />
+              <TextBlock Classes="label" Text="LAST BACKUP" />
+            </StackPanel>
+            <TextBlock Classes="stat" Text="{Binding LastBackupShort}" Name="LastBackupStat" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card">
+          <StackPanel Spacing="6">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:StrokeIcon Data="{StaticResource IconHistory}" Width="14" Height="14"
+                            Foreground="{DynamicResource SvTextMutedBrush}" />
+              <TextBlock Classes="label" Text="SNAPSHOTS" />
+            </StackPanel>
+            <TextBlock Classes="stat" Text="{Binding SnapshotCount}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card">
+          <StackPanel Spacing="6">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:StrokeIcon Data="{StaticResource IconDisk}" Width="14" Height="14"
+                            Foreground="{DynamicResource SvTextMutedBrush}" />
+              <TextBlock Classes="label" Text="STORED" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="stat" Text="{Binding StoredText}" />
+              <TextBlock Classes="primary small" Text="{Binding SavedText}" VerticalAlignment="Bottom"
+                         Margin="0,0,0,4" FontWeight="SemiBold" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <Border Classes="card">
+          <StackPanel Spacing="6">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:StrokeIcon Data="{StaticResource IconFile}" Width="14" Height="14"
+                            Foreground="{DynamicResource SvTextMutedBrush}" />
+              <TextBlock Classes="label" Text="FILES" />
+            </StackPanel>
+            <TextBlock Classes="stat" Text="{Binding FileCountText}" />
+          </StackPanel>
+        </Border>
+      </UniformGrid>
+
+      <Grid ColumnDefinitions="*,288" ColumnSpacing="16">
+        <!-- The timeline: newest on top, the latest node lit -->
+        <Border Classes="card" Padding="8,14,8,8" VerticalAlignment="Top">
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto" Margin="10,0,6,4">
+              <TextBlock Classes="h3" Text="History" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="muted small" Text="Newest first" VerticalAlignment="Center" />
+            </Grid>
+            <ListBox Name="Timeline" Classes="rows timeline" ItemsSource="{Binding Snapshots}"
+                     SelectedItem="{Binding SelectedSnapshot}" AutomationProperties.Name="History">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:SnapshotViewModel">
+                  <Grid ColumnDefinitions="44,*,Auto">
+                    <!-- graph -->
+                    <Grid RowDefinitions="*,*">
+                      <Rectangle Classes="edge" IsVisible="{Binding !IsLatest}" />
+                      <Rectangle Grid.Row="1" Classes="edge" IsVisible="{Binding !IsLast}" />
+                    </Grid>
+                    <Ellipse Classes="halo" IsVisible="{Binding IsLatest}" />
+                    <Ellipse Classes="node" Classes.latest="{Binding IsLatest}" Classes.safety="{Binding IsSafety}" />
+                    <!-- what -->
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3" Margin="2,10,8,10">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                        <Border Classes="badge" Classes.latest="{Binding IsLatest}" Classes.safety="{Binding IsSafety}"
+                                IsVisible="{Binding HasBadge}">
+                          <TextBlock Text="{Binding Badge}" />
+                        </Border>
+                      </StackPanel>
+                      <TextBlock Classes="muted small">
+                        <Run Text="{Binding When}" />
+                        <Run Text="·" />
+                        <Run Text="{Binding Ago}" />
+                      </TextBlock>
+                      <TextBlock Classes="mono muted" Text="{Binding Details}" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="Restore" Command="{Binding Restore}" CommandParameter="{Binding}"
+                            VerticalAlignment="Center" AutomationProperties.Name="Restore this snapshot" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel IsVisible="{Binding !HasSnapshots}" Spacing="6" Margin="12,8,12,16">
+              <TextBlock Classes="h3" Text="No snapshots yet" />
+              <TextBlock Classes="muted small" TextWrapping="Wrap"
+                         Text="Back up now to start this game's history. Each backup only stores what changed." />
+            </StackPanel>
+            <StackPanel Spacing="4" Margin="12,4,12,8">
+              <TextBlock Classes="label" Text="SAVE LOCATIONS" />
+              <ItemsControl ItemsSource="{Binding Locations}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <SelectableTextBlock Classes="mono muted" Text="{Binding}" TextWrapping="Wrap" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Side cards -->
+        <StackPanel Grid.Column="1" Spacing="12">
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <c:StrokeIcon Data="{StaticResource IconDedup}" Width="16" Height="16"
+                              Foreground="{DynamicResource SvPrimaryBrush}" />
+                <TextBlock Classes="h3" Text="Deduplication" />
+              </StackPanel>
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Panel Width="84" Height="84">
+                  <c:DedupRing Value="{Binding SavedShare}" Thickness="9"
+                               Track="{DynamicResource SvSurfaceRaisedBrush}" Fill="{DynamicResource SvPrimaryBrush}" />
+                  <TextBlock Text="{Binding SavedPercent}" HorizontalAlignment="Center"
+                             VerticalAlignment="Center" FontWeight="SemiBold" />
+                </Panel>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
+                  <StackPanel Spacing="0">
+                    <TextBlock Classes="label" Text="EVERY VERSION IN FULL" />
+                    <TextBlock Classes="mono" Text="{Binding LogicalText}" FontSize="13" />
+                  </StackPanel>
+                  <StackPanel Spacing="0">
+                    <TextBlock Classes="label" Text="ON DISK" />
+                    <TextBlock Classes="mono primary" Text="{Binding StoredText}" FontSize="13" />
+                  </StackPanel>
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Spacing="8">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <c:StrokeIcon Data="{StaticResource IconFile}" Width="16" Height="16"
+                              Foreground="{DynamicResource SvInfoBrush}" />
+                <TextBlock Classes="h3" Text="Changes" />
+              </StackPanel>
+              <TextBlock Classes="muted small" Text="{Binding ChangesSummary}" TextWrapping="Wrap" />
+              <ItemsControl ItemsSource="{Binding Changes}" MaxHeight="220">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ChangeViewModel">
+                    <Grid ColumnDefinitions="16,*" Margin="0,3" ToolTip.Tip="{Binding Path}">
+                      <TextBlock Classes="mono" Text="{Binding Symbol}" FontWeight="Bold" Classes.added="{Binding IsAdded}"
+                                 Classes.removed="{Binding IsRemoved}" Classes.modified="{Binding IsModified}" />
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Classes="mono" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="muted" FontSize="11" Text="{Binding SizeText}" />
+                      </StackPanel>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <!-- Honest states: guard and cloud arrive with their milestones and show nothing they do not do yet. -->
+          <Border Classes="card">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+              <Border Classes="iconwell">
+                <c:StrokeIcon Data="{StaticResource IconShield}" Foreground="{DynamicResource SvTextMutedBrush}" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2">
+                <TextBlock Classes="h3" Text="Corruption Guard" />
+                <TextBlock Classes="muted small" TextWrapping="Wrap"
+                           Text="Not on yet. It will check each new save before it replaces a good one." />
+              </StackPanel>
+            </Grid>
+          </Border>
+          <Border Classes="card">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+              <Border Classes="iconwell">
+                <c:StrokeIcon Data="{StaticResource IconCloud}" Foreground="{DynamicResource SvTextMutedBrush}" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2">
+                <TextBlock Classes="h3" Text="Cloud copy" />
+                <TextBlock Classes="muted small" TextWrapping="Wrap"
+                           Text="This computer only. Encrypted copies to your own cloud come later." />
+              </StackPanel>
+            </Grid>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

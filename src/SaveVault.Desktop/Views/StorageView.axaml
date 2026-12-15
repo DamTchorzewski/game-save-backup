@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SaveVault.Desktop.ViewModels"
+             xmlns:c="using:SaveVault.Desktop.Controls"
+             x:Class="SaveVault.Desktop.Views.StorageView"
+             x:DataType="vm:StorageViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="28,22,28,28" Spacing="16" MaxWidth="920" HorizontalAlignment="Left">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="h1" Text="Storage" />
+        <TextBlock Classes="muted" Text="What your backups cost on disk, and the vault's health." />
+      </StackPanel>
+
+      <Border Classes="card" Padding="24">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="28">
+          <Panel Width="156" Height="156">
+            <c:DedupRing Value="{Binding SavedShare}" Thickness="14" Track="{DynamicResource SvSurfaceRaisedBrush}"
+                         Fill="{DynamicResource SvPrimaryBrush}" />
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+              <TextBlock Classes="stat" Text="{Binding SavedText}" HorizontalAlignment="Center" />
+              <TextBlock Classes="muted small" Text="saved" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Panel>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="14">
+            <UniformGrid Columns="3" ColumnSpacing="20">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="label" Text="EVERY VERSION IN FULL" />
+                <TextBlock Classes="stat" Text="{Binding LogicalText}" />
+              </StackPanel>
+              <StackPanel Spacing="2">
+                <TextBlock Classes="label" Text="ON DISK" />
+                <TextBlock Classes="stat primary" Text="{Binding StoredText}" Name="StoredStat" />
+              </StackPanel>
+              <StackPanel Spacing="2">
+                <TextBlock Classes="label" Text="SNAPSHOTS" />
+                <TextBlock Classes="stat" Text="{Binding SnapshotsText}" />
+              </StackPanel>
+            </UniformGrid>
+            <TextBlock Classes="muted" Text="{Binding CountsText}" />
+            <TextBlock Classes="muted small" TextWrapping="Wrap"
+                       Text="Snapshots share every piece of data they have in common, and each piece is compressed: a new version costs only what changed." />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <Border Classes="iconwell">
+              <c:StrokeIcon Data="{StaticResource IconShield}" Foreground="{DynamicResource SvSuccessBrush}" />
+            </Border>
+            <StackPanel Grid.Column="1" Spacing="2">
+              <TextBlock Classes="h3" Text="Health and cleanup" />
+              <TextBlock Classes="muted small" TextWrapping="Wrap"
+                         Text="A quick check reads the index of every snapshot; a full check reads back and hashes every stored byte." />
+            </StackPanel>
+          </Grid>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Content="Quick check" Command="{Binding CheckCommand}" CommandParameter="{x:False}" />
+            <Button Content="Full check" Command="{Binding CheckCommand}" CommandParameter="{x:True}" />
+            <Button Content="Clean up…" Command="{Binding CleanupCommand}" />
+            <ProgressBar IsIndeterminate="True" Width="120" IsVisible="{Binding IsBusy}" VerticalAlignment="Center" />
+          </StackPanel>
+          <Border Classes="notice success" Classes.danger="{Binding ResultIsProblem}"
+                  IsVisible="{Binding Result, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Text="{Binding Result}" TextWrapping="Wrap" />
+          </Border>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="label" Text="VAULT LOCATION" />
+          <SelectableTextBlock Classes="mono" Text="{Binding Location}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
