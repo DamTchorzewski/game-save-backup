@@ -1,0 +1,344 @@
+using System.Collections.ObjectModel;
+
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+using SaveVault.Application.Saves;
+using SaveVault.Desktop.Services;
+using SaveVault.Domain.Games;
+using SaveVault.Storage;
+
+namespace SaveVault.Desktop.ViewModels;
+
+/// <summary>One game: its save locations, its snapshot timeline, backup and restore.</summary>
+public sealed partial class GameViewModel : ObservableObject
+{
+    private readonly ISaveStore _store;
+    private readonly IDialogs _dialogs;
+    private readonly TimeProvider _time;
+
+    public GameViewModel(DetectedGame game, GameSnapshot? latest, ISaveStore store, IDialogs dialogs,
+        TimeProvider time)
+    {
+        Game = game;
+        _store = store;
+        _dialogs = dialogs;
+        _time = time;
+        Latest = latest;
+        Locations = [.. game.Locations.Select(l => Format.Home(l.Path) + (l.Kind == SaveKind.Config ? "  (settings)" : ""))];
+    }
+
+    public DetectedGame Game { get; }
+
+    public string Key => GameKey.Of(Game);
+
+    public string Title => Game.Title;
+
+    public string Source => Game.Installation?.Launcher ?? (Game.HasSaves ? "Not installed" : "Custom");
+
+    /// <summary>The first letter, for the placeholder tile.</summary>
+    public string Initial => Title.Length > 0 ? Title[..1].ToUpperInvariant() : "?";
+
+    public bool HasSaves => Game.HasSaves;
+
+    public IReadOnlyList<string> Locations { get; }
+
+    public ObservableCollection<SnapshotViewModel> Snapshots { get; } = [];
+
+    public ObservableCollection<ChangeViewModel> Changes { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LastBackup), nameof(LastBackupShort), nameof(SizeText), nameof(FileCountText),
+        nameof(IsBackedUp))]
+    public partial GameSnapshot? Latest { get; set; }
+
+    public bool IsBackedUp => Latest is not null;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RestoreCommand))]
+    public partial SnapshotViewModel? SelectedSnapshot { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(BackupCommand), nameof(RestoreCommand))]
+    public partial bool IsBusy { get; set; }
+
+    /// <summary>The last thing that happened, shown under the actions.</summary>
+    [ObservableProperty]
+    public partial string? Status { get; set; }
+
+    [ObservableProperty]
+    public partial bool StatusIsError { get; set; }
+
+    [ObservableProperty]
+    public partial string ChangesSummary { get; set; } = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StoredText), nameof(SavedText), nameof(SavedShare), nameof(LogicalText),
+        nameof(IsDeduplicated), nameof(SavedPercent))]
+    public partial StorageFootprint Footprint { get; set; } = StorageFootprint.Empty;
+
+    /// <summary>"Proton" or "Wine" when the game runs in a prefix; empty otherwise.</summary>
+    public string Runtime => Game.Installation?.WinePrefix is null
+        ? ""
+        : Game.Installation.Launcher == "Steam" || Game.Installation.WinePrefix.EndsWith("/pfx", StringComparison.Ordinal)
+            ? "Proton"
+            : "Wine";
+
+    public bool HasRuntime => Runtime.Length > 0;
+
+    public int SnapshotCount => Snapshots.Count;
+
+    public bool HasSnapshots => Snapshots.Count > 0;
+
+    public bool IsDeduplicated => Snapshots.Count > 1 && Footprint.Stored > 0;
+
+    public string StoredText => Footprint.Logical == 0 ? "—" : Format.Size(Footprint.Stored);
+
+    public string LogicalText => Format.Size(Footprint.Logical);
+
+    public double SavedShare => Footprint.Saved;
+
+    public string SavedText => Footprint.Logical == 0
+        ? "nothing stored yet"
+        : Format.Percent(Footprint.Saved) + " saved";
+
+    public string SavedPercent => Format.Percent(Footprint.Saved);
+
+    public string LastBackupShort => Latest is null ? "Never" : Format.Relative(Latest.Time, _time.GetUtcNow());
+
+    public string FileCountText => Latest is null ? "—" : Latest.Files.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    public string LastBackup => Latest is null
+        ? "Never backed up"
+        : "Backed up " + Format.Relative(Latest.Time, _time.GetUtcNow());
+
+    public string SizeText => Latest is null ? "" : Format.Size(Latest.Size);
+
+    [RelayCommand]
+    public async Task LoadHistoryAsync()
+    {
+        var selected = SelectedSnapshot?.Snapshot.Id;
+        var history = await _store.ListAsync(Key, CancellationToken.None);
+        Snapshots.Clear();
+        for (var i = 0; i < history.Count; i++)
+        {
+            Snapshots.Add(new SnapshotViewModel(history[i], _time, isLatest: i == 0, isLast: i == history.Count - 1,
+                RestoreSnapshotCommand));
+        }
+
+        Latest = history.Count > 0 ? history[0] : null;
+        Footprint = await _store.FootprintAsync(Key, CancellationToken.None);
+        OnPropertyChanged(nameof(SnapshotCount));
+        OnPropertyChanged(nameof(HasSnapshots));
+        OnPropertyChanged(nameof(IsDeduplicated));
+        SelectedSnapshot = Snapshots.FirstOrDefault(s => s.Snapshot.Id == selected) ?? Snapshots.FirstOrDefault();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanBackup))]
+    public async Task BackupAsync()
+    {
+        await Run(async () =>
+        {
+            var result = await _store.BackupAsync(Game, SnapshotReason.Manual, CancellationToken.None);
+            await LoadHistoryAsync();
+            return result.Unchanged
+                ? "Nothing changed since the last backup."
+                : $"Backed up {Format.Plural(result.Snapshot.Files, "file")}; {Format.Size(result.NewBytesStored)} of new data stored.";
+        });
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRestore))]
+    public Task RestoreAsync() => SelectedSnapshot is null ? Task.CompletedTask : RestoreSnapshotAsync(SelectedSnapshot);
+
+    /// <summary>Restores one snapshot of the timeline after the user saw what will change.</summary>
+    [RelayCommand]
+    public async Task RestoreSnapshotAsync(SnapshotViewModel? row)
+    {
+        var snapshot = row?.Snapshot;
+        if (snapshot is null || IsBusy)
+        {
+            return;
+        }
+
+        // What restoring changes, compared with the newest backup (the closest record of the files on disk).
+        IReadOnlyList<FileDifference> changes = [];
+        if (Latest is not null && Latest.Id != snapshot.Id)
+        {
+            changes = await _store.DiffAsync(Latest.Id, snapshot.Id, CancellationToken.None);
+        }
+
+        var preview = new RestorePreview(Title, snapshot, Latest, [.. changes.Select(c => new ChangeViewModel(c))]);
+        if (!await _dialogs.ConfirmRestoreAsync(preview))
+        {
+            return;
+        }
+
+        await Run(async () =>
+        {
+            var result = await _store.RestoreAsync(Game, snapshot.Id, CancellationToken.None);
+            await LoadHistoryAsync();
+            var safety = result.SafetySnapshot is null
+                ? ""
+                : $" Your previous files are kept in the snapshot of {Format.Date(result.SafetySnapshot.Time)}.";
+            return $"Restored {Format.Plural(result.Written, "file")} from {Format.Date(snapshot.Time)}.{safety}";
+        });
+    }
+
+    private bool CanBackup() => HasSaves && !IsBusy;
+
+    private bool CanRestore() => SelectedSnapshot is not null && !IsBusy;
+
+    partial void OnSelectedSnapshotChanged(SnapshotViewModel? value) => _ = LoadChangesAsync(value);
+
+    private async Task LoadChangesAsync(SnapshotViewModel? snapshot)
+    {
+        Changes.Clear();
+        ChangesSummary = "";
+        if (snapshot is null)
+        {
+            return;
+        }
+
+        var index = Snapshots.IndexOf(snapshot);
+        var older = index >= 0 && index + 1 < Snapshots.Count ? Snapshots[index + 1].Snapshot.Id : null;
+        try
+        {
+            var differences = await _store.DiffAsync(older, snapshot.Snapshot.Id, CancellationToken.None);
+            if (SelectedSnapshot != snapshot)
+            {
+                return;
+            }
+
+            foreach (var difference in differences)
+            {
+                Changes.Add(new ChangeViewModel(difference));
+            }
+
+            ChangesSummary = differences.Count == 0
+                ? "Same files as the snapshot before."
+                : older is null
+                    ? $"First backup: {Format.Plural(differences.Count, "file")}."
+                    : $"{Format.Plural(differences.Count, "change")} since the snapshot before.";
+        }
+        catch (VaultException ex)
+        {
+            ChangesSummary = ex.Message;
+        }
+    }
+
+    /// <summary>Runs an action that changes files: one at a time, errors shown instead of thrown.</summary>
+    private async Task Run(Func<Task<string>> action)
+    {
+        IsBusy = true;
+        try
+        {
+            Status = await action();
+            StatusIsError = false;
+        }
+        catch (Exception ex) when (ex is VaultException or IOException or UnauthorizedAccessException)
+        {
+            Status = ex.Message;
+            StatusIsError = true;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+}
+
+/// <summary>A point on the timeline.</summary>
+public sealed class SnapshotViewModel(GameSnapshot snapshot, TimeProvider time, bool isLatest = false,
+    bool isLast = false, System.Windows.Input.ICommand? restore = null)
+{
+    public GameSnapshot Snapshot { get; } = snapshot;
+
+    public string When => Format.Date(Snapshot.Time);
+
+    public string Ago => Format.Relative(Snapshot.Time, time.GetUtcNow());
+
+    public string SizeText => Format.Size(Snapshot.Size);
+
+    public string FilesText => Format.Plural(Snapshot.Files, "file");
+
+    public string ShortId => Snapshot.ShortId;
+
+    public string Details => $"{FilesText} · {SizeText} · {ShortId}";
+
+    /// <summary>The newest snapshot: the highlighted node.</summary>
+    public bool IsLatest { get; } = isLatest;
+
+    /// <summary>The oldest snapshot: the line of the graph ends at its node.</summary>
+    public bool IsLast { get; } = isLast;
+
+    public bool IsSafety => Snapshot.Reason == SnapshotReason.Safety;
+
+    public bool IsAutomatic => Snapshot.Reason == SnapshotReason.Automatic;
+
+    public string Label => Snapshot.Reason switch
+    {
+        SnapshotReason.Safety => "Before restore",
+        SnapshotReason.Automatic => "Automatic snapshot",
+        _ => "Snapshot",
+    };
+
+    public string Badge => IsLatest ? "Latest" : IsSafety ? "Safety" : IsAutomatic ? "Auto" : "";
+
+    public bool HasBadge => Badge.Length > 0;
+
+    public System.Windows.Input.ICommand? Restore { get; } = restore;
+}
+
+/// <summary>What the restore dialog shows before anything is written.</summary>
+public sealed record RestorePreview(string Game, GameSnapshot Snapshot, GameSnapshot? Latest,
+    IReadOnlyList<ChangeViewModel> Changes)
+{
+    public string When => Format.Date(Snapshot.Time);
+
+    public string Details => $"{Format.Plural(Snapshot.Files, "file")} · {Format.Size(Snapshot.Size)} · {Snapshot.ShortId}";
+
+    public string ChangesTitle => Latest is null || Latest.Id == Snapshot.Id
+        ? "This is your newest backup."
+        : Changes.Count == 0
+            ? "Same files as your newest backup."
+            : $"{Format.Plural(Changes.Count, "file")} differ from your newest backup:";
+
+    public IReadOnlyList<ChangeViewModel> ShownChanges => [.. Changes.Take(8)];
+
+    public string MoreChanges => Changes.Count > 8 ? $"and {Changes.Count - 8} more" : "";
+
+    public bool HasMoreChanges => Changes.Count > 8;
+}
+
+/// <summary>A changed file in the diff panel.</summary>
+public sealed class ChangeViewModel(FileDifference difference)
+{
+    public FileDifference Difference { get; } = difference;
+
+    public string Path => Difference.Path;
+
+    public string Symbol => Difference.Change switch
+    {
+        ChangeType.Added => "+",
+        ChangeType.Removed => "−",
+        _ => "~",
+    };
+
+    public bool IsAdded => Difference.Change == ChangeType.Added;
+
+    public bool IsRemoved => Difference.Change == ChangeType.Removed;
+
+    public bool IsModified => Difference.Change == ChangeType.Modified;
+
+    /// <summary>The file name, with its folder shown apart in smaller type.</summary>
+    public string Name => Path[(Path.LastIndexOf('/') + 1)..];
+
+    public string Folder => Path.LastIndexOf('/') is var i and > 0 ? Path[..i] : "";
+
+    public string SizeText => Difference.Change switch
+    {
+        ChangeType.Added => Format.Size(Difference.NewSize),
+        ChangeType.Removed => Format.Size(Difference.OldSize),
+        _ => $"{Format.Size(Difference.OldSize)} → {Format.Size(Difference.NewSize)}",
+    };
+}

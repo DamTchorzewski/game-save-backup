@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SaveVault.Desktop.ViewModels"
+             xmlns:c="using:SaveVault.Desktop.Controls"
+             x:Class="SaveVault.Desktop.Views.LibraryView"
+             x:DataType="vm:LibraryViewModel">
+  <Grid ColumnDefinitions="312,*">
+    <!-- The game list -->
+    <Border Classes="panel" BorderThickness="0,0,1,0">
+      <DockPanel Margin="12,16,12,0">
+        <StackPanel DockPanel.Dock="Top" Spacing="12" Margin="4,0,4,8">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="h2" Text="Library" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="ghost" Padding="10,0" Command="{Binding ScanCommand}"
+                    ToolTip.Tip="Look for games again (F5)" AutomationProperties.Name="Look for games again">
+              <c:StrokeIcon Data="{StaticResource IconRefresh}" Width="16" Height="16" />
+            </Button>
+          </Grid>
+          <ListBox Classes="chips" ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}"
+                   AutomationProperties.Name="Show">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:LibraryFilter">
+                <TextBlock Text="{Binding Converter={x:Static vm:Labels.Filter}}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+
+        <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" IsVisible="{Binding IsScanning}" Margin="4,0,4,6" />
+
+        <Panel>
+          <ListBox Name="GameList" Classes="rows" ItemsSource="{Binding Games}" SelectedItem="{Binding Selected}"
+                   AutomationProperties.Name="Games">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:GameViewModel">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                  <c:GameCover Title="{Binding Title}" Width="44" Height="44" CornerRadius="10" />
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="muted small" TextTrimming="CharacterEllipsis">
+                      <Run Text="{Binding Source}" />
+                      <Run Text="·" />
+                      <Run Text="{Binding LastBackupShort}" />
+                    </TextBlock>
+                  </StackPanel>
+                  <Panel Grid.Column="2" VerticalAlignment="Center">
+                    <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource SvPrimarySoftBrush}"
+                            IsVisible="{Binding IsBackedUp}" ToolTip.Tip="Backed up">
+                      <c:StrokeIcon Data="{StaticResource IconCheck}" Width="14" Height="14" StrokeWidth="2.4"
+                                    Foreground="{DynamicResource SvPrimaryBrush}" />
+                    </Border>
+                    <Ellipse Width="8" Height="8" Fill="{DynamicResource SvWarningBrush}" ToolTip.Tip="Not backed up yet"
+                             IsVisible="{Binding !IsBackedUp}" Opacity="{Binding HasSaves, Converter={x:Static vm:Labels.Dim}}" />
+                  </Panel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel IsVisible="{Binding IsEmpty}" VerticalAlignment="Center" Spacing="8" Margin="16">
+            <c:StrokeIcon Data="{StaticResource IconGamepad}" Width="36" Height="36" HorizontalAlignment="Center"
+                          Foreground="{DynamicResource SvTextMutedBrush}" />
+            <TextBlock Classes="h3" Text="No games here" HorizontalAlignment="Center" />
+            <TextBlock Classes="muted small" TextWrapping="Wrap" TextAlignment="Center"
+                       Text="Change the filter or the search, or add your own game in custom-games.yaml (Settings)." />
+          </StackPanel>
+        </Panel>
+      </DockPanel>
+    </Border>
+
+    <!-- The selected game -->
+    <TransitioningContentControl Grid.Column="1" Content="{Binding Selected}" />
+    <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" MaxWidth="380"
+                IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNull}}">
+      <c:StrokeIcon Data="{StaticResource IconLogo}" Width="44" Height="44" HorizontalAlignment="Center"
+                    Foreground="{DynamicResource SvPrimaryBrush}" />
+      <TextBlock Classes="h2" Text="{Binding Status}" TextWrapping="Wrap" TextAlignment="Center" />
+      <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                 Text="SaveVault looks for your games in Steam, Epic, GOG, Heroic and Lutris and shows where each keeps its saves." />
+    </StackPanel>
+  </Grid>
+</UserControl>
