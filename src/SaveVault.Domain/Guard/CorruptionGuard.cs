@@ -39,16 +39,21 @@ public enum GuardRule
 
     /// <summary>A file could not be read during the backup.</summary>
     Unreadable,
+
+    /// <summary>A file of a known format (SQLite, JSON, Unreal GVAS, zip...) was intact and is broken now.</summary>
+    FormatBroken,
 }
 
 /// <summary>One thing a rule found.</summary>
 public sealed record GuardFinding(GuardRule Rule, string? File, string Message);
 
 /// <summary>
-/// What the guard knows of one save file: its size, its first bytes (hex) and whether sampled parts of it are all zero
-/// bytes. <see cref="Path"/> is unique within a snapshot.
+/// What the guard knows of one save file: its size, its first bytes (hex), whether sampled parts of it are all zero
+/// bytes, and the save format it was recognised as (null: none) with whether the file is intact in that format.
+/// <see cref="Path"/> is unique within a snapshot.
 /// </summary>
-public sealed record SaveFingerprint(string Path, long Size, string Head, bool LooksZeroed);
+public sealed record SaveFingerprint(string Path, long Size, string Head, bool LooksZeroed, string? Format = null,
+    bool FormatIntact = true);
 
 /// <summary>The thresholds of the rules; the defaults suit typical save files.</summary>
 public sealed record GuardOptions
@@ -128,6 +133,14 @@ public static class CorruptionGuard
                     $"shrank from {old.Size} to {file.Size} bytes"));
             }
 
+            // A format check is strict, so it counts only when the same file passed it last time.
+            if (file.Size > 0 && file.Format is { } format && !file.FormatIntact
+                && old is { FormatIntact: true } && old.Format == format)
+            {
+                findings.Add(new GuardFinding(GuardRule.FormatBroken, file.Path,
+                    $"is no longer a complete {Describe(format)} file"));
+            }
+
             // Independent of the size rules, so a looser threshold can only remove findings, never swap them.
             if (IsTextSignature(old.Head) && file.Head.Length >= 8 && !IsTextSignature(file.Head))
             {
@@ -157,6 +170,18 @@ public static class CorruptionGuard
 
         return findings;
     }
+
+    private static string Describe(string format) => format switch
+    {
+        "gvas" => "Unreal Engine save",
+        "sqlite" => "SQLite",
+        "json" => "JSON",
+        "xml" => "XML",
+        "zip" => "zip",
+        "gzip" => "gzip",
+        "png" => "PNG",
+        _ => format,
+    };
 
     /// <summary>The first four bytes (eight hex digits) are printable ASCII: "GVAS", "SQLi", "{\n  ", "[Gam".</summary>
     internal static bool IsTextSignature(string head)
