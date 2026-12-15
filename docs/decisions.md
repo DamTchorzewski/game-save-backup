@@ -12,6 +12,7 @@ A changed decision is a new record; the old one gets the status "superseded".
 | [0003](adr/0003-ludusavi-manifest-at-runtime.md)              | download the Ludusavi manifest at run time, never ship it   | accepted |
 | [0004](adr/0004-journaled-restore-transactions.md)            | journaled restore transactions                              | accepted |
 | [0005](adr/0005-read-launcher-files-and-map-wine-prefixes.md) | read launcher files, resolve Windows rules in Wine prefixes | accepted |
+| [0006](adr/0006-desktop-ui-stack-and-design-tokens.md)        | FluentAvalonia restyled with own tokens, icons and charts   | accepted |
 
 ## Other decisions
 
