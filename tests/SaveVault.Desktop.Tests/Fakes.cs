@@ -72,6 +72,15 @@ internal sealed class FakeDialogs : IDialogs
         }
     }
 
+    /// <summary>What the text prompts answer; null cancels.</summary>
+    public string? Text { get; set; }
+
+    public Task<string?> AskTextAsync(string title, string message, string placeholder, string confirm)
+    {
+        Questions.Add(title);
+        return Task.FromResult(Text);
+    }
+
     public Task<bool> ConfirmAsync(string title, string message, string confirm)
     {
         Questions.Add(title);

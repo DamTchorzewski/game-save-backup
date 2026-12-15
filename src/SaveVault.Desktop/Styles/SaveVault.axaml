@@ -104,6 +104,28 @@
     <Setter Property="Background" Value="{DynamicResource SvPrimarySoftBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource SvPrimaryBrush}" />
   </Style>
+  <!-- Profile chips above the timeline: the shown one lit, the one on disk with a dot -->
+  <Style Selector="Button.profile">
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceRaisedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.profile.shown /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SvPrimarySoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <Style Selector="Ellipse.ondisk">
+    <Setter Property="Width" Value="6" />
+    <Setter Property="Height" Value="6" />
+    <Setter Property="Fill" Value="{DynamicResource SvPrimaryBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
   <Style Selector="Border.badge">
     <Setter Property="CornerRadius" Value="999" />
     <Setter Property="Padding" Value="8,1" />
