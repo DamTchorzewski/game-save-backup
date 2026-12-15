@@ -4,6 +4,10 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>savevault-watcher</AssemblyName>
     <RootNamespace>SaveVault.Watcher</RootNamespace>
+    <!-- A small background process: workstation GC without the background thread, memory returned when idle. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\SaveVault.Infrastructure\SaveVault.Infrastructure.csproj" />
