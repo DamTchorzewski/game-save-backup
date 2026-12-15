@@ -147,4 +147,20 @@ public sealed class CorruptionGuardTests
         Assert.Contains(CorruptionGuard.Evaluate([], null, unreadable: ["slot1.sav"]),
             f => f.Rule == GuardRule.Unreadable && f.File == "slot1.sav");
     }
+
+    [Fact]
+    public void A_known_format_that_breaks_is_flagged_only_when_it_was_intact_before()
+    {
+        var before = new SaveFingerprint("world.db", 8192, Binary, false, "sqlite");
+        var broken = before with { Size = 8000, FormatIntact = false };
+
+        var finding = Assert.Single(CorruptionGuard.Evaluate([broken], [before]));
+        Assert.Equal(GuardRule.FormatBroken, finding.Rule);
+        Assert.Contains("SQLite", finding.Message, StringComparison.Ordinal);
+
+        // Broken before too, or another format now, or no baseline: not this rule's call.
+        Assert.Empty(CorruptionGuard.Evaluate([broken], [broken]));
+        Assert.Empty(CorruptionGuard.Evaluate([broken with { Format = "json" }], [before]));
+        Assert.Empty(CorruptionGuard.Evaluate([broken], null));
+    }
 }

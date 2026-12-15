@@ -8,7 +8,8 @@ namespace SaveVault.Infrastructure.Saves;
 /// <summary>
 /// The guard's data in a snapshot's metadata (docs/storage-format.md): <c>guard</c> is the verdict,
 /// <c>guard.findings</c> one finding per line (rule, file, message, tab-separated), <c>guard.fp</c> one fingerprint per
-/// line (size, head, zeroed, path) for the next snapshot to be compared with.
+/// line (size, head, flags, path) for the next snapshot to be compared with. Flags: <c>1</c> or <c>0</c> (zero-filled),
+/// then <c>:format</c> when the file is of a known save format, and <c>!</c> when it is broken in that format.
 /// </summary>
 internal static class GuardRecords
 {
@@ -32,14 +33,22 @@ internal static class GuardRecords
 
     public static string WriteFingerprints(IEnumerable<SaveFingerprint> files) => string.Join('\n',
         files.Select(f => string.Join('\t', f.Size.ToString(CultureInfo.InvariantCulture), f.Head,
-            f.LooksZeroed ? "1" : "0", f.Path)));
+            (f.LooksZeroed ? "1" : "0") + (f.Format is null ? "" : ":" + f.Format + (f.FormatIntact ? "" : "!")),
+            f.Path)));
 
     public static Dictionary<string, SaveFingerprint> ReadFingerprints(string? text) =>
         (text ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(line => line.Split('\t', 4))
             .Where(p => p.Length == 4 && long.TryParse(p[0], CultureInfo.InvariantCulture, out _))
-            .Select(p => new SaveFingerprint(p[3], long.Parse(p[0], CultureInfo.InvariantCulture), p[1], p[2] == "1"))
+            .Select(p => new SaveFingerprint(p[3], long.Parse(p[0], CultureInfo.InvariantCulture), p[1],
+                p[2].StartsWith('1'), Format(p[2]), !p[2].EndsWith('!')))
             .ToDictionary(f => f.Path, StringComparer.Ordinal);
+
+    private static string? Format(string flags)
+    {
+        var colon = flags.IndexOf(':', StringComparison.Ordinal);
+        return colon < 0 ? null : flags[(colon + 1)..].TrimEnd('!');
+    }
 
     public static GuardVerdict ReadVerdict(string? text) =>
         Enum.TryParse<GuardVerdict>(text, ignoreCase: true, out var verdict) ? verdict : GuardVerdict.Unchecked;
@@ -64,7 +73,8 @@ internal static class GuardRecords
             }
         }
 
-        return new SaveFingerprint(key, size, head, zeroed);
+        var (format, intact) = SaveFormats.Check(path, stream);
+        return new SaveFingerprint(key, size, head, zeroed, format, intact);
     }
 
     private static string Clean(string text)
