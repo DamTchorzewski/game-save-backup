@@ -203,6 +203,76 @@ public sealed class ProfileTests : IDisposable
             && live.Count == (profile == "Modded" ? ModdedSave : MainSave).Count;
     }
 
+    [Fact]
+    public async Task Renaming_a_profile_relabels_its_snapshots_and_keeps_it_active_and_switchable()
+    {
+        var store = Store();
+        await store.BackupAsync(Game, SnapshotReason.Manual, Ct);
+        await store.CreateProfileAsync(Game, "Modded", Ct);
+        Live = ModdedSave;
+        await store.BackupAsync(Game, SnapshotReason.Manual, Ct);
+        var before = await store.ListAsync(Key, Ct);
+
+        await store.RenameProfileAsync(Key, "Modded", "Ironman", Ct);
+
+        var profiles = await store.ProfilesAsync(Key, Ct);
+        Assert.Equal(["Main", "Ironman"], profiles.Select(p => p.Name));
+        Assert.True(profiles.Single(p => p.Name == "Ironman").IsActive);
+        var after = await store.ListAsync(Key, Ct);
+        Assert.Equal(before.Count, after.Count);
+        Assert.Equal(before.Select(s => s.Time), after.Select(s => s.Time));
+        Assert.All(after.Where(s => s.Profile != "Main"), s => Assert.Equal("Ironman", s.Profile));
+        await store.SwitchProfileAsync(Game, "Main", Ct);
+        Assert.Equal(MainSave, Live);
+        await store.SwitchProfileAsync(Game, "Ironman", Ct);
+        Assert.Equal(ModdedSave, Live);
+        await Assert.ThrowsAsync<VaultException>(() => store.RenameProfileAsync(Key, "Ironman", "main", Ct));
+    }
+
+    [Fact]
+    public async Task Deleting_a_profile_forgets_its_snapshots_but_never_the_active_one()
+    {
+        var store = Store();
+        await store.BackupAsync(Game, SnapshotReason.Manual, Ct);
+        await store.CreateProfileAsync(Game, "Modded", Ct);
+        await Assert.ThrowsAsync<VaultException>(() => store.DeleteProfileAsync(Key, "Modded", Ct));
+        await store.SwitchProfileAsync(Game, "Main", Ct);
+
+        var forgotten = await store.DeleteProfileAsync(Key, "Modded", Ct);
+
+        Assert.Equal(1, forgotten);
+        Assert.Equal(["Main"], (await store.ProfilesAsync(Key, Ct)).Select(p => p.Name));
+        Assert.All(await store.ListAsync(Key, Ct), s => Assert.Equal("Main", s.Profile));
+    }
+
+    [Fact]
+    public async Task Retention_keeps_the_newest_snapshots_of_its_own_profile_only()
+    {
+        var store = Store();
+        for (var i = 0; i < 5; i++)
+        {
+            Live = new Dictionary<string, string>(MainSave) { ["options.ini"] = "fov=" + i };
+            await store.BackupAsync(Game, SnapshotReason.Manual, Ct);
+        }
+
+        await store.CreateProfileAsync(Game, "Modded", Ct);
+        await store.SwitchProfileAsync(Game, "Main", Ct);
+        Assert.Equal(RetentionPolicy.KeepAll, await store.RetentionAsync(Key, "Main", Ct));
+
+        var forgotten = await store.SetRetentionAsync(Key, "Main", new RetentionPolicy(KeepLast: 3), Ct);
+
+        Assert.True(forgotten >= 2);
+        var history = await store.ListAsync(Key, Ct);
+        Assert.Equal(3, history.Count(s => s.Profile == "Main"));
+        Assert.Contains(history, s => s.Profile == "Modded");
+        Assert.Equal(new RetentionPolicy(3), await store.RetentionAsync(Key, "Main", Ct));
+
+        // Applied after each backup too.
+        Live = new Dictionary<string, string>(MainSave) { ["options.ini"] = "fov=new" };
+        await store.BackupAsync(Game, SnapshotReason.Manual, Ct);
+        Assert.Equal(3, (await store.ListAsync(Key, Ct)).Count(s => s.Profile == "Main"));
+    }
+
     public void Dispose()
     {
         try

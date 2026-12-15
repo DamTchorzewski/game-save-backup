@@ -184,6 +184,35 @@ public sealed class SyncingSaveStore(ISaveStore inner, Action changed) : ISaveSt
         return result;
     }
 
+    public async Task RenameProfileAsync(string gameKey, string name, string newName,
+        CancellationToken cancellationToken)
+    {
+        await inner.RenameProfileAsync(gameKey, name, newName, cancellationToken).ConfigureAwait(false);
+        changed();
+    }
+
+    public async Task<int> DeleteProfileAsync(string gameKey, string name, CancellationToken cancellationToken)
+    {
+        var result = await inner.DeleteProfileAsync(gameKey, name, cancellationToken).ConfigureAwait(false);
+        changed();
+        return result;
+    }
+
+    public Task<RetentionPolicy> RetentionAsync(string gameKey, string profile, CancellationToken cancellationToken) =>
+        inner.RetentionAsync(gameKey, profile, cancellationToken);
+
+    public async Task<int> SetRetentionAsync(string gameKey, string profile, RetentionPolicy policy,
+        CancellationToken cancellationToken)
+    {
+        var result = await inner.SetRetentionAsync(gameKey, profile, policy, cancellationToken).ConfigureAwait(false);
+        if (result > 0)
+        {
+            changed();
+        }
+
+        return result;
+    }
+
     public Task<IReadOnlyList<GameProfile>> ProfilesAsync(string gameKey, CancellationToken cancellationToken) =>
         inner.ProfilesAsync(gameKey, cancellationToken);
 
