@@ -25,7 +25,7 @@ internal static class GamesCommand
             Arity = ArgumentArity.ZeroOrOne,
         };
 
-        var games = new Command("games", "Find installed games and their saves (Steam, Epic, GOG, Heroic, Lutris).")
+        var games = new Command("games", "Find installed games and their saves (Steam, Epic, GOG, Heroic, Lutris, Ubisoft, EA, Xbox).")
         {
             refresh,
             installedOnly,

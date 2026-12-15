@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DiPManifest version="4.0">
+  <contentIDs>
+    <contentID>1234567</contentID>
+  </contentIDs>
+  <gameTitles>
+    <gameTitle locale="de_DE">Tidebreaker (DE)</gameTitle>
+    <gameTitle locale="en_US">Tidebreaker</gameTitle>
+  </gameTitles>
+</DiPManifest>

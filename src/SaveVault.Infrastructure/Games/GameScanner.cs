@@ -26,6 +26,9 @@ public static class GameScanner
             new GogDetector(registry),
             new HeroicDetector(locations),
             new LutrisDetector(locations),
+            new UbisoftDetector(registry),
+            new EaDetector(locations),
+            new XboxDetector(locations),
         ];
 
         return new ScanGames(
