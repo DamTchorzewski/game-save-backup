@@ -163,7 +163,9 @@
             <HyperlinkButton Content="Source code (MIT)" NavigateUri="https://github.com/DamTchorzewski/game-save-backup" />
           </StackPanel>
           <TextBlock Classes="muted small" TextWrapping="Wrap"
-                     Text="No telemetry. The only network call is the manifest download, at most once a day." />
+                     Text="Fonts: Inter, JetBrains Mono and Space Grotesk, under the SIL Open Font License 1.1." />
+          <TextBlock Classes="muted small" TextWrapping="Wrap"
+                     Text="No telemetry. The network is used for the manifest download, at most once a day, and for cloud sync if you set it up." />
         </StackPanel>
       </Border>
     </StackPanel>

@@ -16,6 +16,7 @@
 
   <!-- Type scale -->
   <Style Selector="TextBlock.display">
+    <Setter Property="FontFamily" Value="{StaticResource SvDisplay}" />
     <Setter Property="FontSize" Value="34" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="LetterSpacing" Value="-0.6" />
