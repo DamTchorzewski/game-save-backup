@@ -79,6 +79,17 @@
             <Button Grid.Column="2" Content="Change…" Click="OnChangeFolder" />
           </Grid>
         </Border>
+        <Border Classes="card">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock Classes="h3" Text="Download cover art" />
+              <TextBlock Classes="muted small" TextWrapping="Wrap"
+                         Text="Covers your launchers keep on this computer are always used. On: missing ones come from Steam's image server by the game's id. Change it in Settings any time." />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding DownloadArt}" OnContent="" OffContent=""
+                          AutomationProperties.Name="Download cover art" />
+          </Grid>
+        </Border>
         <Border Classes="notice">
           <TextBlock TextWrapping="Wrap"
                      Text="Encrypted cloud copies and automatic backups while you play are set up later, from their own pages." />

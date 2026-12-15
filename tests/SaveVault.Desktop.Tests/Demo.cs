@@ -18,6 +18,9 @@ internal static class Demo
         var moss = box.AddGame("Moss and Marrow", "Heroic", new Dictionary<string, int> { ["world.sav"] = 300_000 });
         box.AddGame("Tidebreaker", "Lutris", new Dictionary<string, int> { ["tide.sav"] = 40_000 });
 
+        // Drawn art for four of them; Tidebreaker keeps the generated cover, as a game with no art anywhere does.
+        box.Art.WithArt.UnionWith(["Hollow Lantern", "Starfall Tactics", "Neon Drift 2088", "Moss and Marrow"]);
+
         var store = box.OpenStore(box.Paths.DefaultVault);
         box.Time.SetUtcNow(Sandbox.Now.AddDays(-9));
         await store.BackupAsync(starfall, SnapshotReason.Manual, CancellationToken.None);
@@ -67,7 +70,7 @@ internal static class Demo
         }
 
         var app = (App)Avalonia.Application.Current!;
-        var model = app.Compose(box.Paths, new FakeScanner(box.Games), box.Dialogs, box.Time, box.OpenStore, box.Watcher, box.Cloud);
+        var model = app.Compose(box.Paths, new FakeScanner(box.Games), box.Dialogs, box.Time, box.OpenStore, box.Watcher, box.Cloud, box.Art);
         var window = new MainWindow { DataContext = model };
         window.Show();
         return (window, model);

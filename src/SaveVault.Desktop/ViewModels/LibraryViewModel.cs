@@ -70,8 +70,13 @@ public sealed partial class LibraryViewModel(IGameScanner scanner, ISaveStore st
             [
                 .. result.Games
                     .Where(g => g.HasSaves || g.Installation is not null)
-                    .Select(g => new GameViewModel(g, latest.GetValueOrDefault(GameKey.Of(g)), store, dialogs, time) { Cloud = Cloud }),
+                    .Select(g => new GameViewModel(g, latest.GetValueOrDefault(GameKey.Of(g)), store, dialogs, time)
+                    {
+                        Cloud = Cloud,
+                        Art = Art,
+                    }),
             ];
+            _ = LoadArtAsync(_all);
             HasScanned = true;
             Apply();
             UpdateSummary();
@@ -134,6 +139,32 @@ public sealed partial class LibraryViewModel(IGameScanner scanner, ISaveStore st
 
     /// <summary>The cloud copy, for the game page's cloud card; null when the app runs without one (tests).</summary>
     public ICloud? Cloud { get; set; }
+
+    public IGameArt? Art { get; set; }
+
+    /// <summary>The art of every game, a few at a time, the selected one first; the list shows as soon as it is scanned.</summary>
+    private async Task LoadArtAsync(IReadOnlyList<GameViewModel> games)
+    {
+        if (Art is null)
+        {
+            return;
+        }
+
+        var ordered = games.OrderBy(g => g == Selected ? 0 : 1).ToList();
+        using var gate = new SemaphoreSlim(3);
+        await Task.WhenAll(ordered.Select(async game =>
+        {
+            await gate.WaitAsync();
+            try
+            {
+                await game.LoadArtAsync();
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }));
+    }
 
     /// <summary>Backups made elsewhere (the watcher): new latest snapshots, and the open game's history.</summary>
     public async Task RefreshBackupsAsync()

@@ -54,6 +54,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         GuardSizeDrop = Pick(SizeDropChoices, settings.GuardSizeDropPercent);
         CloseToTray = settings.CloseToTray;
         SyncAfterBackup = settings.SyncAfterBackup;
+        DownloadArt = settings.DownloadArt;
+        _steamGridDb = new SecretFile(paths.SteamGridDbKey);
+        HasSteamGridDbKey = _steamGridDb.Load() is not null;
         _applyTheme(ToVariant(Theme));
         _loading = false;
         RefreshWatcher();
@@ -284,6 +287,49 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     partial void OnCloseToTrayChanged(bool value) => Save();
 
+    // ---- art -----------------------------------------------------------------------------------------------------
+
+    private readonly SecretFile _steamGridDb;
+
+    /// <summary>Art may be downloaded (docs/privacy.md lists the hosts).</summary>
+    [ObservableProperty]
+    public partial bool DownloadArt { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasSteamGridDbKey { get; set; }
+
+    /// <summary>The key being typed; never shown back once saved.</summary>
+    [ObservableProperty]
+    public partial string SteamGridDbKeyInput { get; set; } = "";
+
+    public string SteamGridDbText => HasSteamGridDbKey
+        ? "Your key is saved, protected for your user account. Covers of games Steam does not know come from SteamGridDB."
+        : "Optional: your own free API key from steamgriddb.com (Preferences → API) finds art for games Steam does not know.";
+
+    partial void OnDownloadArtChanged(bool value) => Save();
+
+    partial void OnHasSteamGridDbKeyChanged(bool value) => OnPropertyChanged(nameof(SteamGridDbText));
+
+    [RelayCommand]
+    public void SaveSteamGridDbKey()
+    {
+        if (string.IsNullOrWhiteSpace(SteamGridDbKeyInput))
+        {
+            return;
+        }
+
+        _steamGridDb.Save(SteamGridDbKeyInput);
+        SteamGridDbKeyInput = "";
+        HasSteamGridDbKey = true;
+    }
+
+    [RelayCommand]
+    public void RemoveSteamGridDbKey()
+    {
+        _steamGridDb.Save(null);
+        HasSteamGridDbKey = false;
+    }
+
     private void Save()
     {
         if (_loading)
@@ -301,6 +347,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             GuardSizeDropPercent = GuardSizeDrop?.Value ?? 50,
             CloseToTray = CloseToTray,
             SyncAfterBackup = SyncAfterBackup,
+            DownloadArt = DownloadArt,
         };
         _file.Save(settings);
         Changed?.Invoke(settings);

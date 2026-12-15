@@ -47,6 +47,7 @@ public sealed class ScreenshotTests
         window.Height = 800;
         var library = model.Library!;
         await Ui.Until(() => library.Selected?.SnapshotCount == 6 && library.Selected.Changes.Count > 0);
+        await Ui.Until(() => library.Games.Count(g => g.Avatar is not null) == 4 && library.Selected!.HasLogo);
         var name = theme.ToString().ToLowerInvariant();
 
         await Save(window, $"library-{name}");

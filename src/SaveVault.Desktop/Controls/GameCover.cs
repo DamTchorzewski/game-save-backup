@@ -23,7 +23,18 @@ public sealed class GameCover : Control
     public static readonly StyledProperty<bool> IsHeroProperty =
         AvaloniaProperty.Register<GameCover, bool>(nameof(IsHero));
 
-    static GameCover() => AffectsRender<GameCover>(TitleProperty, CornerRadiusProperty, IsHeroProperty);
+    /// <summary>The game's own art; when set it is drawn instead of the generated cover (filling, centred).</summary>
+    public static readonly StyledProperty<IImage?> ImageProperty =
+        AvaloniaProperty.Register<GameCover, IImage?>(nameof(Image));
+
+    static GameCover() =>
+        AffectsRender<GameCover>(TitleProperty, CornerRadiusProperty, IsHeroProperty, ImageProperty);
+
+    public IImage? Image
+    {
+        get => GetValue(ImageProperty);
+        set => SetValue(ImageProperty, value);
+    }
 
     public string? Title
     {
@@ -73,6 +84,23 @@ public sealed class GameCover : Control
         var bounds = new Rect(Bounds.Size);
         if (bounds.Width <= 0 || bounds.Height <= 0)
         {
+            return;
+        }
+
+        if (Image is { Size: { Width: > 0, Height: > 0 } imageSize } image)
+        {
+            // Uniform to fill: the image covers the whole control, cut at the longer side.
+            var scale = Math.Max(bounds.Width / imageSize.Width, bounds.Height / imageSize.Height);
+            var source = new Rect(
+                (imageSize.Width - (bounds.Width / scale)) / 2,
+                IsHero ? 0 : (imageSize.Height - (bounds.Height / scale)) / 2,
+                bounds.Width / scale,
+                bounds.Height / scale);
+            using (context.PushClip(new RoundedRect(bounds, CornerRadius)))
+            {
+                context.DrawImage(image, source, bounds);
+            }
+
             return;
         }
 

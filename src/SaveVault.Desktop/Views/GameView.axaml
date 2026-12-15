@@ -7,11 +7,11 @@
   <ScrollViewer>
     <StackPanel Margin="24,20,24,28" Spacing="16">
 
-      <!-- Hero: generated cover, title, chips and the actions -->
+      <!-- Hero: the game's art (or a generated cover), its logo or title, chips and the actions -->
       <Border Height="208" CornerRadius="{StaticResource SvRadiusLarge}" ClipToBounds="True"
               BorderBrush="{DynamicResource SvBorderBrush}" BorderThickness="1">
         <Panel>
-          <c:GameCover Title="{Binding Title}" IsHero="True" CornerRadius="0" />
+          <c:GameCover Title="{Binding Title}" Image="{Binding HeroImage}" IsHero="True" CornerRadius="0" />
           <Border>
             <Border.Background>
               <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
@@ -38,7 +38,11 @@
               </Border>
             </WrapPanel>
             <TextBlock Grid.Row="1" Classes="display" Text="{Binding Title}" VerticalAlignment="Center"
-                       TextTrimming="CharacterEllipsis" MaxWidth="620" HorizontalAlignment="Left" />
+                       TextTrimming="CharacterEllipsis" MaxWidth="620" HorizontalAlignment="Left"
+                       IsVisible="{Binding !HasLogo}" />
+            <Image Grid.Row="1" Source="{Binding Logo}" IsVisible="{Binding HasLogo}" MaxHeight="84" MaxWidth="420"
+                   HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,6"
+                   AutomationProperties.Name="{Binding Title}" />
             <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10">
               <Button Classes="primary" Command="{Binding BackupCommand}" Name="BackupButton"
                       ToolTip.Tip="Back up this game now (Ctrl+B)">
@@ -53,6 +57,8 @@
                   <TextBlock Text="Restore…" />
                 </StackPanel>
               </Button>
+              <Button Command="{Binding ChangeArtCommand}" ToolTip.Tip="Change the cover, hero or logo"
+                      IsVisible="{Binding Art, Converter={x:Static ObjectConverters.IsNotNull}}" Content="Art…" />
               <TextBlock Text="{Binding Status}" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center"
                          TextWrapping="Wrap" MaxWidth="420" FontSize="13" Margin="6,0,0,0" />
             </StackPanel>

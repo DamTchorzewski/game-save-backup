@@ -103,6 +103,32 @@
       </Border>
 
       <Border Classes="card">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock Classes="h3" Text="Download cover art" />
+              <TextBlock Classes="muted small" TextWrapping="Wrap"
+                         Text="Off: only the art your launchers keep on this computer. On: also Steam's image server, the art URLs Heroic knows and SteamGridDB. Only the game's id or name is sent." />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding DownloadArt}" OnContent="" OffContent=""
+                          AutomationProperties.Name="Download cover art" />
+          </Grid>
+          <StackPanel Spacing="6">
+            <TextBlock Classes="label" Text="STEAMGRIDDB API KEY" />
+            <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding SteamGridDbText}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !HasSteamGridDbKey}">
+              <TextBox Width="320" PasswordChar="•" Text="{Binding SteamGridDbKeyInput}" PlaceholderText="API key"
+                       AutomationProperties.Name="SteamGridDB API key" />
+              <Button Content="Save key" Command="{Binding SaveSteamGridDbKeyCommand}" />
+              <HyperlinkButton Content="Get a key" NavigateUri="https://www.steamgriddb.com/profile/preferences/api" />
+            </StackPanel>
+            <Button Content="Remove key" Command="{Binding RemoveSteamGridDbKeyCommand}"
+                    IsVisible="{Binding HasSteamGridDbKey}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
           <StackPanel Spacing="2" VerticalAlignment="Center">
             <TextBlock Classes="h3" Text="Keep SaveVault in the tray" />

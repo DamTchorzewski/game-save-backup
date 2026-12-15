@@ -55,6 +55,10 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
   Velopack `Setup.exe` and a portable zip for Windows, an AppImage and a tar.gz for Linux, built by `release.yml` on a
   `v*` tag with git-cliff notes and `SHA256SUMS.txt`; the AppImage is also built and smoke-tested on every push to
   `develop`. No update check.
+- Game art ([game-art.md](game-art.md), [ADR 0011](adr/0011-game-art-from-local-caches-first.md)): covers, hero
+  art and logos from Steam's library cache, Lutris, GOG Galaxy and the exe's icon, then, with "Download cover art"
+  on, Heroic's URLs, Steam's image server and SteamGridDB with the user's own key; resized and cached; "Art…" picks
+  another image or a file.
 - `savevault-cli`: `vault init|stats|repair`, `games`, `backup`, `snapshots`, `show`, `diff`, `restore` (with a safety
   snapshot), `forget`, `prune`, `check [--read-data]`.
 
@@ -64,7 +68,7 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
 - Xbox app save containers are backed up as files but not opened or renamed ([game-detection.md](game-detection.md)).
 - `backup --game` in the CLI: the desktop app backs up detected games; the CLI still takes folders.
 - Profiles in the CLI; renaming or deleting a profile; retention per profile.
-- In the app: launcher cover art; a Deck layout below 1280 px wide and an SDL2 controller layer.
+- In the app: a Deck layout below 1280 px wide and an SDL2 controller layer.
 - Windows toast notifications (with the installer, M7); format-specific save checks in the guard.
 
 ## Launch checklist

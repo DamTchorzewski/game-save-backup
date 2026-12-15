@@ -41,6 +41,12 @@ public sealed record AppSettings
     /// <summary>Flag a snapshot whose saves shrank by more than this percentage.</summary>
     public int GuardSizeDropPercent { get; init; } = 50;
 
+    /// <summary>
+    /// Cover art may be downloaded (Steam CDN, launcher URLs, SteamGridDB; docs/privacy.md). Off: only the art the
+    /// launchers keep on this machine. Asked in the first run.
+    /// </summary>
+    public bool DownloadArt { get; init; }
+
     /// <summary>Closing the window leaves SaveVault in the tray.</summary>
     public bool CloseToTray { get; init; } = true;
 
