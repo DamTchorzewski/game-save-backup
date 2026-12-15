@@ -91,5 +91,6 @@
   <CornerRadius x:Key="SvRadius">12</CornerRadius>
   <CornerRadius x:Key="SvRadiusLarge">16</CornerRadius>
   <FontFamily x:Key="SvSans">fonts:Inter#Inter, $Default</FontFamily>
-  <FontFamily x:Key="SvMono">JetBrains Mono, Cascadia Mono, Consolas, DejaVu Sans Mono, monospace</FontFamily>
+  <FontFamily x:Key="SvMono">avares://SaveVault/Assets/Fonts/JetBrainsMono#JetBrains Mono, Cascadia Mono, Consolas, DejaVu Sans Mono, monospace</FontFamily>
+  <FontFamily x:Key="SvDisplay">avares://SaveVault/Assets/Fonts/SpaceGrotesk#Space Grotesk, fonts:Inter#Inter, $Default</FontFamily>
 </ResourceDictionary>
