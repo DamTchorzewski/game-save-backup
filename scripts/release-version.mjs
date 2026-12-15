@@ -1,5 +1,6 @@
 // The release tag must repeat the version of the release commit (standards/open-source.md): `v1.2.0` needs
-// <Version>1.2.0</Version> in Directory.Build.props and "version": "1.2.0" in package.json.
+// <Version>1.2.0</Version> in Directory.Build.props and "version": "1.2.0" in package.json. A pre-release tag
+// (`v1.2.0-rc.1`) is a candidate built from the commit that will become 1.2.0, so it needs 1.2.0 there.
 // Usage: node scripts/release-version.mjs v1.2.0
 import { readFileSync } from "node:fs";
 
@@ -9,7 +10,7 @@ if (!/^v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(tag)) {
   process.exit(1);
 }
 
-const version = tag.slice(1);
+const version = tag.slice(1).replace(/-.*$/, "");
 const props = readFileSync("Directory.Build.props", "utf8").match(/<Version>([^<]+)<\/Version>/)?.[1];
 const pkg = JSON.parse(readFileSync("package.json", "utf8")).version;
 const wrong = [
