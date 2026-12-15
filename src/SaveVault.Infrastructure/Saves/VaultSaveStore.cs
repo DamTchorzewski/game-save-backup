@@ -22,7 +22,7 @@ namespace SaveVault.Infrastructure.Saves;
 /// <para>Every backup is checked by the guard against the game's last trusted snapshot before it is written. Snapshots
 /// the user marked as good are listed in <c>guard/accepted</c> in the vault, since snapshots themselves never change.</para>
 /// </summary>
-public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = null, GuardOptions? guard = null)
+public sealed partial class VaultSaveStore(string vaultPath, VaultOptions? options = null, GuardOptions? guard = null)
     : ISaveStore
 {
     private const string GameKeyMeta = "game";
@@ -46,6 +46,7 @@ public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = nul
         {
             using var vault = OpenOrCreate();
             var key = GameKey.Of(game);
+            RecoverSwitch(vault);
             var sources = game.Locations
                 .Where(l => l.IsDirectory ? Directory.Exists(l.Path) : File.Exists(l.Path))
                 .Select(l => (Name: RootName(l.Path), Location: l))
@@ -131,6 +132,7 @@ public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = nul
         return Task.Run(async () =>
         {
             using var vault = Vault.Open(VaultPath, options);
+            RecoverSwitch(vault);
             var id = vault.ResolveSnapshotId(snapshotId);
             var snapshot = vault.GetSnapshot(id);
             var key = GameKey.Of(game);
@@ -167,6 +169,9 @@ public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = nul
                     : new RestoreTarget(r.Name, Path.GetDirectoryName(r.Location.Path)!))
                 .ToList();
             var restored = await vault.RestoreAsync(id, targets, cancellationToken).ConfigureAwait(false);
+
+            // The live save is now that snapshot's: later backups go to its profile.
+            SetActiveProfile(key, ProfileOf(snapshot));
             return new GameRestoreResult(safety, restored.Written, restored.Unchanged, restored.Deleted);
         }, cancellationToken);
     }
@@ -237,13 +242,15 @@ public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = nul
 
     private async Task<BackupResult> Backup(Vault vault, string key, string title, SnapshotReason reason,
         IReadOnlyList<(string Name, SaveLocation Location)> sources, CancellationToken cancellationToken,
-        IReadOnlyDictionary<string, string>? extraMeta = null)
+        IReadOnlyDictionary<string, string>? extraMeta = null, string? profile = null)
     {
+        profile ??= ActiveProfile(key);
         var meta = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             [GameKeyMeta] = key,
             [TitleMeta] = title,
             [ReasonMeta] = reason.ToString().ToLowerInvariant(),
+            [ProfileMeta] = profile,
         };
         foreach (var (name, location) in sources)
         {
@@ -256,7 +263,8 @@ public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = nul
             meta[k] = v;
         }
 
-        var history = History(vault, key).ToList();
+        // Each profile is its own line: its own parent and its own guard baseline.
+        var history = History(vault, key).Where(e => ProfileOf(e.Snapshot) == profile).ToList();
         var parent = history.LastOrDefault();
 
         // The guard: today's files against the last snapshot that is not suspicious.
@@ -401,5 +409,6 @@ public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = nul
         },
         snapshot.Tags,
         Verdict(id, snapshot, accepted),
-        GuardRecords.ReadFindings(snapshot.Meta.GetValueOrDefault(GuardRecords.FindingsMeta)));
+        GuardRecords.ReadFindings(snapshot.Meta.GetValueOrDefault(GuardRecords.FindingsMeta)),
+        ProfileOf(snapshot));
 }

@@ -24,7 +24,8 @@ public sealed record GameSnapshot(
     SnapshotReason Reason,
     IReadOnlyList<string> Tags,
     GuardVerdict Guard = GuardVerdict.Unchecked,
-    IReadOnlyList<GuardFinding>? Findings = null)
+    IReadOnlyList<GuardFinding>? Findings = null,
+    string Profile = GameProfile.Default)
 {
     public IReadOnlyList<GuardFinding> GuardFindings => Findings ?? [];
 
@@ -46,6 +47,29 @@ public enum ChangeType
 public sealed record FileDifference(string Path, ChangeType Change, long OldSize, long NewSize);
 
 /// <summary>The outcome of backing up a game.</summary>
+/// <summary>
+/// A named line of saves of one game ("Main", "Modded", "Before the boss"). Every snapshot belongs to one profile; the
+/// live save belongs to the active one.
+/// </summary>
+public sealed record GameProfile(string Name, int Snapshots, DateTimeOffset? Latest, bool IsActive)
+{
+    public const string Default = "Main";
+
+    public const int MaxNameLength = 40;
+
+    /// <summary>A usable profile name, trimmed; null when it is empty, too long or has control characters.</summary>
+    public static string? Clean(string? name)
+    {
+        var trimmed = name?.Trim();
+        return string.IsNullOrEmpty(trimmed) || trimmed.Length > MaxNameLength || trimmed.Any(char.IsControl)
+            ? null
+            : trimmed;
+    }
+}
+
+/// <summary>A switch of profiles: the live save kept in the old profile, and the snapshot of the new one put back.</summary>
+public sealed record ProfileSwitchResult(GameSnapshot? Kept, GameSnapshot Restored);
+
 public sealed record GameBackupResult(GameSnapshot Snapshot, bool Unchanged, long NewBytesStored);
 
 /// <summary>The outcome of restoring a snapshot: the safety snapshot taken first, and what was written.</summary>
