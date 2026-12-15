@@ -1,0 +1,95 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    "Vault Lime", the palette of DESIGN.md. Every colour of the app comes from here: the Sv* tokens for SaveVault's own
+    views, and the Fluent keys below them so FluentAvalonia's controls wear the same palette. Contrast is checked by
+    tests/SaveVault.Desktop.Tests/TokenContrastTests.cs (text >= 4.5:1, UI >= 3:1) in both themes.
+  -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Dark">
+      <Color x:Key="SvBg">#090C0A</Color>
+      <Color x:Key="SvSurface">#101511</Color>
+      <Color x:Key="SvSurfaceRaised">#161D18</Color>
+      <Color x:Key="SvBorder">#233026</Color>
+      <Color x:Key="SvText">#E8F0E9</Color>
+      <Color x:Key="SvTextMuted">#93A396</Color>
+      <Color x:Key="SvPrimary">#C6F432</Color>
+      <Color x:Key="SvOnPrimary">#0B0F05</Color>
+      <Color x:Key="SvInfo">#5CC8FF</Color>
+      <Color x:Key="SvSuccess">#3BE38E</Color>
+      <Color x:Key="SvWarning">#FFC247</Color>
+      <Color x:Key="SvDanger">#FF5D5D</Color>
+      <Color x:Key="SvPrimaryGlow">#66C6F432</Color>
+      <Color x:Key="SvPrimarySoft">#1FC6F432</Color>
+      <Color x:Key="SvPrimaryClear">#00C6F432</Color>
+      <Color x:Key="SvHeroShade">#E6090C0A</Color>
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Light">
+      <Color x:Key="SvBg">#F5F7F3</Color>
+      <Color x:Key="SvSurface">#FFFFFF</Color>
+      <Color x:Key="SvSurfaceRaised">#EDF1EA</Color>
+      <Color x:Key="SvBorder">#D6DED2</Color>
+      <Color x:Key="SvText">#0D140F</Color>
+      <Color x:Key="SvTextMuted">#4F5E52</Color>
+      <Color x:Key="SvPrimary">#4F7A00</Color>
+      <Color x:Key="SvOnPrimary">#FFFFFF</Color>
+      <Color x:Key="SvInfo">#0B6FA8</Color>
+      <Color x:Key="SvSuccess">#0E7A45</Color>
+      <Color x:Key="SvWarning">#9A5B00</Color>
+      <Color x:Key="SvDanger">#B42318</Color>
+      <Color x:Key="SvPrimaryGlow">#554F7A00</Color>
+      <Color x:Key="SvPrimarySoft">#1A4F7A00</Color>
+      <Color x:Key="SvPrimaryClear">#004F7A00</Color>
+      <Color x:Key="SvHeroShade">#F0FFFFFF</Color>
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <!-- Brushes of the tokens; they follow the theme because the colours do. -->
+  <SolidColorBrush x:Key="SvBgBrush" Color="{DynamicResource SvBg}" />
+  <SolidColorBrush x:Key="SvSurfaceBrush" Color="{DynamicResource SvSurface}" />
+  <SolidColorBrush x:Key="SvSurfaceRaisedBrush" Color="{DynamicResource SvSurfaceRaised}" />
+  <SolidColorBrush x:Key="SvBorderBrush" Color="{DynamicResource SvBorder}" />
+  <SolidColorBrush x:Key="SvTextBrush" Color="{DynamicResource SvText}" />
+  <SolidColorBrush x:Key="SvTextMutedBrush" Color="{DynamicResource SvTextMuted}" />
+  <SolidColorBrush x:Key="SvPrimaryBrush" Color="{DynamicResource SvPrimary}" />
+  <SolidColorBrush x:Key="SvOnPrimaryBrush" Color="{DynamicResource SvOnPrimary}" />
+  <SolidColorBrush x:Key="SvInfoBrush" Color="{DynamicResource SvInfo}" />
+  <SolidColorBrush x:Key="SvSuccessBrush" Color="{DynamicResource SvSuccess}" />
+  <SolidColorBrush x:Key="SvWarningBrush" Color="{DynamicResource SvWarning}" />
+  <SolidColorBrush x:Key="SvDangerBrush" Color="{DynamicResource SvDanger}" />
+  <SolidColorBrush x:Key="SvPrimarySoftBrush" Color="{DynamicResource SvPrimarySoft}" />
+  <SolidColorBrush x:Key="SvPrimaryGlowBrush" Color="{DynamicResource SvPrimaryGlow}" />
+  <SolidColorBrush x:Key="SvWarningSoftBrush" Color="{DynamicResource SvWarning}" Opacity="0.12" />
+  <SolidColorBrush x:Key="SvDangerSoftBrush" Color="{DynamicResource SvDanger}" Opacity="0.12" />
+  <SolidColorBrush x:Key="SvInfoSoftBrush" Color="{DynamicResource SvInfo}" Opacity="0.12" />
+  <SolidColorBrush x:Key="SvSuccessSoftBrush" Color="{DynamicResource SvSuccess}" Opacity="0.12" />
+
+  <!-- Fluent keys mapped onto the palette, so stock controls match. -->
+  <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="{DynamicResource SvBg}" />
+  <SolidColorBrush x:Key="ApplicationPageBackgroundThemeBrush" Color="{DynamicResource SvBg}" />
+  <SolidColorBrush x:Key="LayerFillColorDefaultBrush" Color="{DynamicResource SvSurface}" />
+  <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="{DynamicResource SvSurface}" />
+  <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="{DynamicResource SvSurfaceRaised}" />
+  <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="{DynamicResource SvBorder}" />
+  <SolidColorBrush x:Key="DividerStrokeColorDefaultBrush" Color="{DynamicResource SvBorder}" />
+  <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="{DynamicResource SvText}" />
+  <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="{DynamicResource SvTextMuted}" />
+  <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="{DynamicResource SvTextMuted}" />
+  <SolidColorBrush x:Key="ControlFillColorDefaultBrush" Color="{DynamicResource SvSurfaceRaised}" />
+  <SolidColorBrush x:Key="ControlFillColorSecondaryBrush" Color="{DynamicResource SvBorder}" />
+  <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="{DynamicResource SvBorder}" />
+  <SolidColorBrush x:Key="ControlStrongStrokeColorDefaultBrush" Color="{DynamicResource SvTextMuted}" />
+  <SolidColorBrush x:Key="SubtleFillColorSecondaryBrush" Color="{DynamicResource SvSurfaceRaised}" />
+  <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="{DynamicResource SvPrimary}" />
+  <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="{DynamicResource SvPrimary}" Opacity="0.9" />
+  <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="{DynamicResource SvPrimary}" Opacity="0.8" />
+  <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="{DynamicResource SvOnPrimary}" />
+  <SolidColorBrush x:Key="FocusStrokeColorOuterBrush" Color="{DynamicResource SvPrimary}" />
+
+  <!-- Shape and type (DESIGN.md: radius 6 / 12 / 16, 4 px grid). -->
+  <CornerRadius x:Key="SvRadiusSmall">6</CornerRadius>
+  <CornerRadius x:Key="SvRadius">12</CornerRadius>
+  <CornerRadius x:Key="SvRadiusLarge">16</CornerRadius>
+  <FontFamily x:Key="SvSans">fonts:Inter#Inter, $Default</FontFamily>
+  <FontFamily x:Key="SvMono">JetBrains Mono, Cascadia Mono, Consolas, DejaVu Sans Mono, monospace</FontFamily>
+</ResourceDictionary>
