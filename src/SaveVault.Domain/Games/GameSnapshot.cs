@@ -67,6 +67,57 @@ public sealed record GameProfile(string Name, int Snapshots, DateTimeOffset? Lat
     }
 }
 
+/// <summary>
+/// Which snapshots of one profile are kept (docs/profiles.md): the newest <see cref="KeepLast"/> and every one younger
+/// than <see cref="KeepDays"/> days. The newest snapshot and the newest trusted one are always kept. Both null: all.
+/// </summary>
+public sealed record RetentionPolicy(int? KeepLast = null, int? KeepDays = null)
+{
+    public static RetentionPolicy KeepAll { get; } = new();
+
+    public bool KeepsAll => KeepLast is null && KeepDays is null;
+
+    /// <summary>The policy with numbers below 1 treated as "no limit".</summary>
+    public RetentionPolicy Normalized() => new(KeepLast is > 0 ? KeepLast : null, KeepDays is > 0 ? KeepDays : null);
+
+    /// <summary>The snapshots to forget, from a profile's history (any order).</summary>
+    public IReadOnlyList<string> ToForget(IEnumerable<GameSnapshot> history, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(history);
+        var policy = Normalized();
+        if (policy.KeepsAll)
+        {
+            return [];
+        }
+
+        var newestFirst = history.OrderByDescending(s => s.Time).ThenByDescending(s => s.Id, StringComparer.Ordinal)
+            .ToList();
+        var keep = new HashSet<string>(StringComparer.Ordinal);
+        if (newestFirst.Count > 0)
+        {
+            keep.Add(newestFirst[0].Id);
+        }
+
+        if (newestFirst.FirstOrDefault(s => s.IsTrusted) is { } trusted)
+        {
+            keep.Add(trusted.Id);
+        }
+
+        if (policy.KeepLast is { } last)
+        {
+            keep.UnionWith(newestFirst.Take(last).Select(s => s.Id));
+        }
+
+        if (policy.KeepDays is { } days)
+        {
+            var cutoff = now.AddDays(-days);
+            keep.UnionWith(newestFirst.Where(s => s.Time >= cutoff).Select(s => s.Id));
+        }
+
+        return [.. newestFirst.Where(s => !keep.Contains(s.Id)).Select(s => s.Id)];
+    }
+}
+
 /// <summary>A switch of profiles: the live save kept in the old profile, and the snapshot of the new one put back.</summary>
 public sealed record ProfileSwitchResult(GameSnapshot? Kept, GameSnapshot Restored);
 

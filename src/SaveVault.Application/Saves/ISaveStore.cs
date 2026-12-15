@@ -67,4 +67,17 @@ public interface ISaveStore
     /// journaled step that a crash cannot leave half done.
     /// </summary>
     Task<ProfileSwitchResult> SwitchProfileAsync(DetectedGame game, string name, CancellationToken cancellationToken);
+
+    /// <summary>Gives a profile another name, on every snapshot of it (and in the cloud copy at the next sync).</summary>
+    Task RenameProfileAsync(string gameKey, string name, string newName, CancellationToken cancellationToken);
+
+    /// <summary>Forgets every snapshot of a profile that is not the active one; returns how many.</summary>
+    Task<int> DeleteProfileAsync(string gameKey, string name, CancellationToken cancellationToken);
+
+    /// <summary>Which snapshots of a profile are kept; <see cref="RetentionPolicy.KeepAll"/> unless set.</summary>
+    Task<RetentionPolicy> RetentionAsync(string gameKey, string profile, CancellationToken cancellationToken);
+
+    /// <summary>Sets a profile's retention and applies it at once; returns how many snapshots were forgotten.</summary>
+    Task<int> SetRetentionAsync(string gameKey, string profile, RetentionPolicy policy,
+        CancellationToken cancellationToken);
 }
