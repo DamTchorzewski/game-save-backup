@@ -27,11 +27,18 @@ uses [Semantic Versioning](https://semver.org).
 - **desktop:** Add profile chips and switching on the game page
 - **desktop:** Embed JetBrains Mono and Space Grotesk
 - **desktop:** Add the app icon and the installer hooks
+- **art:** Show launcher cover art, hero images and logos
+- **saves:** Back up registry saves and read Xbox app containers
+- **guard:** Check known save formats whole
+- **profiles:** Rename, delete and keep snapshots per profile
+- **cli:** Back up games by title and manage profiles and Xbox containers
+- **desktop:** Add the Deck layout, controllers, profile actions and notifications
 
 ### Fixes
 
 - **store:** Refuse drive-letter paths in snapshots on every OS
 - **storage:** Do not upload an empty merged file
+- **desktop:** Ship the icon the Windows toast shows
 
 ### Documentation
 
@@ -47,4 +54,7 @@ uses [Semantic Versioning](https://semver.org).
 - Record encrypted cloud sync and mark M5 done
 - Record profiles, the new launchers and the fonts; mark M6 done
 - Add the installation guide and the launch README
+- **readme:** Follow the layout of the other open-source apps
+- **images:** Redraw the social preview like the other open-source apps
+- Document registry saves, Xbox containers, controllers and retention
 
