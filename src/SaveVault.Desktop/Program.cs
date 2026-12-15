@@ -17,7 +17,14 @@ internal static class Program
         if (OperatingSystem.IsWindows())
         {
             // An uninstalled app leaves no watcher starting with Windows. (The AppImage has no uninstaller.)
-            installer.OnBeforeUninstallFastCallback(_ => Autostarts.ForCurrentUser().Disable());
+            installer.OnBeforeUninstallFastCallback(_ =>
+            {
+                Autostarts.ForCurrentUser().Disable();
+                if (OperatingSystem.IsWindows())
+                {
+                    Infrastructure.Watcher.WindowsToast.Unregister();
+                }
+            });
         }
 
         installer.Run();

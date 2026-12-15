@@ -275,6 +275,9 @@ public sealed partial class GameViewModel : ObservableObject
         Latest = all.Count > 0 ? all[0] : null;
         OnPropertyChanged(nameof(CanSwitchToShown));
         OnPropertyChanged(nameof(SwitchText));
+        OnPropertyChanged(nameof(TargetProfile));
+        OnPropertyChanged(nameof(CanDeleteShown));
+        RetentionText = Format.Retention(await _store.RetentionAsync(Key, TargetProfile, CancellationToken.None));
         Footprint = await _store.FootprintAsync(Key, CancellationToken.None);
         OnPropertyChanged(nameof(SnapshotCount));
         OnPropertyChanged(nameof(HasSnapshots));
@@ -309,6 +312,88 @@ public sealed partial class GameViewModel : ObservableObject
     public bool CanSwitchToShown => ShownProfile is not null && ShownProfile != ActiveProfile;
 
     public string SwitchText => $"Switch to {ShownProfile}";
+
+    /// <summary>The profile that Rename and Keep act on: the one shown, else the one on disk.</summary>
+    public string TargetProfile => ShownProfile ?? ActiveProfile;
+
+    /// <summary>A shown profile that is not on disk can be deleted.</summary>
+    public bool CanDeleteShown => ShownProfile is not null && ShownProfile != ActiveProfile;
+
+    /// <summary>What the target profile keeps: "Keeps every snapshot", "Keeps the newest 20".</summary>
+    [ObservableProperty]
+    public partial string RetentionText { get; set; } = "";
+
+    [RelayCommand]
+    public async Task RenameProfileAsync()
+    {
+        var from = TargetProfile;
+        var name = await _dialogs.AskTextAsync($"Rename {from}",
+            $"Every snapshot of {from} moves to the new name; the cloud copy follows at the next sync.", from, "Rename");
+        if (name is null || name.Trim() == from)
+        {
+            return;
+        }
+
+        await Run(async () =>
+        {
+            await _store.RenameProfileAsync(Key, from, name, CancellationToken.None);
+            ShownProfile = ShownProfile is null ? null : name.Trim();
+            await LoadHistoryAsync();
+            return $"Renamed {from} to {name.Trim()}.";
+        });
+    }
+
+    [RelayCommand]
+    public async Task DeleteProfileAsync()
+    {
+        if (ShownProfile is not { } target || target == ActiveProfile)
+        {
+            return;
+        }
+
+        if (!await _dialogs.ConfirmAsync($"Delete the profile {target}?",
+                $"Every snapshot of {target} is forgotten, here and in the cloud copy at the next sync; Storage → Clean up frees the space. The save on disk ({ActiveProfile}) is not touched. This cannot be undone.",
+                "Delete"))
+        {
+            return;
+        }
+
+        await Run(async () =>
+        {
+            var count = await _store.DeleteProfileAsync(Key, target, CancellationToken.None);
+            ShownProfile = null;
+            await LoadHistoryAsync();
+            return $"Deleted {target} and {Format.Plural(count, "snapshot")}.";
+        });
+    }
+
+    [RelayCommand]
+    public async Task RetentionAsync()
+    {
+        var profile = TargetProfile;
+        var answer = await _dialogs.AskTextAsync($"Snapshots {profile} keeps",
+            $"{RetentionText}. Type how many of the newest to keep (20), how many days (90d), or both (20, 90d). Empty or 0 keeps every snapshot. The newest good snapshot is always kept; Storage → Clean up frees the space.",
+            "20, 90d", "Save");
+        if (answer is null)
+        {
+            return;
+        }
+
+        if (Format.ParseRetention(answer) is not { } policy)
+        {
+            Status = $"\"{answer}\" is not a number of snapshots or days.";
+            StatusIsError = true;
+            return;
+        }
+
+        await Run(async () =>
+        {
+            var forgotten = await _store.SetRetentionAsync(Key, profile, policy, CancellationToken.None);
+            await LoadHistoryAsync();
+            return $"{profile}: {Format.Retention(policy).ToLowerInvariant()}" +
+                   (forgotten > 0 ? $"; {Format.Plural(forgotten, "older snapshot")} forgotten." : ".");
+        });
+    }
 
     [RelayCommand]
     public async Task ShowProfileAsync(ProfileChip? chip)

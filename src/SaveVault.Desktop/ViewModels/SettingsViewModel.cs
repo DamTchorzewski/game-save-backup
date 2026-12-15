@@ -53,6 +53,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         GuardEnabled = settings.GuardEnabled;
         GuardSizeDrop = Pick(SizeDropChoices, settings.GuardSizeDropPercent);
         CloseToTray = settings.CloseToTray;
+        Notifications = settings.Notifications;
         SyncAfterBackup = settings.SyncAfterBackup;
         DownloadArt = settings.DownloadArt;
         _steamGridDb = new SecretFile(paths.SteamGridDbKey);
@@ -110,6 +111,9 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool CloseToTray { get; set; }
+
+    [ObservableProperty]
+    public partial bool Notifications { get; set; }
 
     // ---- the cloud ------------------------------------------------------------------------------------------------
 
@@ -287,6 +291,8 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     partial void OnCloseToTrayChanged(bool value) => Save();
 
+    partial void OnNotificationsChanged(bool value) => Save();
+
     // ---- art -----------------------------------------------------------------------------------------------------
 
     private readonly SecretFile _steamGridDb;
@@ -346,6 +352,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             GuardEnabled = GuardEnabled,
             GuardSizeDropPercent = GuardSizeDrop?.Value ?? 50,
             CloseToTray = CloseToTray,
+            Notifications = Notifications,
             SyncAfterBackup = SyncAfterBackup,
             DownloadArt = DownloadArt,
         };

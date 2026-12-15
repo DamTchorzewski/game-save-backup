@@ -71,3 +71,36 @@ public sealed class OsIntegrationTests : IDisposable
         public void Run(params string[] arguments) => calls.Add(string.Join(' ', arguments));
     }
 }
+
+/// <summary>Windows toasts: the XML always; a real toast only with SAVEVAULT_TOAST_TESTS=1 (it shows on screen).</summary>
+public sealed class ToastTests
+{
+    [Fact]
+    public void The_toast_xml_escapes_what_it_shows()
+    {
+        var xml = Watcher.WindowsToast.Xml("Moss & Marrow", "<world.sav> is \"empty\"");
+        var document = System.Xml.Linq.XDocument.Parse(xml);
+        Assert.Equal(["Moss & Marrow", "<world.sav> is \"empty\""], document.Descendants("text").Select(t => t.Value));
+    }
+
+    [Fact]
+    public void A_toast_is_shown_by_windows()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("SAVEVAULT_TOAST_TESTS") == "1",
+            "Set SAVEVAULT_TOAST_TESTS=1 on Windows to show a real toast.");
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        const string id = "SaveVault.Tests";
+        try
+        {
+            new Watcher.WindowsToast(id).Send("SaveVault test", "A toast from the test suite.");
+        }
+        finally
+        {
+            Watcher.WindowsToast.Unregister(id);
+        }
+    }
+}

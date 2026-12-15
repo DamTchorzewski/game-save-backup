@@ -107,6 +107,32 @@ public sealed partial class MainWindowViewModel : ObservableObject
         SearchRequested?.Invoke();
     }
 
+    /// <summary>The page before (-1) or after (1) the current one on the rail, wrapping around; for LB and RB.</summary>
+    public void CyclePage(int step)
+    {
+        if (IsFirstRun)
+        {
+            return;
+        }
+
+        var index = IsLibrary ? 0 : IsStorage ? 1 : IsGuard ? 2 : IsSettings ? 3 : 0;
+        switch (((index + step) % 4 + 4) % 4)
+        {
+            case 0:
+                ShowLibrary();
+                break;
+            case 1:
+                _ = ShowStorageAsync();
+                break;
+            case 2:
+                _ = ShowGuardAsync();
+                break;
+            default:
+                ShowSettings();
+                break;
+        }
+    }
+
     [RelayCommand]
     public void ShowLibrary()
     {

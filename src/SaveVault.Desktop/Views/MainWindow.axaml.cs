@@ -31,6 +31,20 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) => _timer.Stop();
     }
 
+    /// <summary>The window is as narrow as the Steam Deck's screen (1280 px) or narrower: the Deck layout.</summary>
+    public const double DeckWidth = 1280;
+
+    public bool IsDeckLayout => Classes.Contains("deck");
+
+    protected override void OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == ClientSizeProperty || change.Property == WidthProperty)
+        {
+            Classes.Set("deck", ClientSize.Width <= DeckWidth || (!double.IsNaN(Width) && Width <= DeckWidth));
+        }
+    }
+
     /// <summary>When set, closing the window only hides it (the app stays in the tray).</summary>
     public Func<bool>? HideOnClose { get; set; }
 

@@ -47,6 +47,9 @@ public sealed record AppSettings
     /// </summary>
     public bool DownloadArt { get; init; }
 
+    /// <summary>The watcher shows a desktop notification when a backup is flagged or fails.</summary>
+    public bool Notifications { get; init; } = true;
+
     /// <summary>Closing the window leaves SaveVault in the tray.</summary>
     public bool CloseToTray { get; init; } = true;
 

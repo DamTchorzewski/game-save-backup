@@ -140,6 +140,18 @@
       </Border>
 
       <Border Classes="card">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <StackPanel Spacing="2" VerticalAlignment="Center">
+            <TextBlock Classes="h3" Text="Notifications" />
+            <TextBlock Classes="muted small" TextWrapping="Wrap"
+                       Text="A desktop notification when a background backup looks damaged or fails." />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding Notifications}" OnContent="" OffContent=""
+                        AutomationProperties.Name="Notifications" />
+        </Grid>
+      </Border>
+
+      <Border Classes="card">
         <StackPanel Spacing="14">
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
             <Border Classes="iconwell">

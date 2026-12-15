@@ -8,7 +8,8 @@ using SaveVault.Infrastructure.Settings;
 namespace SaveVault.Desktop.Tests;
 
 /// <summary>
-/// Renders the main views in both themes at the Steam Deck's 1280 × 800. Every run proves they render; with
+/// Renders the main views in both themes on a desktop (1440 × 900) and the library in the Deck layout (1280 × 800).
+/// Every run proves they render; with
 /// SAVEVAULT_SCREENSHOTS=1 the images are written to docs/images/screenshots for the README and pull requests.
 /// </summary>
 public sealed class ScreenshotTests
@@ -43,14 +44,21 @@ public sealed class ScreenshotTests
         };
         var (window, model) = Demo.Open(box);
         model.Settings.Theme = theme;
-        window.Width = 1280;
-        window.Height = 800;
+        window.Width = 1440;
+        window.Height = 900;
         var library = model.Library!;
         await Ui.Until(() => library.Selected?.SnapshotCount == 6 && library.Selected.Changes.Count > 0);
         await Ui.Until(() => library.Games.Count(g => g.Avatar is not null) == 4 && library.Selected!.HasLogo);
         var name = theme.ToString().ToLowerInvariant();
 
         await Save(window, $"library-{name}");
+        Assert.DoesNotContain("deck", window.Classes);
+        window.Width = 1280;
+        window.Height = 800;
+        await Save(window, $"library-deck-{name}");
+        Assert.Contains("deck", window.Classes);
+        window.Width = 1440;
+        window.Height = 900;
         await model.ShowStorageCommand.ExecuteAsync(null);
         await Save(window, $"storage-{name}");
         await model.ShowGuardCommand.ExecuteAsync(null);
@@ -63,8 +71,8 @@ public sealed class ScreenshotTests
         await Demo.FillAsync(fresh);
         var (first, firstModel) = Demo.Open(fresh, firstRun: true);
         firstModel.Settings.Theme = theme;
-        first.Width = 1280;
-        first.Height = 800;
+        first.Width = 1440;
+        first.Height = 900;
         await Ui.Until(() => firstModel.FirstRun!.Launchers.Count > 0);
         await Save(first, $"first-run-{name}");
         first.Close();
@@ -82,7 +90,7 @@ public sealed class ScreenshotTests
 
         using var frame = window.CaptureRenderedFrame();
         Assert.NotNull(frame);
-        Assert.Equal(1280, frame.PixelSize.Width);
+        Assert.Equal((int)window.Width, frame.PixelSize.Width);
         if (Environment.GetEnvironmentVariable("SAVEVAULT_SCREENSHOTS") == "1")
         {
             var folder = Path.Combine(Ui.RepositoryRoot(), "docs", "images", "screenshots");
