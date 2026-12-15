@@ -1,8 +1,9 @@
 # Build: runs when work lands on a long-lived branch.
 #
 # Triggers:
-#   - push to main or develop → CI, then the self-contained builds for win-x64 and linux-x64 (`pnpm build`),
-#     uploaded as artifacts to download and try; nothing is deployed (a desktop app ships through release.yml),
+#   - push to main or develop → CI, then the self-contained builds for win-x64 and linux-x64 (`pnpm build`) and the
+#     Linux AppImage (`pnpm package`, smoke-tested), uploaded as artifacts to download and try; nothing is deployed
+#     (a desktop app ships through release.yml),
 #   - manual run → the same for the branch it is run from.
 # Secrets and variables: none.
 # Departure from workflows.md: there is no deploy job and no weekly.yml, because nothing is hosted (no live site to
@@ -41,7 +42,7 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   build:
-    name: Build (win-x64, linux-x64)
+    name: Build (win-x64, linux-x64, AppImage)
     needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -62,10 +63,25 @@ jobs:
           cache-dependency-path: "**/packages.lock.json"
 
       - name: Install tooling
-        run: pnpm install --frozen-lockfile
+        run: |
+          pnpm install --frozen-lockfile
+          dotnet tool restore
 
       - name: Build
         run: pnpm build
+
+      - name: Package the AppImage
+        run: node scripts/package.mjs --rid linux-x64
+
+      - name: Smoke test
+        run: scripts/smoke-appimage.sh artifacts/release/*.AppImage
+
+      - name: Upload AppImage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: savevault-appimage-${{ github.run_id }}
+          path: artifacts/release/*.AppImage
+          retention-days: 14
 
       - name: Upload win-x64
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

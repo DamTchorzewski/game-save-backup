@@ -12,5 +12,5 @@ cli="$(find squashfs-root -name savevault-cli -type f | head -n 1)"
 test -n "$cli" || { echo "savevault-cli is not in the AppImage" >&2; exit 1; }
 test -x "$(dirname "$cli")/savevault-watcher" || { echo "savevault-watcher is not next to the CLI" >&2; exit 1; }
 "$cli" --version
-"$cli" vault init "$work/vault"
-"$cli" vault stats "$work/vault"
+"$cli" vault init --vault "$work/vault"
+"$cli" vault stats --vault "$work/vault"
