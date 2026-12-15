@@ -55,4 +55,16 @@ public interface ISaveStore
 
     /// <summary>Marks a flagged snapshot as good: it counts as the last good one again.</summary>
     Task AcceptAsync(string snapshotId, CancellationToken cancellationToken);
+
+    /// <summary>The game's profiles, the active one marked; "Main" when it has none yet.</summary>
+    Task<IReadOnlyList<GameProfile>> ProfilesAsync(string gameKey, CancellationToken cancellationToken);
+
+    /// <summary>A new profile that starts as a copy of the live save, and becomes the active one.</summary>
+    Task<GameSnapshot> CreateProfileAsync(DetectedGame game, string name, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Keeps the live save in the active profile, then puts back the newest good snapshot of the other one, in one
+    /// journaled step that a crash cannot leave half done.
+    /// </summary>
+    Task<ProfileSwitchResult> SwitchProfileAsync(DetectedGame game, string name, CancellationToken cancellationToken);
 }

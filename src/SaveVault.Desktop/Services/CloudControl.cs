@@ -168,6 +168,25 @@ public sealed class SyncingSaveStore(ISaveStore inner, Action changed) : ISaveSt
         changed();
     }
 
+    public async Task<GameSnapshot> CreateProfileAsync(DetectedGame game, string name,
+        CancellationToken cancellationToken)
+    {
+        var result = await inner.CreateProfileAsync(game, name, cancellationToken).ConfigureAwait(false);
+        changed();
+        return result;
+    }
+
+    public async Task<ProfileSwitchResult> SwitchProfileAsync(DetectedGame game, string name,
+        CancellationToken cancellationToken)
+    {
+        var result = await inner.SwitchProfileAsync(game, name, cancellationToken).ConfigureAwait(false);
+        changed();
+        return result;
+    }
+
+    public Task<IReadOnlyList<GameProfile>> ProfilesAsync(string gameKey, CancellationToken cancellationToken) =>
+        inner.ProfilesAsync(gameKey, cancellationToken);
+
     public Task<IReadOnlyList<GameSnapshot>> ListAsync(string gameKey, CancellationToken cancellationToken) =>
         inner.ListAsync(gameKey, cancellationToken);
 

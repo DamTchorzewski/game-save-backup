@@ -11,7 +11,7 @@ public sealed class FaultInjector
     /// <summary>Called with the name of each point the code passes; throw from it to simulate a crash there.</summary>
     public Action<string>? OnPoint { get; init; }
 
-    internal void Hit(string point) => OnPoint?.Invoke(point);
+    public void Hit(string point) => OnPoint?.Invoke(point);
 }
 
 /// <summary>Thrown by tests from <see cref="FaultInjector.OnPoint"/>.</summary>
