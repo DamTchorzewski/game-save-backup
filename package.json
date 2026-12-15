@@ -18,6 +18,7 @@
     "test:adapters": "dotnet test --project tests/SaveVault.Infrastructure.Tests -c Release",
     "check": "pnpm format:check && pnpm lint && pnpm test",
     "build": "node scripts/publish.mjs",
+    "package": "node scripts/package.mjs",
     "changelog": "git-cliff --output CHANGELOG.md"
   },
   "devDependencies": {
