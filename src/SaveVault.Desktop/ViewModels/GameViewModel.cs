@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using SaveVault.Application.Saves;
 using SaveVault.Desktop.Services;
 using SaveVault.Domain.Games;
+using SaveVault.Domain.Guard;
 using SaveVault.Storage;
 
 namespace SaveVault.Desktop.ViewModels;
@@ -90,6 +91,25 @@ public sealed partial class GameViewModel : ObservableObject
 
     public bool HasSnapshots => Snapshots.Count > 0;
 
+    // ---- the Corruption Guard card -------------------------------------------------------------------------------
+
+    public int Flagged => Snapshots.Count(s => s.IsSuspicious);
+
+    public bool HasFlags => Flagged > 0;
+
+    /// <summary>The newest snapshot was checked and is trusted.</summary>
+    public bool GuardChecked => !HasFlags && Latest?.Guard is GuardVerdict.Good or GuardVerdict.Accepted;
+
+    public string GuardTitle => HasFlags
+        ? $"{Format.Plural(Flagged, "snapshot")} flagged"
+        : GuardChecked ? "Last snapshot looks good" : "Corruption Guard";
+
+    public string GuardText => HasFlags
+        ? "Kept, but never counted as the last good one. Look at it in Corruption Guard."
+        : GuardChecked
+            ? "Every backup is compared with the last good one before it counts."
+            : "Checks start with the next backup.";
+
     public bool IsDeduplicated => Snapshots.Count > 1 && Footprint.Stored > 0;
 
     public string StoredText => Footprint.Logical == 0 ? "—" : Format.Size(Footprint.Stored);
@@ -130,6 +150,11 @@ public sealed partial class GameViewModel : ObservableObject
         Footprint = await _store.FootprintAsync(Key, CancellationToken.None);
         OnPropertyChanged(nameof(SnapshotCount));
         OnPropertyChanged(nameof(HasSnapshots));
+        OnPropertyChanged(nameof(Flagged));
+        OnPropertyChanged(nameof(HasFlags));
+        OnPropertyChanged(nameof(GuardTitle));
+        OnPropertyChanged(nameof(GuardText));
+        OnPropertyChanged(nameof(GuardChecked));
         OnPropertyChanged(nameof(IsDeduplicated));
         SelectedSnapshot = Snapshots.FirstOrDefault(s => s.Snapshot.Id == selected) ?? Snapshots.FirstOrDefault();
     }
@@ -282,7 +307,14 @@ public sealed class SnapshotViewModel(GameSnapshot snapshot, TimeProvider time, 
         _ => "Snapshot",
     };
 
-    public string Badge => IsLatest ? "Latest" : IsSafety ? "Safety" : IsAutomatic ? "Auto" : "";
+    public bool IsSuspicious => Snapshot.Guard == GuardVerdict.Suspicious;
+
+    public bool IsAccepted => Snapshot.Guard == GuardVerdict.Accepted;
+
+    public string Badge => IsSuspicious ? "Suspicious" : IsLatest ? "Latest" : IsSafety ? "Safety" : IsAutomatic ? "Auto" : "";
+
+    /// <summary>The latest badge is lime unless the snapshot is flagged.</summary>
+    public bool IsLatestBadge => IsLatest && !IsSuspicious;
 
     public bool HasBadge => Badge.Length > 0;
 
@@ -308,6 +340,14 @@ public sealed record RestorePreview(string Game, GameSnapshot Snapshot, GameSnap
     public string MoreChanges => Changes.Count > 8 ? $"and {Changes.Count - 8} more" : "";
 
     public bool HasMoreChanges => Changes.Count > 8;
+
+    public bool IsSuspicious => Snapshot.Guard == GuardVerdict.Suspicious;
+
+    public string GuardWarning => IsSuspicious
+        ? "The Corruption Guard flagged this snapshot: "
+          + string.Join("; ", Snapshot.GuardFindings.Take(2).Select(f => (f.File is null ? "" : f.File[(f.File.IndexOf('/', StringComparison.Ordinal) + 1)..] + " ") + f.Message))
+          + ". Restore it only if you know it is fine."
+        : "";
 }
 
 /// <summary>A changed file in the diff panel.</summary>

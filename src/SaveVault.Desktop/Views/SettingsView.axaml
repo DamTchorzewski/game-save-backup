@@ -21,6 +21,74 @@
 
       <Border Classes="card">
         <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <Border Classes="iconwell" Classes.good="{Binding WatcherRunning}">
+              <c:StrokeIcon Data="{StaticResource IconRefresh}" />
+            </Border>
+            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+              <TextBlock Classes="h3" Text="Automatic backups" />
+              <TextBlock Classes="muted small" Text="{Binding WatcherText}" TextWrapping="Wrap" Name="WatcherText" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Button Classes="primary" Content="Start watcher" Command="{Binding StartWatcherCommand}"
+                      IsVisible="{Binding !WatcherRunning}" />
+              <Button Content="Stop" Command="{Binding StopWatcherCommand}" IsVisible="{Binding WatcherRunning}" />
+            </StackPanel>
+          </Grid>
+          <TextBlock Classes="muted small" TextWrapping="Wrap"
+                     Text="The watcher is a small background program. It notices when a game starts and closes, and backs up after it closes. While you play it does nothing on disk unless you ask below." />
+          <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="16">
+            <TextBlock Text="Start with my computer" VerticalAlignment="Center" />
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding WatcherAutostart}" IsEnabled="{Binding WatcherInstalled}"
+                          OnContent="" OffContent="" AutomationProperties.Name="Start with my computer" />
+            <TextBlock Grid.Row="1" Text="Back up a game after it closes" VerticalAlignment="Center" />
+            <ToggleSwitch Grid.Row="1" Grid.Column="1" IsChecked="{Binding BackupAfterExit}" OnContent="" OffContent=""
+                          AutomationProperties.Name="Back up a game after it closes" />
+            <TextBlock Grid.Row="2" Text="Also while playing, every" VerticalAlignment="Center" />
+            <ListBox Grid.Row="2" Grid.Column="1" Classes="chips" HorizontalAlignment="Right" ItemsSource="{Binding WhilePlayingChoices}"
+                     SelectedItem="{Binding WhilePlaying}" AutomationProperties.Name="Back up while playing" />
+            <TextBlock Grid.Row="3" Text="Back up all games on a schedule" VerticalAlignment="Center" />
+            <ListBox Grid.Row="3" Grid.Column="1" Classes="chips" HorizontalAlignment="Right" ItemsSource="{Binding ScheduleChoices}"
+                     SelectedItem="{Binding Schedule}" AutomationProperties.Name="Schedule" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <Border Classes="iconwell" Classes.good="{Binding GuardEnabled}">
+              <c:StrokeIcon Data="{StaticResource IconShield}" />
+            </Border>
+            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+              <TextBlock Classes="h3" Text="Corruption Guard" />
+              <TextBlock Classes="muted small" TextWrapping="Wrap"
+                         Text="Flags a backup that looks damaged, so it never replaces your last good one." />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="2" IsChecked="{Binding GuardEnabled}" OnContent="" OffContent=""
+                          AutomationProperties.Name="Corruption Guard" />
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" IsEnabled="{Binding GuardEnabled}">
+            <TextBlock Text="Flag when the saves shrink by more than" VerticalAlignment="Center" />
+            <ListBox Grid.Column="1" Classes="chips" HorizontalAlignment="Right" ItemsSource="{Binding SizeDropChoices}"
+                     SelectedItem="{Binding GuardSizeDrop}" AutomationProperties.Name="Size drop" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <StackPanel Spacing="2" VerticalAlignment="Center">
+            <TextBlock Classes="h3" Text="Keep SaveVault in the tray" />
+            <TextBlock Classes="muted small" Text="Closing the window leaves SaveVault in the tray, next to the clock." />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding CloseToTray}" OnContent="" OffContent=""
+                        AutomationProperties.Name="Keep SaveVault in the tray" />
+        </Grid>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="14">
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
             <Border Classes="iconwell">
               <c:StrokeIcon Data="{StaticResource IconFolder}" Foreground="{DynamicResource SvPrimaryBrush}" />
@@ -53,7 +121,7 @@
           <TextBlock Classes="muted small" TextWrapping="Wrap"
                      Text="Arrow keys and Tab move between items, Enter or Space activates. On a Steam Deck, add SaveVault to Steam and use the gamepad-with-mouse-trackpad layout: the D-pad becomes the arrow keys." />
           <TextBlock Classes="mono muted" TextWrapping="Wrap"
-                     Text="F5 look for games · Ctrl+B back up game · Ctrl+Shift+B back up all · Ctrl+F search · Ctrl+1/2/3 pages" />
+                     Text="F5 look for games · Ctrl+B back up game · Ctrl+Shift+B back up all · Ctrl+F search · Ctrl+1 to 4 pages" />
         </StackPanel>
       </Border>
 

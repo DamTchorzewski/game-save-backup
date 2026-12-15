@@ -125,6 +125,60 @@
   <Style Selector="Border.badge.safety > TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource SvWarningBrush}" />
   </Style>
+  <Style Selector="Border.badge.suspicious">
+    <Setter Property="Background" Value="{DynamicResource SvDangerSoftBrush}" />
+  </Style>
+  <Style Selector="Border.badge.suspicious > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource SvDangerBrush}" />
+  </Style>
+  <Style Selector="Border.card.flagged">
+    <Setter Property="BorderBrush" Value="{DynamicResource SvDangerBrush}" />
+  </Style>
+  <Style Selector="Border.iconwell > c|StrokeIcon">
+    <Setter Property="Foreground" Value="{DynamicResource SvTextMutedBrush}" />
+  </Style>
+  <Style Selector="Border.iconwell.good">
+    <Setter Property="Background" Value="{DynamicResource SvSuccessSoftBrush}" />
+  </Style>
+  <Style Selector="Border.iconwell.good > c|StrokeIcon">
+    <Setter Property="Foreground" Value="{DynamicResource SvSuccessBrush}" />
+  </Style>
+  <Style Selector="Border.iconwell.flagged">
+    <Setter Property="Background" Value="{DynamicResource SvDangerSoftBrush}" />
+  </Style>
+  <Style Selector="Border.iconwell.flagged > c|StrokeIcon">
+    <Setter Property="Foreground" Value="{DynamicResource SvDangerBrush}" />
+  </Style>
+  <Style Selector="Ellipse.dot">
+    <Setter Property="Width" Value="8" />
+    <Setter Property="Height" Value="8" />
+    <Setter Property="Fill" Value="{DynamicResource SvTextMutedBrush}" />
+  </Style>
+  <Style Selector="Ellipse.problem">
+    <Setter Property="Fill" Value="{DynamicResource SvDangerBrush}" />
+  </Style>
+  <Style Selector="Ellipse.backup">
+    <Setter Property="Fill" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <Style Selector="Run.muted">
+    <Setter Property="Foreground" Value="{DynamicResource SvTextMutedBrush}" />
+  </Style>
+  <Style Selector="ToggleSwitch">
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+  </Style>
+  <Style Selector="ToggleSwitch /template/ ContentPresenter#PART_OnContentPresenter, ToggleSwitch /template/ ContentPresenter#PART_OffContentPresenter">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="ToggleSwitch:checked /template/ Border#SwitchKnobBounds">
+    <Setter Property="Background" Value="{DynamicResource SvPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <Style Selector="ToggleSwitch:checked /template/ Ellipse#SwitchKnobOn">
+    <Setter Property="Fill" Value="{DynamicResource SvOnPrimaryBrush}" />
+  </Style>
+
   <Style Selector="Border.notice">
     <Setter Property="CornerRadius" Value="{StaticResource SvRadius}" />
     <Setter Property="Padding" Value="14,12" />
@@ -356,6 +410,10 @@
     <Setter Property="Height" Value="14" />
     <Setter Property="Fill" Value="{DynamicResource SvPrimaryBrush}" />
     <Setter Property="Stroke" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <Style Selector="Ellipse.node.suspicious">
+    <Setter Property="Stroke" Value="{DynamicResource SvDangerBrush}" />
+    <Setter Property="Fill" Value="{DynamicResource SvDangerBrush}" />
   </Style>
   <Style Selector="Ellipse.halo">
     <Setter Property="Width" Value="30" />

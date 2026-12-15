@@ -9,6 +9,7 @@ using Avalonia.VisualTree;
 
 using SaveVault.Desktop.Services;
 using SaveVault.Desktop.ViewModels;
+using SaveVault.Infrastructure.Settings;
 
 namespace SaveVault.Desktop.Tests;
 
@@ -36,7 +37,7 @@ public sealed class WindowTests
         Assert.True(model.IsLibrary);
         await Ui.Until(() => model.Library!.HasScanned);
         Assert.True(new SettingsFile(box.Paths.Settings).Load().FirstRunDone);
-        Assert.Equal("5 games · 2 backed up", model.Library!.Summary);
+        Assert.Equal("5 games · 3 backed up", model.Library!.Summary);
         window.Close();
     }
 
@@ -169,7 +170,7 @@ public sealed class WindowTests
         await model.ShowStorageCommand.ExecuteAsync(null);
         var storage = model.Storage!;
         Assert.True(model.IsStorage);
-        Assert.Equal(2, storage.Summary!.Games);
+        Assert.Equal(3, storage.Summary!.Games);
         Assert.True(storage.Summary.Footprint.Stored < storage.Summary.Footprint.Logical);
 
         await storage.CheckCommand.ExecuteAsync(true);

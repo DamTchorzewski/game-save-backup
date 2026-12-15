@@ -3,6 +3,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Styling;
 
 using SaveVault.Desktop.Services;
+using SaveVault.Infrastructure.Settings;
 
 namespace SaveVault.Desktop.Tests;
 
@@ -19,6 +20,18 @@ public sealed class ScreenshotTests
     {
         using var box = new Sandbox();
         await Demo.FillAsync(box);
+        box.Watcher.IsRunning = true;
+        box.Watcher.Status = new Infrastructure.Watcher.WatcherStatus
+        {
+            WatchedGames = 5,
+            Activity =
+            [
+                new(Sandbox.Now.AddHours(-1), Infrastructure.Watcher.ActivityKind.Suspicious, "Moss and Marrow",
+                    "Kept but flagged: world.sav is filled with zero bytes. Your last good snapshot is untouched."),
+                new(Sandbox.Now.AddHours(-1.1), Infrastructure.Watcher.ActivityKind.Stopped, "Moss and Marrow", "Closed after 52 min."),
+                new(Sandbox.Now.AddHours(-23), Infrastructure.Watcher.ActivityKind.BackedUp, "Hollow Lantern", "Backed up after the game closed."),
+            ],
+        };
         var (window, model) = Demo.Open(box);
         model.Settings.Theme = theme;
         window.Width = 1280;
@@ -30,6 +43,8 @@ public sealed class ScreenshotTests
         await Save(window, $"library-{name}");
         await model.ShowStorageCommand.ExecuteAsync(null);
         await Save(window, $"storage-{name}");
+        await model.ShowGuardCommand.ExecuteAsync(null);
+        await Save(window, $"guard-{name}");
         model.ShowSettings();
         await Save(window, $"settings-{name}");
         window.Close();

@@ -35,6 +35,10 @@
       <TextBlock Classes="muted small" Text="{Binding MoreChanges}" IsVisible="{Binding HasMoreChanges}" />
     </StackPanel>
 
+    <Border Classes="notice danger" IsVisible="{Binding IsSuspicious}">
+      <TextBlock Text="{Binding GuardWarning}" TextWrapping="Wrap" />
+    </Border>
+
     <Border Classes="notice warning">
       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
         <c:StrokeIcon Data="{StaticResource IconShield}" Width="18" Height="18" VerticalAlignment="Top"

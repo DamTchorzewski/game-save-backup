@@ -6,6 +6,8 @@ using SaveVault.Desktop.ViewModels;
 using SaveVault.Domain.Games;
 using SaveVault.Infrastructure.Platform;
 using SaveVault.Infrastructure.Saves;
+using SaveVault.Infrastructure.Settings;
+using SaveVault.Infrastructure.Watcher;
 using SaveVault.Storage;
 
 namespace SaveVault.Desktop.Tests;
@@ -20,6 +22,26 @@ internal sealed class FakeScanner(IReadOnlyList<DetectedGame> games) : IGameScan
         Runs++;
         return Task.FromResult(new ScanResult(games, [], 52_000, TimeSpan.FromMilliseconds(5)));
     }
+}
+
+/// <summary>A watcher whose status the test writes.</summary>
+internal sealed class FakeWatcher : IWatcherControl
+{
+    public WatcherStatus? Status { get; set; }
+
+    public bool IsRunning { get; set; }
+
+    public bool IsInstalled => true;
+
+    public bool Autostart { get; set; }
+
+    public void Refresh()
+    {
+    }
+
+    public void Launch() => IsRunning = true;
+
+    public void Shutdown() => IsRunning = false;
 }
 
 /// <summary>Answers every question with <see cref="Answer"/> and remembers what was asked.</summary>
@@ -66,6 +88,8 @@ internal sealed class Sandbox : IDisposable
     public FakeTimeProvider Time { get; } = new(Now.AddDays(-10));
 
     public FakeDialogs Dialogs { get; } = new();
+
+    public FakeWatcher Watcher { get; } = new();
 
     public List<DetectedGame> Games { get; } = [];
 
