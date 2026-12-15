@@ -2,16 +2,16 @@
 
 What works, what waits and what is missing, milestone by milestone ([plan.md](plan.md)). As of 2026-12-15.
 
-| #   | Milestone                                               | State       |
-| --- | ------------------------------------------------------- | ----------- |
-| M0  | bootstrap: solution, tooling, CI, community files, ADRs | done        |
-| M1  | chunk store                                             | done        |
-| M2  | game detection                                          | done        |
-| M3  | desktop UI                                              | done        |
-| M4  | Corruption Guard, watcher, schedules, tray              | done        |
-| M5  | encryption and cloud sync                               | done        |
-| M6  | profiles, more launchers                                | done        |
-| M7  | installers, README, `v1.0.0`                            | not started |
+| #   | Milestone                                               | State                         |
+| --- | ------------------------------------------------------- | ----------------------------- |
+| M0  | bootstrap: solution, tooling, CI, community files, ADRs | done                          |
+| M1  | chunk store                                             | done                          |
+| M2  | game detection                                          | done                          |
+| M3  | desktop UI                                              | done                          |
+| M4  | Corruption Guard, watcher, schedules, tray              | done                          |
+| M5  | encryption and cloud sync                               | done                          |
+| M6  | profiles, more launchers                                | done                          |
+| M7  | installers, README, `v1.0.0`                            | prepared; waits for the owner |
 
 ## Works
 
@@ -51,6 +51,10 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
   disk; switching keeps the current save, then restores the other profile in one journaled step, tested by cutting it
   at every write point; chips and profile labels in the timeline.
 - Embedded fonts: Inter, JetBrains Mono 2.304 and Space Grotesk 2.0.0 (SIL OFL 1.1, licenses next to the files).
+- Installers ([installation.md](installation.md), [ADR 0010](adr/0010-velopack-installers-without-an-update-check.md)):
+  Velopack `Setup.exe` and a portable zip for Windows, an AppImage and a tar.gz for Linux, built by `release.yml` on a
+  `v*` tag with git-cliff notes and `SHA256SUMS.txt`; the AppImage is also built and smoke-tested on every push to
+  `develop`. No update check.
 - `savevault-cli`: `vault init|stats|repair`, `games`, `backup`, `snapshots`, `show`, `diff`, `restore` (with a safety
   snapshot), `forget`, `prune`, `check [--read-data]`.
 
@@ -62,6 +66,24 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
 - Profiles in the CLI; renaming or deleting a profile; retention per profile.
 - In the app: launcher cover art; a Deck layout below 1280 px wide and an SDL2 controller layer.
 - Windows toast notifications (with the installer, M7); format-specific save checks in the guard.
+
+## Launch checklist
+
+From `standards/open-source.md`, as of 2026-12-15.
+
+- [ ] `v1.0.0` released through `release.yml`; CI green on `main`; no open `blocker` issue. The release PR is
+      prepared; it is merged and tagged after the owner's go.
+- [x] README with banner, badges, hero GIF, features, a comparison table and a quick start; the downloads it points to
+      appear with the release.
+- [x] `docs/`: architecture, ADRs 0001–0010, installation, privacy, status, configuration (in the app's settings).
+- [x] community files and issue forms in `.github/`. Labels `breaking` and `blocker` are owner steps
+      ([repository.md](repository.md)).
+- [ ] social preview (`docs/images/social-preview.png` is ready), About, Discussions on, Wiki off: owner steps.
+- [ ] security: Private vulnerability reporting and CodeQL at the launch (owner). `dotnet list package --vulnerable`
+      and `pnpm audit --prod` are clean. Dependabot is configured. CI runs gitleaks over the whole history on every
+      pull request.
+- [x] release binaries with checksums (`release.yml`). There is no package registry: a desktop app has no image.
+- [ ] the owner switches the repository to Public, then adds it to the profile README.
 
 ## Waits for the owner
 

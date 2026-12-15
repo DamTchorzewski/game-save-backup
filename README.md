@@ -1,4 +1,9 @@
-<h1 align="center">SaveVault</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
+    <img alt="SaveVault" src="docs/images/banner-light.png" width="800">
+  </picture>
+</h1>
 
 <p align="center"><b>Every version of every game save, deduplicated, guarded against corruption and synced encrypted to
 the cloud you already have. Windows, Linux and the Steam Deck.</b></p>
@@ -9,38 +14,68 @@ the cloud you already have. Windows, Linux and the Steam Deck.</b></p>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat"></a>
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4?style=flat">
   <img alt="Avalonia 12" src="https://img.shields.io/badge/Avalonia-12-8B44AC?style=flat">
+  <img alt="Windows, Linux, Steam Deck" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20Steam%20Deck-555?style=flat">
 </p>
 
-> **Status:** in development, private until `v1.0.0`. What works today is in [docs/status.md](docs/status.md); the
-> road to 1.0 is in [docs/plan.md](docs/plan.md).
+<p align="center"><img alt="A tour of SaveVault: the library and a game's history, the Corruption Guard, storage and settings" src="docs/images/hero.gif" width="880"></p>
 
 ## Features
 
-Built and tested so far; the rest of 1.0 is in the [plan](docs/plan.md) and [status](docs/status.md).
-
-- **Versioned, deduplicated store**: content-defined chunks (FastCDC), BLAKE3 ids, Zstandard; 100 versions of a 2 MiB
+- **Every version, little disk**: content-defined chunks (FastCDC), BLAKE3 ids and Zstandard. 100 versions of a 2 MiB
   save take 3.4 MiB on disk ([benchmarks](docs/benchmarks.md)).
 - **Restores that cannot half-happen**: files are staged and verified, then swapped in one journaled transaction that is
-  rolled back after a crash; a safety snapshot is taken first ([ADR 0004](docs/adr/0004-journaled-restore-transactions.md)).
-- **Self-checking**: every file of the store is named after its hash; `check --read-data` verifies every chunk and a
-  lost index is rebuilt from the packs.
-- **Finds your games and their saves**: Steam (every library, Proton prefixes), Epic, GOG, Heroic, Legendary, Lutris,
-  Ubisoft Connect, the EA app, Xbox / Game Pass and your own entries; saves of uninstalled games too; the whole 52,000-game manifest in about 2 s
-  ([game detection](docs/game-detection.md)).
+  rolled back after a crash. A safety snapshot is taken first ([ADR 0004](docs/adr/0004-journaled-restore-transactions.md)).
 - **Corruption Guard**: every backup is checked against the last good one (size drops, truncated, zero-filled or
-  damaged files); a damaged save is kept but flagged, never counted as good.
-- **Backs up when you stop playing**: a light background watcher sees games close (Proton included) and backs them up;
-  0.012 % CPU and no disk writes while you play ([watcher](docs/watcher.md)).
-- **End-to-end encrypted cloud sync**: your own NAS, Google Drive, OneDrive, Dropbox, S3 and 40+ more through
-  rclone. Files are sealed with AES-256-GCM under a key only your passphrase unlocks
-  ([cloud sync](docs/cloud-sync.md)).
-- **Profiles**: separate lines of saves per game (a modded run, a new game plus); switching swaps the save on disk in
-  one step a crash cannot leave half done ([profiles](docs/profiles.md)).
-- **Desktop app**: your library with each game's history as a timeline, one-click backup, restore with a preview of
-  what changes, storage health and cleanup, dark and light themes, keyboard and controller friendly.
-- **CLI**: `savevault-cli games`, `backup`, `snapshots`, `diff`, `restore`, `forget`, `prune`, `check`.
+  damaged files). A damaged save is kept but flagged, never counted as good.
+- **Backs up when you stop playing**: a light background watcher sees games close (Proton included) and backs them up.
+  It uses 0.012 % CPU and writes nothing to disk while you play ([watcher](docs/watcher.md)).
+- **End-to-end encrypted cloud sync**: your own NAS, Google Drive, OneDrive, Dropbox, S3 and 40+ more, through
+  rclone. Files are sealed with AES-256-GCM under a key that only your passphrase unlocks ([cloud sync](docs/cloud-sync.md)).
+- **Profiles**: separate lines of saves per game (a modded run, a new game plus). Switching swaps the save on disk in
+  one step that a crash cannot leave half done ([profiles](docs/profiles.md)).
+- **Finds your games and their saves**:
+  - Steam (every library, Proton prefixes), Epic, GOG, Heroic, Legendary, Lutris, Ubisoft Connect, the EA app,
+    Xbox / Game Pass and your own entries;
+  - saves of uninstalled games too;
+  - the whole 52,000-game manifest in about 2 s ([game detection](docs/game-detection.md)).
+- **Desktop app and CLI**:
+  - a timeline per game, a restore preview, storage health and cleanup;
+  - dark and light themes, keyboard and controller friendly;
+  - `savevault-cli` for scripts.
 
-<p align="center"><img alt="The SaveVault library with a game's save history" src="docs/images/screenshots/library-dark.png" width="820"></p>
+### Compared with Ludusavi
+
+[Ludusavi](https://github.com/mtkennerly/ludusavi) is the popular open-source save backup tool, and SaveVault uses its
+manifest. Facts are from Ludusavi's README and help pages, checked on 2026-12-15.
+
+|                         | SaveVault                                            | Ludusavi                                                              |
+| ----------------------- | ---------------------------------------------------- | --------------------------------------------------------------------- |
+| License, platforms      | MIT; Windows, Linux, Steam Deck                      | MIT; Windows, Linux, macOS, Steam Deck                                |
+| Versions kept           | every snapshot, deduplicated by chunks               | full and differential backups, with retention per kind                |
+| Backup when a game ends | a background watcher, no launcher set-up             | `wrap` command, set up per launcher (Steam, Heroic, Lutris, Playnite) |
+| Damaged saves           | every backup checked; flagged, never "last good"     | a validate button checks backup files against the backup's mapping    |
+| Cloud                   | through rclone, encrypted by SaveVault (AES-256-GCM) | through rclone or a synced folder; the docs describe no encryption    |
+| Save profiles per game  | yes, with a crash-safe switch                        | not described                                                         |
+| macOS                   | no                                                   | yes                                                                   |
+
+## Quick start
+
+Download the installer for your system from the [latest release](https://github.com/DamTchorzewski/game-save-backup/releases/latest):
+
+- **Windows:** `…-win-x64-Setup.exe`.
+- **Linux and the Steam Deck:** `…-linux-x64.AppImage`.
+
+Then open SaveVault: its first run finds your games. Details, checksums and the Steam Deck steps:
+[docs/installation.md](docs/installation.md).
+
+From source:
+
+```bash
+git clone https://github.com/DamTchorzewski/game-save-backup && cd game-save-backup
+pnpm install && dotnet run --project src/SaveVault.Desktop
+```
+
+Requirements: .NET 10 SDK (`global.json`), Node 22 (`.nvmrc`) and pnpm 11 (`packageManager`) for the scripts and hooks.
 
 ## About
 
@@ -64,15 +99,11 @@ cost little more than one.
 
 Code, comments, documentation and commits are in English.
 
-## Quick start
+## Screenshots
 
-```bash
-git clone https://github.com/DamTchorzewski/game-save-backup && cd game-save-backup
-pnpm install
-dotnet run --project src/SaveVault.Desktop
-```
+<p align="center"><img alt="The SaveVault library with a game's save history" src="docs/images/screenshots/library-dark.png" width="820"></p>
 
-Requirements: .NET 10 SDK (`global.json`), Node 22 (`.nvmrc`) and pnpm 11 (`packageManager`) for the scripts and hooks.
+More, in both themes, in [docs/images/screenshots](docs/images/screenshots).
 
 ## Scripts
 
@@ -84,6 +115,7 @@ Requirements: .NET 10 SDK (`global.json`), Node 22 (`.nvmrc`) and pnpm 11 (`pack
 | `pnpm test`         | every test project                                                          |
 | `pnpm check`        | `format:check`, `lint`, `test`                                              |
 | `pnpm build`        | self-contained builds for `win-x64` and `linux-x64` in `artifacts/publish/` |
+| `pnpm package`      | the installers from those builds in `artifacts/release/` (`--rid <rid>`)    |
 | `pnpm changelog`    | `CHANGELOG.md` from the commits (git-cliff)                                 |
 
 ## Configuration
@@ -104,18 +136,21 @@ src/
 tests/                       one test project per layer + architecture tests
 benchmarks/                  dedup and throughput of the store (docs/benchmarks.md)
 docs/                        documentation, ADRs in docs/adr/
-scripts/publish.mjs          pnpm build
+scripts/                     pnpm build and package, the release version check, the hero GIF
 ```
 
 ## Branches and workflows
 
 Work happens on `<type>/<topic>` branches merged into `develop` and released into `main`, with Conventional Commits,
 as in the shared `reops/standards` (`git.md`, `workflows.md`, `dotnet.md`, `open-source.md`). CI is
-[ci.yml](.github/workflows/ci.yml), builds are [build.yml](.github/workflows/build.yml).
+[ci.yml](.github/workflows/ci.yml), builds are [build.yml](.github/workflows/build.yml), and a `v*` tag publishes a
+release through [release.yml](.github/workflows/release.yml).
 
 **Departures from the standards (and why)**
 
 - No `deploy.yml` and no `weekly.yml`: nothing is hosted; releases are built from tags.
+- The release's Windows job runs on Windows, because Velopack builds `Setup.exe` with Windows tools.
+- No Docker image: a desktop app ships as installers ([installation.md](docs/installation.md)).
 - The three executables share one self-contained folder instead of being single files
   ([ADR 0001](docs/adr/0001-dotnet-avalonia-clean-architecture.md)).
 
@@ -133,6 +168,7 @@ as in the shared `reops/standards` (`git.md`, `workflows.md`, `dotnet.md`, `open
 | [docs/watcher.md](docs/watcher.md)               | the background watcher and autostart    |
 | [docs/cloud-sync.md](docs/cloud-sync.md)         | encrypted cloud sync, set up and limits |
 | [docs/profiles.md](docs/profiles.md)             | profiles and the crash-safe switch      |
+| [docs/installation.md](docs/installation.md)     | downloads, Windows, Linux, Steam Deck   |
 | [docs/privacy.md](docs/privacy.md)               | every network call and what it sends    |
 | [docs/repository.md](docs/repository.md)         | GitHub settings (owner checklist)       |
 
