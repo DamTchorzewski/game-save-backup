@@ -6,19 +6,20 @@ is the owner's checklist; tick a line when it is done. Status as of 2026-12-14.
 
 ## About
 
-| Field       | Value                                                                                                                                                       |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Description | `Cross-platform game save manager with Git-like deduplicated versioning, corruption guard, and E2E encrypted cloud sync.`                                   |
-| Website     | the documentation (`https://github.com/DamTchorzewski/game-save-backup/tree/main/docs`) until a site exists                                                 |
-| Topics      | `csharp`, `dotnet`, `avalonia`, `gaming`, `save-manager`, `backup`, `steam-deck`, `windows`, `linux`, `rclone`, `sqlite`, `cross-platform`, `deduplication` |
-| Show        | Releases and Packages on, Deployments off                                                                                                                   |
+| Field       | Value                                                                                                                                                                                                                          |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Description | `Game save backup for Windows, Linux and Steam Deck with deduplicated version history, corruption guard, profiles and encrypted cloud sync. .NET 10 + Avalonia.`                                                               |
+| Website     | the latest release (`https://github.com/DamTchorzewski/game-save-backup/releases/latest`)                                                                                                                                      |
+| Topics      | `game-saves`, `save-manager`, `backup`, `gaming`, `steam`, `steam-deck`, `proton`, `linux`, `windows`, `cross-platform`, `deduplication`, `encryption`, `rclone`, `csharp`, `dotnet`, `avalonia`, `local-first`, `open-source` |
+| Show        | Releases and Packages on, Deployments off                                                                                                                                                                                      |
 
-The description was set when the repository was created (`gh repo create --description`). The rest in one command:
+Set on 2026-12-15 with:
 
 ```bash
 gh repo edit DamTchorzewski/game-save-backup \
-  --homepage "https://github.com/DamTchorzewski/game-save-backup/tree/main/docs" \
-  --add-topic csharp,dotnet,avalonia,gaming,save-manager,backup,steam-deck,windows,linux,rclone,sqlite,cross-platform,deduplication
+  --description "Game save backup for Windows, Linux and Steam Deck with deduplicated version history, corruption guard, profiles and encrypted cloud sync. .NET 10 + Avalonia." \
+  --homepage "https://github.com/DamTchorzewski/game-save-backup/releases/latest" \
+  --add-topic game-saves,save-manager,backup,gaming,steam,steam-deck,proton,linux,windows,cross-platform,deduplication,encryption,rclone,csharp,dotnet,avalonia,local-first,open-source
 ```
 
 ## Visibility
