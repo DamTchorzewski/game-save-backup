@@ -41,3 +41,23 @@ public sealed record GameBackupResult(GameSnapshot Snapshot, bool Unchanged, lon
 
 /// <summary>The outcome of restoring a snapshot: the safety snapshot taken first, and what was written.</summary>
 public sealed record GameRestoreResult(GameSnapshot? SafetySnapshot, int Written, int Unchanged, int Deleted);
+
+/// <summary>What versions cost: every version in full (<see cref="Logical"/>) against bytes on disk.</summary>
+public sealed record StorageFootprint(long Logical, long Stored)
+{
+    public static StorageFootprint Empty { get; } = new(0, 0);
+
+    /// <summary>The share saved by deduplication and compression, 0 to 1.</summary>
+    public double Saved => Logical == 0 ? 0 : Math.Max(0, 1 - ((double)Stored / Logical));
+}
+
+/// <summary>The whole vault, for the storage page.</summary>
+public sealed record VaultSummary(string Location, bool Exists, int Snapshots, int Games, StorageFootprint Footprint,
+    long PackBytes);
+
+/// <summary>The result of an integrity check.</summary>
+public sealed record IntegrityReport(bool Healthy, int Snapshots, int Chunks, IReadOnlyList<string> Errors,
+    IReadOnlyList<string> Warnings);
+
+/// <summary>The result of removing data no snapshot uses.</summary>
+public sealed record CleanupResult(int PacksDeleted, int PacksRewritten, long BytesFreed);

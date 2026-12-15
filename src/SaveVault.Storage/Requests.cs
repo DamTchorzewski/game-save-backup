@@ -69,3 +69,10 @@ public sealed record CheckReport(
 }
 
 public sealed record VaultStats(int Snapshots, int Packs, int Chunks, long PackBytes, long RawBytes);
+
+/// <summary>Bytes of every version in full (<see cref="Logical"/>) and bytes they take on disk (<see cref="Stored"/>).</summary>
+public sealed record Footprint(long Logical, long Stored)
+{
+    /// <summary>The share of the logical size that deduplication and compression save, 0 to 1.</summary>
+    public double Saved => Logical == 0 ? 0 : Math.Max(0, 1 - ((double)Stored / Logical));
+}

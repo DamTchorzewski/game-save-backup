@@ -11,6 +11,12 @@ public sealed record ScanResult(
     int ManifestGames,
     TimeSpan Duration);
 
+/// <summary>Runs a scan; the port the UI depends on, so it can be tested with a fixed result.</summary>
+public interface IGameScanner
+{
+    Task<ScanResult> RunAsync(ScanOptions options, CancellationToken cancellationToken);
+}
+
 /// <summary>Options of one scan.</summary>
 public sealed record ScanOptions(bool RefreshManifest = false, bool IncludeUninstalled = true);
 
@@ -24,7 +30,7 @@ public sealed partial class ScanGames(
     ICustomGameSource customGames,
     IPathGlobber globber,
     SavePathResolver resolver,
-    ILogger<ScanGames> logger)
+    ILogger<ScanGames> logger) : IGameScanner
 {
     private readonly IReadOnlyList<ILauncherDetector> _detectors = [.. detectors];
 

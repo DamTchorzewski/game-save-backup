@@ -37,4 +37,16 @@ public interface ISaveStore
     /// then swaps the snapshot in as one transaction (files the snapshot does not have are removed from its folders).
     /// </summary>
     Task<GameRestoreResult> RestoreAsync(DetectedGame game, string snapshotId, CancellationToken cancellationToken);
+
+    /// <summary>What the game's history costs on disk.</summary>
+    Task<StorageFootprint> FootprintAsync(string gameKey, CancellationToken cancellationToken);
+
+    /// <summary>The whole vault: size, snapshots, games.</summary>
+    Task<VaultSummary> SummaryAsync(CancellationToken cancellationToken);
+
+    /// <summary>Verifies the vault; with <paramref name="readData"/> every chunk is read and hashed.</summary>
+    Task<IntegrityReport> CheckAsync(bool readData, CancellationToken cancellationToken);
+
+    /// <summary>Removes data no snapshot uses any more.</summary>
+    Task<CleanupResult> CleanupAsync(CancellationToken cancellationToken);
 }

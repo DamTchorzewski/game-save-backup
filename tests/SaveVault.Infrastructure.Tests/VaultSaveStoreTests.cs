@@ -121,6 +121,35 @@ public sealed class VaultSaveStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task Footprint_counts_shared_data_once_and_the_summary_adds_up()
+    {
+        Write("Saves/big.sav", new string('x', 200_000) + Guid.NewGuid());
+        await _store.BackupAsync(Game, SnapshotReason.Manual, Ct);
+        Write("Saves/slot1.sav", "level 2");
+        await _store.BackupAsync(Game, SnapshotReason.Manual, Ct);
+
+        var footprint = await _store.FootprintAsync(GameKey.Of("Hollow Depths"), Ct);
+        var summary = await _store.SummaryAsync(Ct);
+
+        Assert.True(footprint.Logical > 400_000);
+        Assert.True(footprint.Stored < footprint.Logical / 4);
+        Assert.True(footprint.Saved > 0.75);
+        Assert.Equal((2, 1), (summary.Snapshots, summary.Games));
+        Assert.Equal(footprint, summary.Footprint);
+        Assert.True((await _store.CheckAsync(readData: true, Ct)).Healthy);
+        Assert.Equal(0, (await _store.CleanupAsync(Ct)).BytesFreed);
+    }
+
+    [Fact]
+    public async Task An_empty_vault_has_an_empty_summary()
+    {
+        var summary = await _store.SummaryAsync(Ct);
+
+        Assert.False(summary.Exists);
+        Assert.Equal(StorageFootprint.Empty, await _store.FootprintAsync("x", Ct));
+    }
+
+    [Fact]
     public void Root_names_are_stable_and_differ_per_location()
     {
         Assert.Equal(VaultSaveStore.RootName("/a/b"), VaultSaveStore.RootName("/a/b/"));
