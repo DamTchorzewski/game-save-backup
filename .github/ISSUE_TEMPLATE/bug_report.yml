@@ -1,0 +1,61 @@
+name: Bug report
+description: Something does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. If a save was lost or overwritten, say so in the title: those are fixed first.
+        Never paste your vault passphrase, recovery key or rclone credentials.
+  - type: input
+    id: version
+    attributes:
+      label: SaveVault version
+      description: Settings → About, or `savevault-cli --version`.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - Steam Deck (SteamOS, Desktop Mode)
+        - Linux (other distribution, say which below)
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game and launcher
+      description: When the bug is about one game.
+      placeholder: Hollow Knight (Steam, Proton)
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the game page
+        2. Click Restore on the snapshot of ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Settings → Open log folder, the latest `savevault-*.log`. Check it for paths you would rather not share.
+      render: text

@@ -1,0 +1,26 @@
+"libraryfolders"
+{
+	"0"
+	{
+		"path"		"{{root}}/steam"
+		"label"		""
+		"contentid"		"1234567890"
+		"apps"
+		{
+			"4242"		"1048576"
+		}
+	}
+	"1"
+	{
+		"path"		"{{root}}/steam-library"
+		"label"		"Games"
+		"apps"
+		{
+			"4243"		"2097152"
+		}
+	}
+	"2"
+	{
+		"path"		"{{root}}/removed-drive"
+	}
+}

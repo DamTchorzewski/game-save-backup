@@ -1,0 +1,112 @@
+# CI: the quality gate. Formatting (dotnet format + Prettier), the Release build with the analyzers as the linter
+# (warnings are errors), then every test project including the property tests of the chunk store; and gitleaks over
+# the whole history, so no secret is in it when the repository goes public.
+#
+# Triggers: every pull request (not drafts, not documentation-only), manual run, and `workflow_call` from Build and
+# Release. No `push` trigger: a branch with a pull request would be checked twice; main and develop are checked by
+# Build (on push), which calls this workflow first. Before a pull request, run `pnpm check` locally.
+# Secrets: none (fork pull requests can run it). Runner: Linux; the store and the core are tested on Linux on purpose
+# (every OS call is behind a port, docs/architecture.md).
+# Standard: reops/standards/workflows.md and dotnet.md (global, outside this repo)
+
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    # A change that cannot break the code does not start the checks.
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
+      - ".github/dependabot.yml"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".scratch/**"
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  # A newer push to the same branch makes the running check pointless. When another workflow calls this one,
+  # `github.workflow` is the caller's name: those runs are never cancelled from here.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.workflow == 'CI' }}
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+
+jobs:
+  quality:
+    name: Format, lint, tests
+    if: ${{ github.event.pull_request.draft != true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/packages.lock.json"
+
+      - name: Install tooling
+        run: pnpm install --frozen-lockfile
+
+      - name: Restore (locked)
+        run: dotnet restore SaveVault.slnx --locked-mode
+
+      - name: Format
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Tests
+        run: pnpm test --no-build --report-xunit-trx
+        env:
+          # Downloads the pinned rclone (checking its checksum) and syncs through it to a local folder.
+          SAVEVAULT_RCLONE_TESTS: "1"
+
+      - name: Test results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-${{ github.run_id }}
+          path: "**/TestResults/**"
+          retention-days: 7
+
+  secrets:
+    name: Secrets in the history
+    if: ${{ github.event.pull_request.draft != true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+      GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # The binary from the gitleaks release, checked against its pinned checksum (the action needs a licence key for
+      # some accounts; the tool itself is MIT).
+      - name: gitleaks
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --exit-code 1 .

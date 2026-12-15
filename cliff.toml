@@ -1,0 +1,41 @@
+# git-cliff: CHANGELOG.md and the release notes from the Conventional Commits (standards/open-source.md).
+[changelog]
+header = """
+# Changelog
+
+All notable changes to SaveVault. The format follows [Keep a Changelog](https://keepachangelog.com) and the project
+uses [Semantic Versioning](https://semver.org).\n
+"""
+body = """
+{% if version %}\
+## [{{ version | trim_start_matches(pat="v") }}] - {{ timestamp | date(format="%Y-%m-%d") }}
+{% else %}\
+## Unreleased
+{% endif %}\
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim | upper_first }}
+{% for commit in commits %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }}\
+{% endfor %}
+{% endfor %}\n
+"""
+trim = true
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+split_commits = false
+protect_breaking_commits = true
+filter_commits = false
+# Releases only: a pre-release (v1.0.0-rc.1) is no boundary, so its commits belong to the next release.
+tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+sort_commits = "oldest"
+commit_parsers = [
+  { message = "^.*!:", group = "<!-- 0 -->Breaking" },
+  { body = ".*BREAKING CHANGE.*", group = "<!-- 0 -->Breaking" },
+  { message = "^feat", group = "<!-- 1 -->Features" },
+  { message = "^fix", group = "<!-- 2 -->Fixes" },
+  { message = "^perf", group = "<!-- 3 -->Performance" },
+  { message = "^docs", group = "<!-- 4 -->Documentation" },
+  { message = "^(chore|ci|test|style|build|refactor|revert)", skip = true },
+]

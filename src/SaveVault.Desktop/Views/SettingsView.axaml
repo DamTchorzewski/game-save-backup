@@ -1,0 +1,211 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SaveVault.Desktop.ViewModels"
+             xmlns:c="using:SaveVault.Desktop.Controls"
+             x:Class="SaveVault.Desktop.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="28,22,28,28" Spacing="16" MaxWidth="820" HorizontalAlignment="Left">
+      <TextBlock Classes="h1" Text="Settings" />
+
+      <Border Classes="card">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <StackPanel Spacing="2" VerticalAlignment="Center">
+            <TextBlock Classes="h3" Text="Theme" />
+            <TextBlock Classes="muted small" Text="System follows your Windows or desktop setting." />
+          </StackPanel>
+          <ListBox Grid.Column="1" Classes="chips" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}"
+                   AutomationProperties.Name="Theme" Name="ThemeChoices" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <Border Classes="iconwell" Classes.good="{Binding WatcherRunning}">
+              <c:StrokeIcon Data="{StaticResource IconRefresh}" />
+            </Border>
+            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+              <TextBlock Classes="h3" Text="Automatic backups" />
+              <TextBlock Classes="muted small" Text="{Binding WatcherText}" TextWrapping="Wrap" Name="WatcherText" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Button Classes="primary" Content="Start watcher" Command="{Binding StartWatcherCommand}"
+                      IsVisible="{Binding !WatcherRunning}" />
+              <Button Content="Stop" Command="{Binding StopWatcherCommand}" IsVisible="{Binding WatcherRunning}" />
+            </StackPanel>
+          </Grid>
+          <TextBlock Classes="muted small" TextWrapping="Wrap"
+                     Text="The watcher is a small background program. It notices when a game starts and closes, and backs up after it closes. While you play it does nothing on disk unless you ask below." />
+          <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="16">
+            <TextBlock Text="Start with my computer" VerticalAlignment="Center" />
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding WatcherAutostart}" IsEnabled="{Binding WatcherInstalled}"
+                          OnContent="" OffContent="" AutomationProperties.Name="Start with my computer" />
+            <TextBlock Grid.Row="1" Text="Back up a game after it closes" VerticalAlignment="Center" />
+            <ToggleSwitch Grid.Row="1" Grid.Column="1" IsChecked="{Binding BackupAfterExit}" OnContent="" OffContent=""
+                          AutomationProperties.Name="Back up a game after it closes" />
+            <TextBlock Grid.Row="2" Text="Also while playing, every" VerticalAlignment="Center" />
+            <ListBox Grid.Row="2" Grid.Column="1" Classes="chips" HorizontalAlignment="Right" ItemsSource="{Binding WhilePlayingChoices}"
+                     SelectedItem="{Binding WhilePlaying}" AutomationProperties.Name="Back up while playing" />
+            <TextBlock Grid.Row="3" Text="Back up all games on a schedule" VerticalAlignment="Center" />
+            <ListBox Grid.Row="3" Grid.Column="1" Classes="chips" HorizontalAlignment="Right" ItemsSource="{Binding ScheduleChoices}"
+                     SelectedItem="{Binding Schedule}" AutomationProperties.Name="Schedule" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card" Classes.flagged="{Binding CloudFailed}">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <Border Classes="iconwell" Classes.good="{Binding CloudOn}" Classes.flagged="{Binding CloudFailed}">
+              <c:StrokeIcon Data="{StaticResource IconCloud}" />
+            </Border>
+            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+              <TextBlock Classes="h3" Text="Encrypted cloud sync" />
+              <TextBlock Classes="muted small" Text="{Binding CloudText}" TextWrapping="Wrap" Name="CloudText" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Button Classes="primary" Content="Set up" Command="{Binding SetUpCloudCommand}" IsVisible="{Binding CloudOff}"
+                      Name="SetUpCloudButton" />
+              <Button Classes="primary" Content="Unlock" Command="{Binding SetUpCloudCommand}" IsVisible="{Binding CloudLocked}" />
+              <Button Content="Sync now" Command="{Binding SyncNowCommand}" IsVisible="{Binding CloudOn}" />
+              <Button Content="Turn off" Command="{Binding DisconnectCloudCommand}" IsVisible="{Binding CloudOn}" />
+            </StackPanel>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" IsVisible="{Binding CloudOn}">
+            <TextBlock Text="Sync after every backup" VerticalAlignment="Center" />
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding SyncAfterBackup}" OnContent="" OffContent=""
+                          AutomationProperties.Name="Sync after every backup" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <Border Classes="iconwell" Classes.good="{Binding GuardEnabled}">
+              <c:StrokeIcon Data="{StaticResource IconShield}" />
+            </Border>
+            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+              <TextBlock Classes="h3" Text="Corruption Guard" />
+              <TextBlock Classes="muted small" TextWrapping="Wrap"
+                         Text="Flags a backup that looks damaged, so it never replaces your last good one." />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="2" IsChecked="{Binding GuardEnabled}" OnContent="" OffContent=""
+                          AutomationProperties.Name="Corruption Guard" />
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" IsEnabled="{Binding GuardEnabled}">
+            <TextBlock Text="Flag when the saves shrink by more than" VerticalAlignment="Center" />
+            <ListBox Grid.Column="1" Classes="chips" HorizontalAlignment="Right" ItemsSource="{Binding SizeDropChoices}"
+                     SelectedItem="{Binding GuardSizeDrop}" AutomationProperties.Name="Size drop" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock Classes="h3" Text="Download cover art" />
+              <TextBlock Classes="muted small" TextWrapping="Wrap"
+                         Text="Off: only the art your launchers keep on this computer. On: also Steam's image server, the art URLs Heroic knows and SteamGridDB. Only the game's id or name is sent." />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding DownloadArt}" OnContent="" OffContent=""
+                          AutomationProperties.Name="Download cover art" />
+          </Grid>
+          <StackPanel Spacing="6">
+            <TextBlock Classes="label" Text="STEAMGRIDDB API KEY" />
+            <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding SteamGridDbText}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !HasSteamGridDbKey}">
+              <TextBox Width="320" PasswordChar="•" Text="{Binding SteamGridDbKeyInput}" PlaceholderText="API key"
+                       AutomationProperties.Name="SteamGridDB API key" />
+              <Button Content="Save key" Command="{Binding SaveSteamGridDbKeyCommand}" />
+              <HyperlinkButton Content="Get a key" NavigateUri="https://www.steamgriddb.com/profile/preferences/api" />
+            </StackPanel>
+            <Button Content="Remove key" Command="{Binding RemoveSteamGridDbKeyCommand}"
+                    IsVisible="{Binding HasSteamGridDbKey}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <StackPanel Spacing="2" VerticalAlignment="Center">
+            <TextBlock Classes="h3" Text="Keep SaveVault in the tray" />
+            <TextBlock Classes="muted small" Text="Closing the window leaves SaveVault in the tray, next to the clock." />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding CloseToTray}" OnContent="" OffContent=""
+                        AutomationProperties.Name="Keep SaveVault in the tray" />
+        </Grid>
+      </Border>
+
+      <Border Classes="card">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <StackPanel Spacing="2" VerticalAlignment="Center">
+            <TextBlock Classes="h3" Text="Notifications" />
+            <TextBlock Classes="muted small" TextWrapping="Wrap"
+                       Text="A desktop notification when a background backup looks damaged or fails." />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding Notifications}" OnContent="" OffContent=""
+                        AutomationProperties.Name="Notifications" />
+        </Grid>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <Border Classes="iconwell">
+              <c:StrokeIcon Data="{StaticResource IconFolder}" Foreground="{DynamicResource SvPrimaryBrush}" />
+            </Border>
+            <TextBlock Grid.Column="1" Classes="h3" Text="Where SaveVault keeps your data" VerticalAlignment="Center" />
+          </Grid>
+          <StackPanel Spacing="2">
+            <TextBlock Classes="label" Text="BACKUPS (THE VAULT)" />
+            <SelectableTextBlock Classes="mono" Text="{Binding VaultFolder}" TextWrapping="Wrap" />
+          </StackPanel>
+          <StackPanel Spacing="2">
+            <TextBlock Classes="label" Text="SETTINGS, CATALOG AND LOGS" />
+            <SelectableTextBlock Classes="mono" Text="{Binding DataFolder}" TextWrapping="Wrap" />
+          </StackPanel>
+          <StackPanel Spacing="2">
+            <TextBlock Classes="label" Text="YOUR OWN GAMES AND SAVE PATHS (LUDUSAVI MANIFEST FORMAT)" />
+            <SelectableTextBlock Classes="mono" Text="{Binding CustomGamesFile}" TextWrapping="Wrap" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <Border Classes="iconwell">
+              <c:StrokeIcon Data="{StaticResource IconGamepad}" Foreground="{DynamicResource SvInfoBrush}" />
+            </Border>
+            <TextBlock Grid.Column="1" Classes="h3" Text="Keyboard and controller" VerticalAlignment="Center" />
+          </Grid>
+          <TextBlock Classes="muted small" TextWrapping="Wrap"
+                     Text="Arrow keys and Tab move between items, Enter or Space activates. On a Steam Deck, add SaveVault to Steam and use the gamepad-with-mouse-trackpad layout: the D-pad becomes the arrow keys." />
+          <TextBlock Classes="mono muted" TextWrapping="Wrap"
+                     Text="F5 look for games · Ctrl+B back up game · Ctrl+Shift+B back up all · Ctrl+F search · Ctrl+1 to 4 pages" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h3" Text="About" />
+          <TextBlock Text="{Binding Version, StringFormat='SaveVault {0}'}" />
+          <TextBlock Classes="muted small" TextWrapping="Wrap"
+                     Text="Where games keep their saves comes from the Ludusavi manifest, compiled by its contributors from PCGamingWiki. SaveVault downloads it; it is not part of the app." />
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <HyperlinkButton Content="Ludusavi manifest" NavigateUri="https://github.com/mtkennerly/ludusavi-manifest" />
+            <HyperlinkButton Content="PCGamingWiki" NavigateUri="https://www.pcgamingwiki.com" />
+            <HyperlinkButton Content="Source code (MIT)" NavigateUri="https://github.com/DamTchorzewski/game-save-backup" />
+          </StackPanel>
+          <TextBlock Classes="muted small" TextWrapping="Wrap"
+                     Text="Fonts: Inter, JetBrains Mono and Space Grotesk, under the SIL Open Font License 1.1." />
+          <TextBlock Classes="muted small" TextWrapping="Wrap"
+                     Text="No telemetry. The network is used for the manifest download, at most once a day, and for cloud sync if you set it up." />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

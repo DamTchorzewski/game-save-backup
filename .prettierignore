@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+**/bin
+**/obj
+artifacts
+TestResults
+**/packages.lock.json
+CHANGELOG.md
+.scratch
+.claude

@@ -1,0 +1,522 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:SaveVault.Desktop.Controls">
+  <!--
+    SaveVault's look (DESIGN.md) on top of FluentAvalonia. Every colour is a token of Themes/Tokens.axaml, so the dark
+    and the light theme come from the same styles. Hit targets are at least 40 px; focus is a 2 px primary ring for
+    keyboard and gamepad (Steam Input maps the stick to arrow keys).
+  -->
+
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{DynamicResource SvBgBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SvTextBrush}" />
+    <Setter Property="FontFamily" Value="{StaticResource SvSans}" />
+    <Setter Property="FontSize" Value="14" />
+  </Style>
+
+  <!-- Type scale -->
+  <Style Selector="TextBlock.display">
+    <Setter Property="FontFamily" Value="{StaticResource SvDisplay}" />
+    <Setter Property="FontSize" Value="34" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="-0.6" />
+  </Style>
+  <Style Selector="TextBlock.h1">
+    <Setter Property="FontSize" Value="26" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="-0.3" />
+  </Style>
+  <Style Selector="TextBlock.h2">
+    <Setter Property="FontSize" Value="17" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.h3">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.label">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="0.8" />
+    <Setter Property="Foreground" Value="{DynamicResource SvTextMutedBrush}" />
+  </Style>
+  <Style Selector="TextBlock.muted, SelectableTextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource SvTextMutedBrush}" />
+  </Style>
+  <Style Selector="TextBlock.small">
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="TextBlock.mono, SelectableTextBlock.mono">
+    <Setter Property="FontFamily" Value="{StaticResource SvMono}" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="TextBlock.stat">
+    <Setter Property="FontSize" Value="24" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="-0.4" />
+  </Style>
+  <Style Selector="TextBlock.primary">
+    <Setter Property="Foreground" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.error">
+    <Setter Property="Foreground" Value="{DynamicResource SvDangerBrush}" />
+  </Style>
+  <Style Selector="TextBlock.added">
+    <Setter Property="Foreground" Value="{DynamicResource SvSuccessBrush}" />
+  </Style>
+  <Style Selector="TextBlock.removed">
+    <Setter Property="Foreground" Value="{DynamicResource SvDangerBrush}" />
+  </Style>
+  <Style Selector="TextBlock.modified">
+    <Setter Property="Foreground" Value="{DynamicResource SvWarningBrush}" />
+  </Style>
+
+  <!-- Surfaces -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource SvRadius}" />
+    <Setter Property="Padding" Value="16" />
+  </Style>
+  <Style Selector="Border.panel">
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvBorderBrush}" />
+  </Style>
+  <Style Selector="Border.pill">
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="12,6" />
+  </Style>
+  <Style Selector="Border.chip">
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceRaisedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource SvRadiusSmall}" />
+    <Setter Property="Padding" Value="8,3" />
+  </Style>
+  <Style Selector="Border.chip > TextBlock, Border.chip > StackPanel > TextBlock">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Medium" />
+  </Style>
+  <Style Selector="Border.chip.accent">
+    <Setter Property="Background" Value="{DynamicResource SvPrimarySoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <!-- Profile chips above the timeline: the shown one lit, the one on disk with a dot -->
+  <Style Selector="Button.profile">
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceRaisedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.profile.shown /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SvPrimarySoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <Style Selector="Button.profile.danger">
+    <Setter Property="Foreground" Value="{DynamicResource SvDangerBrush}" />
+  </Style>
+  <Style Selector="Ellipse.ondisk">
+    <Setter Property="Width" Value="6" />
+    <Setter Property="Height" Value="6" />
+    <Setter Property="Fill" Value="{DynamicResource SvPrimaryBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.badge">
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="8,1" />
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceRaisedBrush}" />
+  </Style>
+  <Style Selector="Border.badge > TextBlock">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Border.badge.latest">
+    <Setter Property="Background" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <Style Selector="Border.badge.latest > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource SvOnPrimaryBrush}" />
+  </Style>
+  <Style Selector="Border.badge.safety">
+    <Setter Property="Background" Value="{DynamicResource SvWarningSoftBrush}" />
+  </Style>
+  <Style Selector="Border.badge.safety > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource SvWarningBrush}" />
+  </Style>
+  <Style Selector="Border.badge.suspicious">
+    <Setter Property="Background" Value="{DynamicResource SvDangerSoftBrush}" />
+  </Style>
+  <Style Selector="Border.badge.suspicious > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource SvDangerBrush}" />
+  </Style>
+  <Style Selector="Border.card.flagged">
+    <Setter Property="BorderBrush" Value="{DynamicResource SvDangerBrush}" />
+  </Style>
+  <Style Selector="Border.iconwell > c|StrokeIcon">
+    <Setter Property="Foreground" Value="{DynamicResource SvTextMutedBrush}" />
+  </Style>
+  <Style Selector="Border.iconwell.good">
+    <Setter Property="Background" Value="{DynamicResource SvSuccessSoftBrush}" />
+  </Style>
+  <Style Selector="Border.iconwell.good > c|StrokeIcon">
+    <Setter Property="Foreground" Value="{DynamicResource SvSuccessBrush}" />
+  </Style>
+  <Style Selector="Border.iconwell.flagged">
+    <Setter Property="Background" Value="{DynamicResource SvDangerSoftBrush}" />
+  </Style>
+  <Style Selector="Border.iconwell.flagged > c|StrokeIcon">
+    <Setter Property="Foreground" Value="{DynamicResource SvDangerBrush}" />
+  </Style>
+  <Style Selector="Ellipse.dot">
+    <Setter Property="Width" Value="8" />
+    <Setter Property="Height" Value="8" />
+    <Setter Property="Fill" Value="{DynamicResource SvTextMutedBrush}" />
+  </Style>
+  <Style Selector="Ellipse.problem">
+    <Setter Property="Fill" Value="{DynamicResource SvDangerBrush}" />
+  </Style>
+  <Style Selector="Ellipse.backup">
+    <Setter Property="Fill" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <Style Selector="Run.muted">
+    <Setter Property="Foreground" Value="{DynamicResource SvTextMutedBrush}" />
+  </Style>
+  <Style Selector="ToggleSwitch">
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+  </Style>
+  <Style Selector="ToggleSwitch /template/ ContentPresenter#PART_OnContentPresenter, ToggleSwitch /template/ ContentPresenter#PART_OffContentPresenter">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="ToggleSwitch:checked /template/ Border#SwitchKnobBounds">
+    <Setter Property="Background" Value="{DynamicResource SvPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <Style Selector="ToggleSwitch:checked /template/ Ellipse#SwitchKnobOn">
+    <Setter Property="Fill" Value="{DynamicResource SvOnPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Border.notice">
+    <Setter Property="CornerRadius" Value="{StaticResource SvRadius}" />
+    <Setter Property="Padding" Value="14,12" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource SvInfoSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvInfoBrush}" />
+  </Style>
+  <Style Selector="Border.notice.warning">
+    <Setter Property="Background" Value="{DynamicResource SvWarningSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvWarningBrush}" />
+  </Style>
+  <Style Selector="Border.notice.danger">
+    <Setter Property="Background" Value="{DynamicResource SvDangerSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvDangerBrush}" />
+  </Style>
+  <Style Selector="Border.notice.success">
+    <Setter Property="Background" Value="{DynamicResource SvSuccessSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvSuccessBrush}" />
+  </Style>
+  <Style Selector="Border.iconwell">
+    <Setter Property="Width" Value="36" />
+    <Setter Property="Height" Value="36" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceRaisedBrush}" />
+  </Style>
+  <Style Selector="Border.iconwell > c|StrokeIcon">
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Height" Value="18" />
+  </Style>
+
+  <!-- Buttons: one primary per view, quiet secondary ones -->
+  <Style Selector="Button">
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="{StaticResource SvRadiusSmall}" />
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceRaisedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource SvTextBrush}" />
+    <Setter Property="FontWeight" Value="Medium" />
+  </Style>
+  <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SvBorderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvTextMutedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SvTextBrush}" />
+  </Style>
+  <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SvTextBrush}" />
+  </Style>
+  <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceRaisedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SvTextMutedBrush}" />
+    <Setter Property="Opacity" Value="0.6" />
+  </Style>
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{DynamicResource SvPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvPrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SvOnPrimaryBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Padding" Value="18,0" />
+  </Style>
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SvPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvTextBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SvOnPrimaryBrush}" />
+  </Style>
+  <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SvPrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SvOnPrimaryBrush}" />
+    <Setter Property="Opacity" Value="0.85" />
+  </Style>
+  <Style Selector="Button.ghost">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.danger">
+    <Setter Property="Foreground" Value="{DynamicResource SvDangerBrush}" />
+  </Style>
+  <Style Selector="Button > StackPanel > c|StrokeIcon">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+  </Style>
+
+  <!-- The rail: icon buttons, the current page marked by a primary bar and tint -->
+  <Style Selector="Button.rail">
+    <Setter Property="Width" Value="48" />
+    <Setter Property="Height" Value="48" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="{StaticResource SvRadius}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource SvTextMutedBrush}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.rail c|StrokeIcon">
+    <Setter Property="Width" Value="22" />
+    <Setter Property="Height" Value="22" />
+  </Style>
+  <Style Selector="Button.rail:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceRaisedBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource SvTextBrush}" />
+  </Style>
+  <Style Selector="Button.rail.active">
+    <Setter Property="Background" Value="{DynamicResource SvPrimarySoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <Style Selector="Button.rail.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SvPrimarySoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <Style Selector="Border.railmark">
+    <Setter Property="Width" Value="3" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="CornerRadius" Value="0,3,3,0" />
+    <Setter Property="Background" Value="{DynamicResource SvPrimaryBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+
+  <!-- Text boxes -->
+  <Style Selector="TextBox">
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="{StaticResource SvRadius}" />
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvBorderBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SvTextBrush}" />
+  </Style>
+  <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvTextMutedBrush}" />
+  </Style>
+  <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvPrimaryBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+
+  <!-- Lists: rows with a raised, primary-edged selection -->
+  <Style Selector="ListBox">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="ListBox.rows ListBoxItem">
+    <Setter Property="Padding" Value="10,8" />
+    <Setter Property="Margin" Value="0,2" />
+    <Setter Property="MinHeight" Value="48" />
+    <Setter Property="CornerRadius" Value="{StaticResource SvRadius}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="ListBox.rows ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceRaisedBrush}" />
+  </Style>
+  <Style Selector="ListBox.rows ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceRaisedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <Style Selector="ListBox.rows ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceRaisedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <!-- Fluent's selection pill on the left of a selected item is replaced by the border above. -->
+  <Style Selector="ListBox.rows ListBoxItem /template/ Rectangle#SelectionIndicator">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <!-- Timeline rows have no padding: the graph column runs from edge to edge. -->
+  <Style Selector="ListBox.timeline ListBoxItem">
+    <Setter Property="Padding" Value="0,0,12,0" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="MinHeight" Value="76" />
+  </Style>
+
+  <!-- Chips: a single-choice row (filters, theme) -->
+  <Style Selector="ListBox.chips">
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <StackPanel Orientation="Horizontal" Spacing="6" />
+      </ItemsPanelTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.chips ListBoxItem">
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvBorderBrush}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ListBox.chips ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceRaisedBrush}" />
+  </Style>
+  <Style Selector="ListBox.chips ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SvPrimarySoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvPrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SvTextBrush}" />
+  </Style>
+  <Style Selector="ListBox.chips ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SvPrimarySoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <Style Selector="ListBox.chips ListBoxItem /template/ Rectangle#SelectionIndicator">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <!-- The timeline graph -->
+  <Style Selector="Rectangle.edge">
+    <Setter Property="Width" Value="2" />
+    <Setter Property="Fill" Value="{DynamicResource SvBorderBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Ellipse.node">
+    <Setter Property="Width" Value="12" />
+    <Setter Property="Height" Value="12" />
+    <Setter Property="Fill" Value="{DynamicResource SvSurfaceBrush}" />
+    <Setter Property="Stroke" Value="{DynamicResource SvTextMutedBrush}" />
+    <Setter Property="StrokeThickness" Value="2" />
+  </Style>
+  <Style Selector="Ellipse.node.safety">
+    <Setter Property="Stroke" Value="{DynamicResource SvWarningBrush}" />
+  </Style>
+  <Style Selector="Ellipse.node.latest">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+    <Setter Property="Fill" Value="{DynamicResource SvPrimaryBrush}" />
+    <Setter Property="Stroke" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <Style Selector="Ellipse.node.suspicious">
+    <Setter Property="Stroke" Value="{DynamicResource SvDangerBrush}" />
+    <Setter Property="Fill" Value="{DynamicResource SvDangerBrush}" />
+  </Style>
+  <Style Selector="Ellipse.halo">
+    <Setter Property="Width" Value="30" />
+    <Setter Property="Height" Value="30" />
+    <Setter Property="Fill" Value="{DynamicResource SvPrimaryGlowBrush}" />
+    <Setter Property="Opacity" Value="0.55" />
+  </Style>
+
+  <Style Selector="HyperlinkButton">
+    <Setter Property="Foreground" Value="{DynamicResource SvInfoBrush}" />
+    <Setter Property="MinHeight" Value="40" />
+  </Style>
+  <Style Selector="HyperlinkButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource SvTextBrush}" />
+  </Style>
+
+  <Style Selector="ProgressBar">
+    <Setter Property="Foreground" Value="{DynamicResource SvPrimaryBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceRaisedBrush}" />
+  </Style>
+
+  <!-- Motion: short fades when a page or a game changes (DESIGN.md: 150-200 ms). -->
+  <Style Selector="TransitioningContentControl">
+    <Setter Property="PageTransition">
+      <CrossFade Duration="0:0:0.16" />
+    </Setter>
+  </Style>
+
+  <!-- A visible focus ring everywhere: the app is driven by keyboard and by a gamepad through Steam Input. -->
+  <Style Selector=":is(Control):focus-visible">
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderBrush="{DynamicResource SvPrimaryBrush}" BorderThickness="2" CornerRadius="8" Margin="-3" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <!-- Widths the Deck layout changes -->
+  <Style Selector="Border.librarylist">
+    <Setter Property="Width" Value="312" />
+  </Style>
+  <Style Selector="StackPanel.sidecards">
+    <Setter Property="Width" Value="288" />
+  </Style>
+  <Style Selector="TextBox.search">
+    <Setter Property="Width" Value="340" />
+  </Style>
+
+  <!--
+    The Deck layout (DESIGN.md): a window 1280 px wide or less, as on the Steam Deck. Narrower side columns, the
+    watcher pill folded away, and every control at least 48 px tall for thumbs and the trackpad.
+  -->
+  <Style Selector="Window.deck Border.librarylist">
+    <Setter Property="Width" Value="264" />
+  </Style>
+  <Style Selector="Window.deck StackPanel.sidecards">
+    <Setter Property="Width" Value="248" />
+  </Style>
+  <Style Selector="Window.deck TextBox.search">
+    <Setter Property="Width" Value="240" />
+    <Setter Property="MinHeight" Value="48" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Window.deck Border.pill.wide">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="Window.deck Button">
+    <Setter Property="MinHeight" Value="48" />
+  </Style>
+  <Style Selector="Window.deck Button.profile">
+    <Setter Property="Height" Value="48" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="FontSize" Value="14" />
+  </Style>
+  <Style Selector="Window.deck ListBox.rows ListBoxItem">
+    <Setter Property="MinHeight" Value="56" />
+  </Style>
+  <Style Selector="Window.deck ToggleSwitch">
+    <Setter Property="MinHeight" Value="48" />
+  </Style>
+</Styles>

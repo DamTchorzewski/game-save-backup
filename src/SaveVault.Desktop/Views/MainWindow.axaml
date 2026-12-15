@@ -1,0 +1,112 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SaveVault.Desktop.ViewModels"
+        xmlns:c="using:SaveVault.Desktop.Controls"
+        x:Class="SaveVault.Desktop.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="SaveVault"
+        Width="1360" Height="860" MinWidth="960" MinHeight="600"
+        WindowStartupLocation="CenterScreen">
+  <Window.KeyBindings>
+    <KeyBinding Gesture="F5" Command="{Binding Library.ScanCommand, FallbackValue={x:Null}}" />
+    <KeyBinding Gesture="Ctrl+B" Command="{Binding Library.Selected.BackupCommand, FallbackValue={x:Null}}" />
+    <KeyBinding Gesture="Ctrl+Shift+B" Command="{Binding Library.BackupAllCommand, FallbackValue={x:Null}}" />
+    <KeyBinding Gesture="Ctrl+F" Command="{Binding FocusSearchCommand}" />
+    <KeyBinding Gesture="Ctrl+D1" Command="{Binding ShowLibraryCommand}" />
+    <KeyBinding Gesture="Ctrl+D2" Command="{Binding ShowStorageCommand}" />
+    <KeyBinding Gesture="Ctrl+D3" Command="{Binding ShowGuardCommand}" />
+    <KeyBinding Gesture="Ctrl+D4" Command="{Binding ShowSettingsCommand}" />
+  </Window.KeyBindings>
+
+  <Grid ColumnDefinitions="72,*">
+    <!-- The rail -->
+    <Border Classes="panel" BorderThickness="0,0,1,0" IsVisible="{Binding IsConfigured}">
+      <DockPanel Margin="0,14">
+        <Border DockPanel.Dock="Top" Width="40" Height="40" CornerRadius="12" Margin="0,0,0,22"
+                Background="{DynamicResource SvPrimaryBrush}" ToolTip.Tip="SaveVault">
+          <c:StrokeIcon Data="{StaticResource IconLogo}" Width="22" Height="22" StrokeWidth="2"
+                        Foreground="{DynamicResource SvOnPrimaryBrush}" />
+        </Border>
+        <Button DockPanel.Dock="Bottom" Classes="rail" Classes.active="{Binding IsSettings}"
+                Command="{Binding ShowSettingsCommand}" ToolTip.Tip="Settings (Ctrl+4)"
+                AutomationProperties.Name="Settings" HorizontalAlignment="Center" Name="SettingsButton">
+          <c:StrokeIcon Data="{StaticResource IconSettings}" />
+        </Button>
+        <StackPanel Spacing="8" HorizontalAlignment="Center">
+          <Panel>
+            <Border Classes="railmark" Margin="-12,0,0,0" IsVisible="{Binding IsLibrary}" />
+            <Button Classes="rail" Classes.active="{Binding IsLibrary}" Command="{Binding ShowLibraryCommand}"
+                    ToolTip.Tip="Library (Ctrl+1)" AutomationProperties.Name="Library" Name="LibraryButton">
+              <c:StrokeIcon Data="{StaticResource IconLibrary}" />
+            </Button>
+          </Panel>
+          <Panel>
+            <Border Classes="railmark" Margin="-12,0,0,0" IsVisible="{Binding IsStorage}" />
+            <Button Classes="rail" Classes.active="{Binding IsStorage}" Command="{Binding ShowStorageCommand}"
+                    ToolTip.Tip="Storage (Ctrl+2)" AutomationProperties.Name="Storage" Name="StorageButton">
+              <c:StrokeIcon Data="{StaticResource IconStorage}" />
+            </Button>
+          </Panel>
+          <Panel>
+            <Border Classes="railmark" Margin="-12,0,0,0" IsVisible="{Binding IsGuard}" />
+            <Button Classes="rail" Classes.active="{Binding IsGuard}" Command="{Binding ShowGuardCommand}"
+                    ToolTip.Tip="Corruption Guard (Ctrl+3)" AutomationProperties.Name="Corruption Guard" Name="GuardButton">
+              <c:StrokeIcon Data="{StaticResource IconShield}" />
+            </Button>
+          </Panel>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <Grid Grid.Column="1" RowDefinitions="64,*">
+      <!-- The top bar: search, state pills and the one primary action -->
+      <Border Classes="panel" BorderThickness="0,0,0,1" IsVisible="{Binding IsConfigured}">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="20,0,16,0">
+          <TextBox Name="SearchBox" Classes="search" VerticalAlignment="Center" CornerRadius="999"
+                   Text="{Binding Library.Search, FallbackValue=''}" PlaceholderText="Search games  (Ctrl+F)"
+                   AutomationProperties.Name="Search games">
+            <TextBox.InnerLeftContent>
+              <c:StrokeIcon Data="{StaticResource IconSearch}" Width="16" Height="16" Margin="12,0,0,0"
+                            Foreground="{DynamicResource SvTextMutedBrush}" />
+            </TextBox.InnerLeftContent>
+          </TextBox>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Margin="0,0,14,0"
+                      VerticalAlignment="Center">
+            <Border Classes="pill">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Ellipse Width="8" Height="8" Fill="{DynamicResource SvSuccessBrush}" VerticalAlignment="Center" />
+                <TextBlock Name="GamesPill" Text="{Binding Library.Summary, FallbackValue=''}" FontSize="13" />
+              </StackPanel>
+            </Border>
+            <Border Classes="pill wide" ToolTip.Tip="Backs up games after you close them (Settings)">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Ellipse Classes="dot" VerticalAlignment="Center" Classes.backup="{Binding WatcherOn}" />
+                <TextBlock Name="WatcherPill" Text="{Binding WatcherPill}" FontSize="13" />
+              </StackPanel>
+            </Border>
+            <Border Classes="pill" IsVisible="{Binding Library.IsScanning, FallbackValue=False}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <c:StrokeIcon Data="{StaticResource IconRefresh}" Width="14" Height="14"
+                              Foreground="{DynamicResource SvInfoBrush}" />
+                <TextBlock Text="{Binding Library.Status, FallbackValue=''}" FontSize="13" MaxWidth="260"
+                           TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+          <Button Grid.Column="3" Classes="primary" Command="{Binding Library.BackupAllCommand, FallbackValue={x:Null}}"
+                  ToolTip.Tip="Back up every game with saves (Ctrl+Shift+B)" Name="BackupAllButton">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:StrokeIcon Data="{StaticResource IconPlus}" StrokeWidth="2.2" />
+              <TextBlock Text="Back up all" />
+            </StackPanel>
+          </Button>
+        </Grid>
+      </Border>
+
+      <TransitioningContentControl Grid.Row="1" Content="{Binding CurrentPage}" Name="Page" />
+    </Grid>
+
+    <!-- The first run fills the window -->
+    <ContentControl Grid.ColumnSpan="2" Content="{Binding FirstRun}" IsVisible="{Binding IsFirstRun}" />
+  </Grid>
+</Window>

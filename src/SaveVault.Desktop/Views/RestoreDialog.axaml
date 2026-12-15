@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SaveVault.Desktop.ViewModels"
+             xmlns:c="using:SaveVault.Desktop.Controls"
+             x:Class="SaveVault.Desktop.Views.RestoreDialog"
+             x:DataType="vm:RestorePreview"
+             MinWidth="440" MaxWidth="520">
+  <StackPanel Spacing="14">
+    <Border Classes="card" Background="{DynamicResource SvSurfaceRaisedBrush}" Padding="14,12">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+        <Border Width="12" Height="12" CornerRadius="6" Background="{DynamicResource SvPrimaryBrush}"
+                VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding When}" FontWeight="SemiBold" />
+          <TextBlock Classes="mono muted" Text="{Binding Details}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <StackPanel Spacing="6">
+      <TextBlock Text="{Binding ChangesTitle}" TextWrapping="Wrap" />
+      <ItemsControl ItemsSource="{Binding ShownChanges}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ChangeViewModel">
+            <Grid ColumnDefinitions="18,*,Auto" Margin="0,2" ColumnSpacing="6">
+              <TextBlock Classes="mono" Text="{Binding Symbol}" FontWeight="Bold" Classes.added="{Binding IsAdded}"
+                         Classes.removed="{Binding IsRemoved}" Classes.modified="{Binding IsModified}" />
+              <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Path}" TextTrimming="CharacterEllipsis"
+                         ToolTip.Tip="{Binding Path}" />
+              <TextBlock Grid.Column="2" Classes="mono muted" Text="{Binding SizeText}" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Classes="muted small" Text="{Binding MoreChanges}" IsVisible="{Binding HasMoreChanges}" />
+    </StackPanel>
+
+    <Border Classes="notice danger" IsVisible="{Binding IsSuspicious}">
+      <TextBlock Text="{Binding GuardWarning}" TextWrapping="Wrap" />
+    </Border>
+
+    <Border Classes="notice warning">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+        <c:StrokeIcon Data="{StaticResource IconShield}" Width="18" Height="18" VerticalAlignment="Top"
+                      Foreground="{DynamicResource SvWarningBrush}" />
+        <TextBlock Grid.Column="1" TextWrapping="Wrap"
+                   Text="Before anything is written, SaveVault keeps your current files as a safety snapshot, so this restore can be undone. Close the game first." />
+      </Grid>
+    </Border>
+  </StackPanel>
+</UserControl>

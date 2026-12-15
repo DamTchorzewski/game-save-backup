@@ -1,0 +1,6 @@
+{
+	"bIsIncompleteInstall": true,
+	"AppName": "Half",
+	"DisplayName": "Half Downloaded",
+	"InstallLocation": "{{root}}/epic/games/Half"
+}

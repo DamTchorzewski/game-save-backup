@@ -1,0 +1,45 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sty="using:FluentAvalonia.Styling"
+             xmlns:vm="using:SaveVault.Desktop.ViewModels"
+             xmlns:views="using:SaveVault.Desktop.Views"
+             x:Class="SaveVault.Desktop.App"
+             Name="SaveVault"
+             RequestedThemeVariant="Default">
+  <!-- The palette and icons of DESIGN.md; application resources win over the theme's, so Fluent wears them too. -->
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://SaveVault/Themes/Tokens.axaml" />
+        <ResourceInclude Source="avares://SaveVault/Themes/Icons.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <sty:FluentAvaloniaTheme PreferSystemTheme="True" PreferUserAccentColor="False" />
+    <StyleInclude Source="avares://SaveVault/Styles/SaveVault.axaml" />
+  </Application.Styles>
+
+  <!-- Pages are found by their view model's type. -->
+  <Application.DataTemplates>
+    <DataTemplate DataType="vm:LibraryViewModel">
+      <views:LibraryView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:StorageViewModel">
+      <views:StorageView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:GuardViewModel">
+      <views:GuardView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:SettingsViewModel">
+      <views:SettingsView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:FirstRunViewModel">
+      <views:FirstRunView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:GameViewModel">
+      <views:GameView />
+    </DataTemplate>
+  </Application.DataTemplates>
+</Application>
