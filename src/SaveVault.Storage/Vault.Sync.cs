@@ -177,7 +177,8 @@ public sealed partial class Vault
             AtomicFile.Write(localPath, bytes, Faults, "sync");
         }
 
-        if (union.SetEquals(theirs) && sealedBytes is not null)
+        // Nothing to add on either side (or nothing at all yet): no upload.
+        if (union.SetEquals(theirs) && (sealedBytes is not null || union.Count == 0))
         {
             return false;
         }

@@ -169,7 +169,7 @@ public sealed class SyncTests
     {
         using var world = new World();
         var options = new SyncOptions { MergedFiles = ["guard/accepted"] };
-        await world.Sync("a", options);
+        Assert.Equal(0, (await world.Sync("a", options)).Uploaded); // nothing to merge yet: nothing uploaded
         Write("a", "guard/accepted", "aaa\n");
         Write("b", "guard/accepted", "bbb\n");
 
