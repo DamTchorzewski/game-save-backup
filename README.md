@@ -1,23 +1,23 @@
-<h1 align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
-    <img alt="SaveVault" src="docs/images/banner-light.png" width="800">
-  </picture>
-</h1>
+<h1 align="center"><img src="docs/images/logo.svg" alt="" width="40" height="40" align="absmiddle"> SaveVault</h1>
 
-<p align="center"><b>Every version of every game save, deduplicated, guarded against corruption and synced encrypted to
-the cloud you already have. Windows, Linux and the Steam Deck.</b></p>
+<p align="center"><b>Every version of every game save, guarded and encrypted.</b><br>
+Deduplicated history, a check against damaged saves, profiles and end-to-end encrypted sync to the cloud you already have. Windows, Linux and the Steam Deck.</p>
 
 <p align="center">
-  <a href="https://github.com/DamTchorzewski/game-save-backup/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/DamTchorzewski/game-save-backup/build.yml?branch=main&style=flat&label=build"></a>
-  <a href="https://github.com/DamTchorzewski/game-save-backup/releases"><img alt="Release" src="https://img.shields.io/github/v/release/DamTchorzewski/game-save-backup?style=flat&include_prereleases"></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat"></a>
-  <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4?style=flat">
-  <img alt="Avalonia 12" src="https://img.shields.io/badge/Avalonia-12-8B44AC?style=flat">
-  <img alt="Windows, Linux, Steam Deck" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20Steam%20Deck-555?style=flat">
+  <a href="https://github.com/DamTchorzewski/game-save-backup/actions/workflows/build.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/DamTchorzewski/game-save-backup/build.yml?branch=main&style=flat&label=CI"></a>
+  <a href="https://github.com/DamTchorzewski/game-save-backup/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/DamTchorzewski/game-save-backup?style=flat&color=4f7a00&include_prereleases"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-4f7a00?style=flat"></a>
+  <a href="https://dotnet.microsoft.com"><img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-4f7a00?style=flat"></a>
+  <a href="https://avaloniaui.net"><img alt="Avalonia 12" src="https://img.shields.io/badge/Avalonia-12-4f7a00?style=flat"></a>
+  <img alt="Windows, Linux, Steam Deck" src="https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20Steam%20Deck-4f7a00?style=flat">
 </p>
 
-<p align="center"><img alt="A tour of SaveVault: the library and a game's history, the Corruption Guard, storage and settings" src="docs/images/hero.gif" width="880"></p>
+<p align="center">
+  <img src="docs/images/hero.gif" alt="A tour of SaveVault: the library and a game's history, the Corruption Guard, storage and settings" width="860">
+</p>
+
+> **Status:** `1.0.0` is prepared on `develop` and waits for the release; the repository stays private until then. What
+> works is in [docs/status.md](docs/status.md); the scope is in [docs/plan.md](docs/plan.md).
 
 ## Features
 
@@ -43,7 +43,7 @@ the cloud you already have. Windows, Linux and the Steam Deck.</b></p>
   - dark and light themes, keyboard and controller friendly;
   - `savevault-cli` for scripts.
 
-### Compared with Ludusavi
+## How it compares
 
 [Ludusavi](https://github.com/mtkennerly/ludusavi) is the popular open-source save backup tool, and SaveVault uses its
 manifest. Facts are from Ludusavi's README and help pages, checked on 2026-12-15.
@@ -58,28 +58,9 @@ manifest. Facts are from Ludusavi's README and help pages, checked on 2026-12-15
 | Save profiles per game  | yes, with a crash-safe switch                        | not described                                                         |
 | macOS                   | no                                                   | yes                                                                   |
 
-## Quick start
-
-Download the installer for your system from the [latest release](https://github.com/DamTchorzewski/game-save-backup/releases/latest):
-
-- **Windows:** `…-win-x64-Setup.exe`.
-- **Linux and the Steam Deck:** `…-linux-x64.AppImage`.
-
-Then open SaveVault: its first run finds your games. Details, checksums and the Steam Deck steps:
-[docs/installation.md](docs/installation.md).
-
-From source:
-
-```bash
-git clone https://github.com/DamTchorzewski/game-save-backup && cd game-save-backup
-pnpm install && dotnet run --project src/SaveVault.Desktop
-```
-
-Requirements: .NET 10 SDK (`global.json`), Node 22 (`.nvmrc`) and pnpm 11 (`packageManager`) for the scripts and hooks.
-
 ## About
 
-SaveVault finds your games (Steam, Epic, GOG, Heroic, Lutris and more), backs up their saves automatically and keeps
+SaveVault (repository: `game-save-backup`) finds your games (Steam, Epic, GOG, Heroic, Lutris and more), backs up their saves automatically and keeps
 every version without wasting disk: saves are split into content-defined chunks, so a hundred snapshots of a campaign
 cost little more than one.
 
@@ -101,9 +82,30 @@ Code, comments, documentation and commits are in English.
 
 ## Screenshots
 
-<p align="center"><img alt="The SaveVault library with a game's save history" src="docs/images/screenshots/library-dark.png" width="820"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/library-dark.png"><img src="docs/images/screenshots/library-light.png" alt="SaveVault: the library on the left, a game's hero and its save history as a timeline, deduplication and changes on the right" width="900"></picture></p>
 
-More, in both themes, in [docs/images/screenshots](docs/images/screenshots).
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/guard-dark.png"><img src="docs/images/screenshots/guard-light.png" alt="SaveVault: the Corruption Guard with flagged and trusted snapshots" width="440"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/storage-dark.png"><img src="docs/images/screenshots/storage-light.png" alt="SaveVault: storage size, deduplication, checks and cleanup" width="440"></picture></p>
+
+Every view in both themes is in [docs/images/screenshots](docs/images/screenshots).
+
+## Quick start
+
+Download the installer for your system from the [latest release](https://github.com/DamTchorzewski/game-save-backup/releases/latest):
+
+- **Windows:** `…-win-x64-Setup.exe`.
+- **Linux and the Steam Deck:** `…-linux-x64.AppImage`.
+
+Then open SaveVault: its first run finds your games. Details, checksums and the Steam Deck steps:
+[docs/installation.md](docs/installation.md).
+
+From source:
+
+```bash
+git clone https://github.com/DamTchorzewski/game-save-backup && cd game-save-backup
+pnpm install && dotnet run --project src/SaveVault.Desktop
+```
+
+Requirements: .NET 10 SDK (`global.json`), Node 22 (`.nvmrc`) and pnpm 11 (`packageManager`) for the scripts and hooks.
 
 ## Scripts
 
