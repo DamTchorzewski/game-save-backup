@@ -251,6 +251,10 @@ public sealed partial class GameViewModel : ObservableObject
         ActiveProfile = profiles.FirstOrDefault(p => p.IsActive)?.Name ?? GameProfile.Default;
         var shown = ShownProfile is { } name && profiles.Any(p => p.Name == name) ? name : null;
         ShownProfile = shown;
+
+        // Everything read from the store comes first: the page never shows a history without its numbers.
+        RetentionText = Format.Retention(await _store.RetentionAsync(Key, TargetProfile, CancellationToken.None));
+        Footprint = await _store.FootprintAsync(Key, CancellationToken.None);
         Profiles.Clear();
         Profiles.Add(new ProfileChip(null, all.Count, false, shown is null, ShowProfileCommand));
         foreach (var profile in profiles)
@@ -277,8 +281,6 @@ public sealed partial class GameViewModel : ObservableObject
         OnPropertyChanged(nameof(SwitchText));
         OnPropertyChanged(nameof(TargetProfile));
         OnPropertyChanged(nameof(CanDeleteShown));
-        RetentionText = Format.Retention(await _store.RetentionAsync(Key, TargetProfile, CancellationToken.None));
-        Footprint = await _store.FootprintAsync(Key, CancellationToken.None);
         OnPropertyChanged(nameof(SnapshotCount));
         OnPropertyChanged(nameof(HasSnapshots));
         OnPropertyChanged(nameof(Flagged));
