@@ -37,9 +37,20 @@ public sealed class WatcherEngineTests : IDisposable
 
     private string Exe => Path.Combine(_root, "games", "Ember Saga", "ember.exe");
 
+    private readonly List<string> _syncs = [];
+
+    private bool SyncFails { get; set; }
+
     private WatcherEngine Engine() => new(_paths, () => new OneGame(_game),
         (vault, guard) => new VaultSaveStore(vault, new Storage.VaultOptions { Time = _time }, guard),
-        _processes, _notifier, _time, NullLogger<WatcherEngine>.Instance);
+        _processes, _notifier, _time, NullLogger<WatcherEngine>.Instance,
+        (vault, target, _) =>
+        {
+            _syncs.Add(target.Location);
+            return SyncFails
+                ? Task.FromException<Storage.Sync.SyncResult>(new IOException("offline"))
+                : Task.FromResult(new Storage.Sync.SyncResult(3, 0, 0, 0, 100, 0, 1));
+        });
 
     private async Task Poll(WatcherEngine engine, TimeSpan after)
     {
@@ -116,6 +127,33 @@ public sealed class WatcherEngineTests : IDisposable
         second.WriteStatus(_time.GetUtcNow());
 
         Assert.Contains(new WatcherStatusFile(_paths.WatcherStatus).Load()!.Activity, a => a.Kind == ActivityKind.BackedUp);
+    }
+
+    [Fact]
+    public async Task A_backup_is_synced_to_the_cloud_and_a_failed_sync_is_retried_later()
+    {
+        new SettingsFile(_paths.Settings).Save(new AppSettings
+        {
+            Cloud = new Cloud.CloudTarget(Cloud.CloudKind.Folder, "/mnt/nas/SaveVault", Guid.NewGuid()),
+        });
+        var engine = Engine();
+        await engine.StartAsync(Ct);
+        SyncFails = true;
+
+        await PlayAndClose(engine);
+        Assert.Single(_syncs);
+        Assert.Equal(ActivityKind.SyncFailed, new WatcherStatusFile(_paths.WatcherStatus).Load()!.Activity[0].Kind);
+
+        SyncFails = false;
+        await Poll(engine, TimeSpan.FromMinutes(5));
+        Assert.Single(_syncs); // not yet: retries wait 15 minutes
+        await Poll(engine, TimeSpan.FromMinutes(11));
+        Assert.Equal(2, _syncs.Count);
+        engine.WriteStatus(_time.GetUtcNow());
+        Assert.Equal(ActivityKind.Synced, new WatcherStatusFile(_paths.WatcherStatus).Load()!.Activity[0].Kind);
+
+        await Poll(engine, TimeSpan.FromMinutes(30));
+        Assert.Equal(2, _syncs.Count); // nothing new to sync
     }
 
     private async Task PlayAndClose(WatcherEngine engine)

@@ -24,8 +24,11 @@ public sealed partial class WatcherEngine(
     IProcessList processes,
     INotifier notifier,
     TimeProvider time,
-    ILogger<WatcherEngine> logger)
+    ILogger<WatcherEngine> logger,
+    Func<string, Cloud.CloudTarget, CancellationToken, Task<Storage.Sync.SyncResult>>? sync = null)
 {
+    private static readonly TimeSpan SyncRetryEvery = TimeSpan.FromMinutes(15);
+
     private static readonly TimeSpan RescanEvery = TimeSpan.FromHours(1);
     private static readonly TimeSpan HeartbeatEvery = TimeSpan.FromMinutes(5);
 
@@ -40,6 +43,8 @@ public sealed partial class WatcherEngine(
     private DateTimeOffset _scanned;
     private DateTimeOffset _heartbeat;
     private DateTimeOffset _started;
+    private bool _syncDue;
+    private DateTimeOffset _syncTried;
 
     public TimeSpan PollInterval => _settings.ToWatcherOptions().PollInterval;
 
@@ -83,9 +88,38 @@ public sealed partial class WatcherEngine(
             }
         }
 
+        // Sync after backups, and retry a failed sync now and then, never while a game runs.
+        if (_syncDue && !Playing.Any() && (events.Count > 0 || now - _syncTried >= SyncRetryEvery))
+        {
+            await SyncAsync(now, cancellationToken).ConfigureAwait(false);
+        }
+
         if (events.Count > 0 || now - _heartbeat >= HeartbeatEvery)
         {
             WriteStatus(now);
+        }
+    }
+
+    private async Task SyncAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        _syncTried = now;
+        if (sync is null || _settings.Cloud is not { } target || !_settings.SyncAfterBackup)
+        {
+            _syncDue = false;
+            return;
+        }
+
+        try
+        {
+            var result = await sync(_settings.VaultFolder ?? paths.DefaultVault, target, cancellationToken).ConfigureAwait(false);
+            _syncDue = false;
+            Record(ActivityKind.Synced, "Cloud", result.Uploaded == 0 && result.Downloaded == 0
+                ? "Up to date."
+                : $"Synced: {result.Uploaded} up, {result.Downloaded} down.");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Record(ActivityKind.SyncFailed, "Cloud", $"The sync failed and will be retried: {ex.Message}");
         }
     }
 
@@ -99,6 +133,8 @@ public sealed partial class WatcherEngine(
             {
                 return;
             }
+
+            _syncDue = true;
 
             if (result.Snapshot.Guard == GuardVerdict.Suspicious)
             {

@@ -35,7 +35,7 @@ public static class CliApp
 
         var root = new RootCommand("SaveVault: versioned, deduplicated backups of game saves.");
         root.Options.Add(vaultOption);
-        var context = new CliContext(vaultOption, output, error, scanner);
+        var context = new CliContext(vaultOption, output, error, scanner, appPaths);
         root.Subcommands.Add(VaultCommands.Build(context));
         root.Subcommands.Add(GamesCommand.Build(context));
         root.Subcommands.Add(BackupCommand.Build(context));
@@ -46,6 +46,7 @@ public static class CliApp
         root.Subcommands.Add(MaintenanceCommands.BuildForget(context));
         root.Subcommands.Add(MaintenanceCommands.BuildPrune(context));
         root.Subcommands.Add(MaintenanceCommands.BuildCheck(context));
+        root.Subcommands.Add(CloudCommands.Build(context));
 
         var parsed = root.Parse(args);
         return await parsed.InvokeAsync(new InvocationConfiguration { Output = output, Error = error },
@@ -58,7 +59,8 @@ internal sealed record CliContext(
     Option<string> VaultOption,
     TextWriter Output,
     TextWriter Error,
-    Func<ScanGames> Scanner)
+    Func<ScanGames> Scanner,
+    AppPaths Paths)
 {
     public Vault OpenVault(ParseResult result) => Vault.Open(result.GetValue(VaultOption)!);
 
@@ -82,6 +84,16 @@ internal sealed record CliContext(
             return CliApp.Error;
         }
         catch (UnauthorizedAccessException ex)
+        {
+            await Error.WriteLineAsync($"error: {ex.Message}").ConfigureAwait(false);
+            return CliApp.Error;
+        }
+        catch (HttpRequestException ex)
+        {
+            await Error.WriteLineAsync($"error: {ex.Message}").ConfigureAwait(false);
+            return CliApp.Error;
+        }
+        catch (InvalidDataException ex)
         {
             await Error.WriteLineAsync($"error: {ex.Message}").ConfigureAwait(false);
             return CliApp.Error;

@@ -20,6 +20,15 @@ public sealed record AppPaths(string Data, string Cache)
     /// <summary>The user's own games and save paths, in the Ludusavi manifest format (docs/game-detection.md).</summary>
     public string CustomGames => Path.Combine(Data, "custom-games.yaml");
 
+    /// <summary>The last cloud sync: when, what, and the error if it failed.</summary>
+    public string CloudStatus => Path.Combine(Data, "cloud.json");
+
+    /// <summary>The cloud vault key, protected for this user (DPAPI on Windows, owner-only file on Linux).</summary>
+    public string CloudKey => Path.Combine(Data, "cloud.key");
+
+    /// <summary>Tools SaveVault downloads on first use (rclone), each in a folder named by version.</summary>
+    public string Tools => Path.Combine(Data, "tools");
+
     /// <summary>The OS locations: %APPDATA% / %LOCALAPPDATA% on Windows, the XDG folders on Linux.</summary>
     public static AppPaths ForCurrentUser()
     {

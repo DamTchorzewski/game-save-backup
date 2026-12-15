@@ -12,6 +12,8 @@ public enum ActivityKind
     BackedUp,
     Suspicious,
     Failed,
+    Synced,
+    SyncFailed,
 }
 
 public sealed record WatcherActivity(DateTimeOffset Time, ActivityKind Kind, string Title, string Message,
