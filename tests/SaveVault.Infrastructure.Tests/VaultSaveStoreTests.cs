@@ -1,6 +1,7 @@
 using SaveVault.Application.Games;
 using SaveVault.Application.Saves;
 using SaveVault.Domain.Games;
+using SaveVault.Domain.Guard;
 using SaveVault.Infrastructure.Saves;
 using SaveVault.Storage;
 
@@ -154,6 +155,51 @@ public sealed class VaultSaveStoreTests : IDisposable
     {
         Assert.Equal(VaultSaveStore.RootName("/a/b"), VaultSaveStore.RootName("/a/b/"));
         Assert.NotEqual(VaultSaveStore.RootName("/a/b"), VaultSaveStore.RootName("/a/c"));
+    }
+
+    [Fact]
+    public async Task The_guard_flags_a_zeroed_save_keeps_it_and_compares_the_next_one_with_the_last_good()
+    {
+        File.WriteAllBytes(Path.Combine(Folder, "slot1.sav"), [.. "GVAS"u8, .. new byte[200_000].Select((_, i) => (byte)(i % 251))]);
+        var good = await _store.BackupAsync(Game, SnapshotReason.Automatic, Ct);
+        Assert.Equal(GuardVerdict.Good, good.Snapshot.Guard);
+
+        File.WriteAllBytes(Path.Combine(Folder, "slot1.sav"), new byte[200_004]);
+        var zeroed = await _store.BackupAsync(Game, SnapshotReason.Automatic, Ct);
+        Assert.Equal(GuardVerdict.Suspicious, zeroed.Snapshot.Guard);
+        Assert.Contains(zeroed.Snapshot.GuardFindings, f => f.Rule == GuardRule.ZeroFilled);
+
+        // Still zeroed: compared with the last good snapshot, not with the flagged one, so it stays flagged.
+        Write("Saves/slot2.sav", "another slot");
+        var again = await _store.BackupAsync(Game, SnapshotReason.Automatic, Ct);
+        Assert.Equal(GuardVerdict.Suspicious, again.Snapshot.Guard);
+
+        var events = await _store.GuardEventsAsync(Ct);
+        Assert.Equal([again.Snapshot.Id, zeroed.Snapshot.Id], events.Select(e => e.Snapshot.Id));
+        Assert.All(events, e => Assert.Equal("Hollow Depths", e.Title));
+
+        await _store.AcceptAsync(again.Snapshot.Id, Ct);
+        var history = await _store.ListAsync(GameKey.Of(Game), Ct);
+        Assert.Equal(GuardVerdict.Accepted, history[0].Guard);
+        Assert.Equal(GuardVerdict.Suspicious, history[1].Guard);
+        Assert.True(history[0].IsTrusted);
+
+        // The accepted snapshot is the new baseline: the same files are good now.
+        Write("Saves/slot2.sav", "another slot, saved again");
+        var next = await _store.BackupAsync(Game, SnapshotReason.Automatic, Ct);
+        Assert.Equal(GuardVerdict.Good, next.Snapshot.Guard);
+    }
+
+    [Fact]
+    public async Task A_truncated_save_is_flagged_against_a_snapshot_taken_before_the_guard_existed()
+    {
+        File.WriteAllBytes(Path.Combine(Folder, "slot1.sav"), new byte[300_000].Select((_, i) => (byte)(1 + (i % 200))).ToArray());
+        await _store.BackupAsync(Game, SnapshotReason.Manual, Ct);
+        File.WriteAllBytes(Path.Combine(Folder, "slot1.sav"), [1, 2, 3]);
+
+        var cut = await _store.BackupAsync(Game, SnapshotReason.Manual, Ct);
+
+        Assert.Contains(cut.Snapshot.GuardFindings, f => f.Rule == GuardRule.Truncated && f.File!.EndsWith("/slot1.sav", StringComparison.Ordinal));
     }
 
     private void Write(string relative, string text)

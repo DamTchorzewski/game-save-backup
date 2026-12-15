@@ -49,4 +49,10 @@ public interface ISaveStore
 
     /// <summary>Removes data no snapshot uses any more.</summary>
     Task<CleanupResult> CleanupAsync(CancellationToken cancellationToken);
+
+    /// <summary>Snapshots the Corruption Guard flagged (and those the user accepted since), newest first.</summary>
+    Task<IReadOnlyList<GuardEvent>> GuardEventsAsync(CancellationToken cancellationToken);
+
+    /// <summary>Marks a flagged snapshot as good: it counts as the last good one again.</summary>
+    Task AcceptAsync(string snapshotId, CancellationToken cancellationToken);
 }

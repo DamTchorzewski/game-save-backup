@@ -100,6 +100,12 @@ one Zstandard frame of UTF-8 JSON:
 }
 ```
 
+SaveVault's own `meta` keys: `game`, `title`, `reason` (`manual`, `automatic`, `safety`), `root.<name>` and
+`kind.<name>` (where a root came from, `dir` or `file`), and the Corruption Guard's `guard` (`good`, `suspicious`),
+`guard.findings` (one finding per line: rule, file, message, tab-separated) and `guard.fp` (one fingerprint per line:
+size, first 8 bytes in hex, `1` if zero-filled, root/path). Snapshots the user marked as good are listed, one id per
+line, in `guard/accepted` at the top of the vault; the store's own code never reads that folder.
+
 A reader ignores unknown properties. A restore refuses any path that is rooted, has a `..` or empty segment, or would
 resolve outside its target folder, whatever the snapshot says.
 
