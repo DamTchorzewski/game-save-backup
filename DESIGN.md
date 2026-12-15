@@ -49,7 +49,8 @@ the primary button is lime with near-black text.
 ## Type, space, shape
 
 - **Inter** (UI) and **JetBrains Mono** (hashes, sizes), embedded as Avalonia font resources; the title in the hero may
-  use **Space Grotesk**.
+  use **Space Grotesk**. JetBrains Mono 2.304 (Regular, Medium, SemiBold) and Space Grotesk 2.0.0 (Medium, Bold) are
+  in `src/SaveVault.Desktop/Assets/Fonts`, each with its `OFL.txt`; they come from the official GitHub releases.
 - 4 px grid; radius 6 / 12 / 16; focus visuals thick (2 px lime) for gamepad and keyboard; hit targets ≥ 40 px, ≥ 48 px
   in the Deck layout.
 - Motion: Avalonia transitions 150–200 ms; timeline nodes ease in; no motion while a game is running.

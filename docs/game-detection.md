@@ -38,6 +38,9 @@ savevault-cli games --installed-only
 | Heroic               | Windows/Linux | `legendaryConfig/legendary/installed.json` (Epic), `gog_store/installed.json` (GOG), `GamesConfig/<app>.json` (Wine/Proton prefix) |
 | Legendary            | Windows/Linux | `~/.config/legendary/installed.json`                                                                                               |
 | Lutris               | Linux         | `pga.db` table `games` (installed rows), `games/<configpath>.yml` (`game.prefix`)                                                  |
+| Ubisoft Connect      | Windows       | registry `HKLM\SOFTWARE\WOW6432Node\Ubisoft\Launcher\Installs\<id>` (`InstallDir`); the launcher folder is the root                |
+| EA app               | Windows       | `__Installer/installerdata.xml` in each folder of `Program Files/EA Games` and the download folder set in the app                  |
+| Xbox / Game Pass     | Windows       | `.GamingRoot` on each fixed drive (library folders), `<library>/<game>/Content/MicrosoftGame.config` (name, package)               |
 | Custom               | both          | `custom-games.yaml` in the data folder (below)                                                                                     |
 
 Steam is looked for in the registry (`SteamPath`) and `C:\Program Files (x86)\Steam` on Windows, and in
@@ -45,8 +48,10 @@ Steam is looked for in the registry (`SteamPath`) and `C:\Program Files (x86)\St
 folders. A folder reached through two links is read once. Proton, the Steam Linux Runtime and the Steamworks
 redistributables are tools, not games, and are left out.
 
-Xbox / Game Pass, Ubisoft Connect and the EA app come in M6 ([plan.md](plan.md)). Saves kept in the Windows registry
-(the manifest's `registry` section) are not backed up yet.
+Many Xbox / Game Pass games keep their saves in the Xbox app's containers
+(`%LOCALAPPDATA%/Packages/<package>/SystemAppData/wgs`). SaveVault finds those games and backs up the save paths the
+manifest gives, but it does not open or rename the containers, so such a backup is restored to the same machine and
+account. Saves kept in the Windows registry (the manifest's `registry` section) are not backed up yet.
 
 ## Placeholders
 

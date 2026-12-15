@@ -10,7 +10,7 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
 | M3  | desktop UI                                              | done        |
 | M4  | Corruption Guard, watcher, schedules, tray              | done        |
 | M5  | encryption and cloud sync                               | done        |
-| M6  | profiles, more launchers                                | not started |
+| M6  | profiles, more launchers                                | done        |
 | M7  | installers, README, `v1.0.0`                            | not started |
 
 ## Works
@@ -21,7 +21,7 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
   crash-point and corruption tests; 100 versions of a 2 MiB save take 3.4 MiB ([benchmarks.md](benchmarks.md)).
 - Game detection ([game-detection.md](game-detection.md)): the Ludusavi manifest downloaded and cached (ETag, once a
   day, offline fallback); Steam (all libraries, Proton prefixes), Epic, GOG (registry), Heroic (Epic and GOG, prefixes),
-  Legendary, Lutris (Wine prefixes) and custom games in `custom-games.yaml`; saves of uninstalled games; a full scan of
+  Legendary, Lutris (Wine prefixes), Ubisoft Connect, the EA app, Xbox / Game Pass and custom games in `custom-games.yaml`; saves of uninstalled games; a full scan of
   the 52,542-game manifest in about 2 s. Fixture tests per launcher run on Linux and, for the adapters, on Windows.
 - The desktop app (`SaveVault`, [DESIGN.md](../DESIGN.md), [ADR 0006](adr/0006-desktop-ui-stack-and-design-tokens.md)):
   first run (what was found, where the vault goes), the library with search and filters, a game page with a hero, four
@@ -46,18 +46,22 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
   - two-way sync as a union of immutable files, prunes followed safely, and a stop when the cloud looks emptied;
   - sync after every backup (the app and the watcher) with retries;
   - a setup wizard, a settings card, the game page's cloud card, and `savevault-cli cloud`.
+- Profiles ([profiles.md](profiles.md), [ADR 0009](adr/0009-profiles-as-snapshot-metadata-with-a-journaled-switch.md)):
+  several lines of saves per game, each with its own history and guard baseline; a new profile starts from the save on
+  disk; switching keeps the current save, then restores the other profile in one journaled step, tested by cutting it
+  at every write point; chips and profile labels in the timeline.
+- Embedded fonts: Inter, JetBrains Mono 2.304 and Space Grotesk 2.0.0 (SIL OFL 1.1, licenses next to the files).
 - `savevault-cli`: `vault init|stats|repair`, `games`, `backup`, `snapshots`, `show`, `diff`, `restore` (with a safety
   snapshot), `forget`, `prune`, `check [--read-data]`.
 
 ## Not yet
 
 - Saves kept in the Windows registry (the manifest's `registry` rules) are found by the manifest but not backed up.
-- Xbox / Game Pass, Ubisoft Connect and the EA app detectors (M6).
+- Xbox app save containers are backed up as files but not opened or renamed ([game-detection.md](game-detection.md)).
 - `backup --game` in the CLI: the desktop app backs up detected games; the CLI still takes folders.
-- In the app: profiles and branches in the timeline (M6);
-  launcher cover art; a Deck layout below 1280 px wide and an SDL2 controller layer.
+- Profiles in the CLI; renaming or deleting a profile; retention per profile.
+- In the app: launcher cover art; a Deck layout below 1280 px wide and an SDL2 controller layer.
 - Windows toast notifications (with the installer, M7); format-specific save checks in the guard.
-- Embedded JetBrains Mono / Space Grotesk fonts (waits for the owner's go to download them; a fallback chain is used).
 
 ## Waits for the owner
 

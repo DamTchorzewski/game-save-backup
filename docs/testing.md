@@ -62,4 +62,13 @@ SAVEVAULT_SCREENSHOTS=1 dotnet test --project tests/SaveVault.Desktop.Tests -c R
 SAVEVAULT_RCLONE_TESTS=1 dotnet test --project tests/SaveVault.Infrastructure.Tests
 ```
 
+## Profiles
+
+- **Store.** `Infrastructure.Tests/ProfileTests` covers new profiles, the switch, the per-profile guard baseline, and
+  restores across profiles. Its crash-in-the-middle fixture first records every fault point a switch passes. It then
+  repeats the switch, cut at each point in turn. Each time it checks that the disk holds exactly one profile's save,
+  that the active profile names it, and that both saves still switch back.
+- **App.** `Desktop.Tests/ProfileTests` creates a profile, filters the timeline and switches back through the view
+  model. `FontTests` checks the embedded fonts load from the app, not from the machine.
+
 Avalonia.Headless.XUnit 12.2 is built against xUnit v3 3.2, so this one project pins `xunit.v3.mtp-v2` to 3.2.2.
