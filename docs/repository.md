@@ -2,7 +2,7 @@
 
 What is set by hand on GitHub for `DamTchorzewski/game-save-backup`: the About box, the topics and the settings of
 `reops/standards/github-settings.md` plus `open-source.md`. A setting cannot live in the repository's files, so this
-is the owner's checklist; tick a line when it is done. Status as of 2026-12-15.
+is the owner's checklist; tick a line when it is done. Status as of 2026-12-16.
 
 ## About
 
@@ -24,8 +24,8 @@ gh repo edit DamTchorzewski/game-save-backup \
 
 ## Visibility
 
-**Private** until the launch checklist of `open-source.md` is complete ([status.md](status.md)). Then: Settings →
-General → Danger Zone → Change visibility → Public, and add the repository to the `DamTchorzewski` profile README.
+**Public** since the `v1.0.0` launch on 2026-12-15 ([status.md](status.md)). The owner adds the repository to the
+`DamTchorzewski` profile README.
 
 ## Checklist (owner)
 
@@ -53,11 +53,13 @@ private repository.
 
 ### At the launch (after the switch to public)
 
-- [ ] **Fork pull requests**: approval needed to run workflows for first-time contributors (refused while private).
-- [ ] **Secret scanning** and **push protection** (refused while private).
-- [ ] **Pull request creation**: _All users_.
-- [ ] **Discussions** on (categories Announcements, Q&A, Ideas, Show and tell).
-- [ ] **Private vulnerability reporting** and **CodeQL default setup** (C#, GitHub Actions).
+Applied on 2026-12-15, right after the switch to public.
+
+- [x] **Fork pull requests**: approval needed to run workflows for first-time contributors.
+- [x] **Secret scanning** and **push protection**.
+- [x] **Pull request creation**: _All users_.
+- [x] **Discussions** on (categories Announcements, Q&A, Ideas, Show and tell).
+- [x] **Private vulnerability reporting** and **CodeQL default setup** (C#, GitHub Actions).
 - [ ] **Social preview**: Settings → General → Social preview → `docs/images/social-preview.png` (1280 × 640).
 
 ## Required checks, by name

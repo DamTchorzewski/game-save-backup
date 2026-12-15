@@ -1,18 +1,20 @@
 # Status
 
-What works, what waits and what is missing, milestone by milestone ([plan.md](plan.md)). As of 2026-12-15.
+What works, what waits and what is missing, milestone by milestone ([plan.md](plan.md)). As of 2026-12-16.
 
-| #   | Milestone                                               | State                         |
-| --- | ------------------------------------------------------- | ----------------------------- |
-| M0  | bootstrap: solution, tooling, CI, community files, ADRs | done                          |
-| M1  | chunk store                                             | done                          |
-| M2  | game detection                                          | done                          |
-| M3  | desktop UI                                              | done                          |
-| M4  | Corruption Guard, watcher, schedules, tray              | done                          |
-| M5  | encryption and cloud sync                               | done                          |
-| M6  | profiles, more launchers                                | done                          |
-| M7  | installers, README, `v1.0.0`                            | prepared; waits for the owner |
-| M8  | complete 1.0: art, registry, Xbox, CLI, Deck, gamepad   | done                          |
+**Released 1.0.0** on 2026-12-15: tag `v1.0.0` on `main`, installers on the Releases page, repository public.
+
+| #   | Milestone                                               | State                |
+| --- | ------------------------------------------------------- | -------------------- |
+| M0  | bootstrap: solution, tooling, CI, community files, ADRs | done                 |
+| M1  | chunk store                                             | done                 |
+| M2  | game detection                                          | done                 |
+| M3  | desktop UI                                              | done                 |
+| M4  | Corruption Guard, watcher, schedules, tray              | done                 |
+| M5  | encryption and cloud sync                               | done                 |
+| M6  | profiles, more launchers                                | done                 |
+| M7  | installers, README, `v1.0.0`                            | done; released 1.0.0 |
+| M8  | complete 1.0: art, registry, Xbox, CLI, Deck, gamepad   | done                 |
 
 ## Works
 
@@ -86,26 +88,25 @@ sharing saves between people, moving an Xbox save to another account automatical
 
 ## Launch checklist
 
-From `standards/open-source.md`, as of 2026-12-15.
+From `standards/open-source.md`, as of 2026-12-16.
 
-- [ ] `v1.0.0` released through `release.yml`; CI green on `main`; no open `blocker` issue. The release PR is
-      prepared; it is merged and tagged after the owner's go.
+- [x] `v1.0.0` released through `release.yml` from the tag on `main` (release PR #10, merged with the owner's go).
 - [x] README with banner, badges, hero GIF, features, a comparison table and a quick start; the downloads it points to
       appear with the release.
 - [x] `docs/`: architecture, ADRs 0001–0012, installation, privacy, status, configuration (in the app's settings).
 - [x] community files and issue forms in `.github/`; labels, rulesets and the other settings applied on 2026-12-15
       ([repository.md](repository.md)).
-- [ ] social preview upload (`docs/images/social-preview.png` is ready) and Discussions on, at the launch. About and
-      Wiki off are done.
-- [ ] security: Dependabot alerts and security updates are on; secret scanning, push protection, Private vulnerability
-      reporting and CodeQL at the launch (GitHub refuses the first two on a private repository). `dotnet list package --vulnerable`
+- [x] About, Wiki off, Discussions on.
+- [ ] social preview upload (`docs/images/social-preview.png` is ready): the owner uploads it by hand.
+- [x] security: Dependabot alerts and security updates, secret scanning, push protection, Private vulnerability
+      reporting and CodeQL default setup are on. `dotnet list package --vulnerable`
       and `pnpm audit --prod` are clean. Dependabot is configured. CI runs gitleaks over the whole history on every
       pull request.
 - [x] release binaries with checksums (`release.yml`). There is no package registry: a desktop app has no image.
-- [ ] the owner switches the repository to Public, then adds it to the profile README.
+- [x] the repository is public (2026-12-15).
+- [ ] the owner adds it to the profile README.
 
 ## Waits for the owner
 
-- The launch settings of [repository.md](repository.md), which wait for the switch to public.
-- Testing on a real Steam Deck before `v1.0.0`.
-- Switching the repository to public at the launch.
+- The social preview upload and the profile README entry.
+- A test on real Steam Deck hardware.
