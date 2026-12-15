@@ -10,6 +10,7 @@ How the tests are organised and run. The scripts are in the root `package.json`;
 | `SaveVault.Storage.Tests`        | the chunk store: unit tests, FsCheck property tests, crash and corruption tests |
 | `SaveVault.Cli.Tests`            | `savevault-cli` end to end in a temp folder                                     |
 | `SaveVault.Infrastructure.Tests` | adapters against fixtures (launcher files, manifest samples, a temp directory)  |
+| `SaveVault.Desktop.Tests`        | view models and the real window headless (Avalonia.Headless), token contrast    |
 | `SaveVault.Architecture.Tests`   | the dependency rule (NetArchTest)                                               |
 
 - xUnit v3 on Microsoft.Testing.Platform (`global.json` selects it for `dotnet test`); plain `Assert`.
@@ -34,3 +35,19 @@ The store is where a bug loses saves, so its tests go further than examples:
 | `PruneTests`         | space is freed; 100 versions of a slowly changing save cost little more than one                                                                                                                                                   |
 
 Throughput and deduplication ratios: [benchmarks.md](benchmarks.md).
+
+## The desktop app
+
+`SaveVault.Desktop.Tests` starts the real `App` (styles, tokens, templates) on Avalonia's headless platform, drawn with
+Skia. The tests open the window over a real vault in a temp folder filled with fictional games, then press keys and
+check the view models: the first run, the library, arrow keys and search, Ctrl+B, the theme switch, restore with its
+preview and safety snapshot, the storage page. `TokenContrastTests` checks the palette's contrast in both themes.
+
+The same tests render the library, storage, settings and first run at 1280 × 800 in both themes. To refresh the
+screenshots in `docs/images/screenshots`:
+
+```bash
+SAVEVAULT_SCREENSHOTS=1 dotnet test --project tests/SaveVault.Desktop.Tests -c Release
+```
+
+Avalonia.Headless.XUnit 12.2 is built against xUnit v3 3.2, so this one project pins `xunit.v3.mtp-v2` to 3.2.2.

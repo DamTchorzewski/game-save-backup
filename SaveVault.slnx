@@ -15,6 +15,7 @@
     <Project Path="tests/SaveVault.Application.Tests/SaveVault.Application.Tests.csproj" />
     <Project Path="tests/SaveVault.Architecture.Tests/SaveVault.Architecture.Tests.csproj" />
     <Project Path="tests/SaveVault.Cli.Tests/SaveVault.Cli.Tests.csproj" />
+    <Project Path="tests/SaveVault.Desktop.Tests/SaveVault.Desktop.Tests.csproj" />
     <Project Path="tests/SaveVault.Domain.Tests/SaveVault.Domain.Tests.csproj" />
     <Project Path="tests/SaveVault.Infrastructure.Tests/SaveVault.Infrastructure.Tests.csproj" />
     <Project Path="tests/SaveVault.Storage.Tests/SaveVault.Storage.Tests.csproj" />

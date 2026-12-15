@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- View model tests with fakes, and the real views rendered headless (Avalonia.Headless, Skia). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SaveVault.Desktop\SaveVault.Desktop.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Avalonia.Headless.XUnit 12.2 is built against xunit.v3 3.2; 4.x removed a method its [AvaloniaFact] calls. -->
+    <PackageReference Include="xunit.v3.mtp-v2" VersionOverride="3.2.2" />
+    <PackageReference Include="Avalonia.Headless.XUnit" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The tokens are checked from the source file, so the test sees exactly what ships. -->
+    <None Include="..\..\src\SaveVault.Desktop\Themes\Tokens.axaml" Link="Tokens.axaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

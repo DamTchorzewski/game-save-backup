@@ -1,0 +1,119 @@
+using Microsoft.Extensions.Time.Testing;
+
+using SaveVault.Application.Games;
+using SaveVault.Desktop.Services;
+using SaveVault.Desktop.ViewModels;
+using SaveVault.Domain.Games;
+using SaveVault.Infrastructure.Platform;
+using SaveVault.Infrastructure.Saves;
+using SaveVault.Storage;
+
+namespace SaveVault.Desktop.Tests;
+
+/// <summary>A scan that always finds the same games.</summary>
+internal sealed class FakeScanner(IReadOnlyList<DetectedGame> games) : IGameScanner
+{
+    public int Runs { get; private set; }
+
+    public Task<ScanResult> RunAsync(ScanOptions options, CancellationToken cancellationToken)
+    {
+        Runs++;
+        return Task.FromResult(new ScanResult(games, [], 52_000, TimeSpan.FromMilliseconds(5)));
+    }
+}
+
+/// <summary>Answers every question with <see cref="Answer"/> and remembers what was asked.</summary>
+internal sealed class FakeDialogs : IDialogs
+{
+    public bool Answer { get; set; } = true;
+
+    public List<RestorePreview> Restores { get; } = [];
+
+    public List<string> Questions { get; } = [];
+
+    public Task<bool> ConfirmRestoreAsync(RestorePreview preview)
+    {
+        Restores.Add(preview);
+        return Task.FromResult(Answer);
+    }
+
+    public Task<bool> ConfirmAsync(string title, string message, string confirm)
+    {
+        Questions.Add(title);
+        return Task.FromResult(Answer);
+    }
+}
+
+/// <summary>
+/// A throw-away home for one test: app data, a vault, and save folders of fictional games (DESIGN.md: no real game
+/// names or art in tests and screenshots).
+/// </summary>
+internal sealed class Sandbox : IDisposable
+{
+    public static readonly DateTimeOffset Now = new(2026, 12, 15, 19, 30, 0, TimeSpan.Zero);
+
+    public Sandbox()
+    {
+        Root = Path.Combine(Path.GetTempPath(), "savevault-ui-" + Guid.NewGuid().ToString("N")[..10]);
+        Directory.CreateDirectory(Root);
+        Paths = new AppPaths(Path.Combine(Root, "data"), Path.Combine(Root, "cache"));
+    }
+
+    public string Root { get; }
+
+    public AppPaths Paths { get; }
+
+    public FakeTimeProvider Time { get; } = new(Now.AddDays(-10));
+
+    public FakeDialogs Dialogs { get; } = new();
+
+    public List<DetectedGame> Games { get; } = [];
+
+    public VaultSaveStore OpenStore(string vault) => new(vault, new VaultOptions { Time = Time });
+
+    /// <summary>A game whose save folder holds <paramref name="files"/> (name → size in bytes).</summary>
+    public DetectedGame AddGame(string title, string launcher, IReadOnlyDictionary<string, int> files,
+        string? prefix = null)
+    {
+        var folder = Path.Combine(Root, "saves", title.Replace(' ', '_'));
+        Directory.CreateDirectory(folder);
+        var seed = title.Length;
+        foreach (var (name, size) in files)
+        {
+            var bytes = new byte[size];
+            new Random(seed++).NextBytes(bytes);
+            File.WriteAllBytes(Path.Combine(folder, name), bytes);
+        }
+
+        var game = new DetectedGame(title,
+            new InstalledGame(title, launcher == "Steam" ? Domain.Games.Store.Steam : Domain.Games.Store.Other, launcher, null,
+                "/games/" + title.Replace(' ', '-'), WinePrefix: prefix),
+            [new SaveLocation(folder.Replace('\\', '/'), SaveKind.Save, IsDirectory: true)]);
+        Games.Add(game);
+        return game;
+    }
+
+    /// <summary>Changes a few bytes of a save file, as a game does when it saves.</summary>
+    public static void Touch(DetectedGame game, string file, int at, string text)
+    {
+        var path = Path.Combine(game.Locations[0].Path, file);
+        using var stream = File.OpenWrite(path);
+        stream.Position = at;
+        stream.Write(System.Text.Encoding.UTF8.GetBytes(text));
+    }
+
+    /// <summary>The settings of a user who finished the first run.</summary>
+    public void FinishFirstRun() =>
+        new SettingsFile(Paths.Settings).Save(new AppSettings { FirstRunDone = true });
+
+    public void Dispose()
+    {
+        try
+        {
+            Directory.Delete(Root, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+    }
+}
