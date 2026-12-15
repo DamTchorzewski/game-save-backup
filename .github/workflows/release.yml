@@ -148,7 +148,9 @@ jobs:
         uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
         with:
           config: cliff.toml
-          args: --latest --strip header
+          # Everything since the last release. A pre-release tag is no release to git-cliff (tag_pattern), so its
+          # commits are listed as unreleased under its name.
+          args: ${{ contains(github.ref_name, '-') && format('--unreleased --tag {0} --strip header', github.ref_name) || '--latest --strip header' }}
         env:
           OUTPUT: artifacts/NOTES.md
 

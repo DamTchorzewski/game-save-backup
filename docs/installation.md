@@ -12,6 +12,9 @@ Every release on the [Releases page](https://github.com/DamTchorzewski/game-save
 
 Every build is self-contained: no .NET runtime to install.
 
+A release candidate (`v1.0.0-rc.1`) is marked as a pre-release and has the same files. It is built from the commit
+that becomes the release, so the app inside reports the release's version (`1.0.0`).
+
 ## Check the download
 
 The builds are not code-signed yet ([plan.md](plan.md#risks)). The checksums show that a file is the one the release
