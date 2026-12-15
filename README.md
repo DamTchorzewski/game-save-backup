@@ -27,6 +27,10 @@ Built and tested so far; the rest of 1.0 is in the [plan](docs/plan.md) and [sta
 - **Finds your games and their saves**: Steam (every library, Proton prefixes), Epic, GOG, Heroic, Legendary, Lutris
   and your own entries; saves of uninstalled games too; the whole 52,000-game manifest in about 2 s
   ([game detection](docs/game-detection.md)).
+- **Corruption Guard**: every backup is checked against the last good one (size drops, truncated, zero-filled or
+  damaged files); a damaged save is kept but flagged, never counted as good.
+- **Backs up when you stop playing**: a light background watcher sees games close (Proton included) and backs them up;
+  0.012 % CPU and no disk writes while you play ([watcher](docs/watcher.md)).
 - **Desktop app**: your library with each game's history as a timeline, one-click backup, restore with a preview of
   what changes, storage health and cleanup, dark and light themes, keyboard and controller friendly.
 - **CLI**: `savevault-cli games`, `backup`, `snapshots`, `diff`, `restore`, `forget`, `prune`, `check`.
@@ -121,6 +125,7 @@ as in the shared `reops/standards` (`git.md`, `workflows.md`, `dotnet.md`, `open
 | [docs/storage-format.md](docs/storage-format.md) | the on-disk format of the store       |
 | [docs/decisions.md](docs/decisions.md)           | index of the ADRs and other decisions |
 | [docs/testing.md](docs/testing.md)               | test projects and how to run them     |
+| [docs/watcher.md](docs/watcher.md)               | the background watcher and autostart  |
 | [docs/privacy.md](docs/privacy.md)               | every network call and what it sends  |
 | [docs/repository.md](docs/repository.md)         | GitHub settings (owner checklist)     |
 

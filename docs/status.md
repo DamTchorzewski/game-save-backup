@@ -8,7 +8,7 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
 | M1  | chunk store                                             | done        |
 | M2  | game detection                                          | done        |
 | M3  | desktop UI                                              | done        |
-| M4  | Corruption Guard, watcher, schedules, tray              | not started |
+| M4  | Corruption Guard, watcher, schedules, tray              | done        |
 | M5  | encryption and cloud sync                               | not started |
 | M6  | profiles, more launchers                                | not started |
 | M7  | installers, README, `v1.0.0`                            | not started |
@@ -29,6 +29,17 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
   changes of a snapshot and its deduplication; restore shows what will change and keeps a safety snapshot; storage
   (size, deduplication, quick and full check, cleanup); settings (theme, folders, credits); dark and light themes with
   tested contrast; keyboard shortcuts and arrow-key navigation for controllers. Headless UI tests and screenshots.
+- Corruption Guard ([ADR 0007](adr/0007-corruption-guard-and-polling-watcher.md)):
+  - every backup is compared with the game's last trusted snapshot (size drop, truncated, emptied or zero-filled
+    files, damaged headers, missing or unreadable files);
+  - a flagged snapshot is kept and marked, and is never used as the baseline;
+  - "Mark as good" lets the user accept it;
+  - the Guard page in the app, flags in the timeline and in the restore dialog.
+- The watcher ([watcher.md](watcher.md)): `savevault-watcher` sees games start and stop (Windows process table,
+  Linux `/proc`, Proton by command line) and backs up 20 s after exit, optionally while playing and on a schedule.
+  Autostart uses the `Run` key on Windows and a systemd user service on Linux. Measured at 0.012 % CPU with no disk
+  writes during play. The app shows its state and alerts, and has a tray icon (open, back up all, quit) and close to
+  tray.
 - `savevault-cli`: `vault init|stats|repair`, `games`, `backup`, `snapshots`, `show`, `diff`, `restore` (with a safety
   snapshot), `forget`, `prune`, `check [--read-data]`.
 
@@ -37,8 +48,9 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
 - Saves kept in the Windows registry (the manifest's `registry` rules) are found by the manifest but not backed up.
 - Xbox / Game Pass, Ubisoft Connect and the EA app detectors (M6).
 - `backup --game` in the CLI: the desktop app backs up detected games; the CLI still takes folders.
-- In the app: Corruption Guard and cloud cards show that these are not on yet (M4, M5); profiles and branches in the
-  timeline (M6); launcher cover art; a Deck layout below 1280 px wide and an SDL2 controller layer.
+- In the app: the cloud card says cloud copies are not on yet (M5); profiles and branches in the timeline (M6);
+  launcher cover art; a Deck layout below 1280 px wide and an SDL2 controller layer.
+- Windows toast notifications (with the installer, M7); format-specific save checks in the guard.
 - Embedded JetBrains Mono / Space Grotesk fonts (waits for the owner's go to download them; a fallback chain is used).
 
 ## Waits for the owner
