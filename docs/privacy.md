@@ -13,4 +13,8 @@ on by default.
 Game detection reads the launchers' files on this machine only (docs/game-detection.md); nothing about your games leaves
 it. Cloud sync sends only to the place you chose, only after you set it up, and only ciphertext: the cloud learns how
 many files there are and their sizes, not what they hold. rclone runs on 127.0.0.1 with a random login for the length of
-a sync. Calls that come with later milestones are added here in the same pull request (the update check).
+a sync.
+
+The installers (Velopack, [ADR 0010](adr/0010-velopack-installers-without-an-update-check.md)) add no network call:
+there is no automatic update check. A new version is installed by downloading it from the Releases page. A call added
+later is listed here in the same pull request.
