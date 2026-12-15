@@ -159,6 +159,55 @@ public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = nul
         }, cancellationToken);
     }
 
+    public Task<StorageFootprint> FootprintAsync(string gameKey, CancellationToken cancellationToken) =>
+        Task.Run(() =>
+        {
+            if (!Vault.Exists(VaultPath))
+            {
+                return StorageFootprint.Empty;
+            }
+
+            using var vault = Vault.Open(VaultPath, options);
+            var footprint = vault.MeasureFootprint(History(vault, gameKey).Select(e => e.Id));
+            return new StorageFootprint(footprint.Logical, footprint.Stored);
+        }, cancellationToken);
+
+    public Task<VaultSummary> SummaryAsync(CancellationToken cancellationToken) =>
+        Task.Run(() =>
+        {
+            if (!Vault.Exists(VaultPath))
+            {
+                return new VaultSummary(VaultPath, false, 0, 0, StorageFootprint.Empty, 0);
+            }
+
+            using var vault = Vault.Open(VaultPath, options);
+            var snapshots = vault.ListSnapshots();
+            var footprint = vault.MeasureFootprint(snapshots.Select(e => e.Id));
+            var stats = vault.GetStats();
+            var games = snapshots.Select(e => e.Snapshot.Meta.GetValueOrDefault(GameKeyMeta)).OfType<string>()
+                .Distinct(StringComparer.Ordinal).Count();
+            return new VaultSummary(vault.Location, true, snapshots.Count, games,
+                new StorageFootprint(footprint.Logical, footprint.Stored), stats.PackBytes);
+        }, cancellationToken);
+
+    public Task<IntegrityReport> CheckAsync(bool readData, CancellationToken cancellationToken) =>
+        Task.Run(async () =>
+        {
+            using var vault = Vault.Open(VaultPath, options);
+            var report = await vault.CheckAsync(readData, cancellationToken).ConfigureAwait(false);
+            return new IntegrityReport(report.IsHealthy, report.Snapshots, report.Chunks, report.Errors,
+                report.Warnings);
+        }, cancellationToken);
+
+    public Task<CleanupResult> CleanupAsync(CancellationToken cancellationToken) =>
+        Task.Run(async () =>
+        {
+            using var vault = Vault.Open(VaultPath, options);
+            var result = await vault.PruneAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            return new CleanupResult(result.PacksDeleted + result.OrphanPacksDeleted, result.PacksRewritten,
+                result.BytesFreed);
+        }, cancellationToken);
+
     /// <summary>The root name of a location: a short hash of its path, the same on every backup.</summary>
     internal static string RootName(string path)
     {

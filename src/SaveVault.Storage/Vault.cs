@@ -207,6 +207,34 @@ public sealed partial class Vault : IDisposable
             packBytes, raw);
     }
 
+    /// <summary>
+    /// What a set of snapshots costs: the bytes they would restore (every version counted in full) against the bytes
+    /// their distinct chunks take in the packs, compressed. A chunk shared with other snapshots counts once here.
+    /// </summary>
+    public Footprint MeasureFootprint(IEnumerable<ContentId> snapshots)
+    {
+        ArgumentNullException.ThrowIfNull(snapshots);
+        long logical = 0;
+        long stored = 0;
+        var seen = new HashSet<ContentId>();
+        foreach (var id in snapshots)
+        {
+            foreach (var file in GetSnapshot(id).Roots.SelectMany(r => r.Files))
+            {
+                logical += file.Size;
+                foreach (var chunk in file.Chunks)
+                {
+                    if (seen.Add(chunk) && _index.TryGetValue(chunk, out var location))
+                    {
+                        stored += location.Length;
+                    }
+                }
+            }
+        }
+
+        return new Footprint(logical, stored);
+    }
+
     // ---- index ----------------------------------------------------------------------------------------------
 
     private void LoadIndex()
