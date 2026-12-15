@@ -12,7 +12,8 @@ starts and stops it (Settings → Automatic backups) and can make it start with 
 3. When the game has been closed for 20 seconds, it backs the game up. Optionally it also backs up while playing
    (every 15, 30 or 60 minutes) and on a schedule (every 6, 12 or 24 hours) for games that are not running.
 4. Every backup passes the Corruption Guard. A save that looks damaged is kept but flagged. It is never treated as
-   the last good one, the app shows it under Corruption Guard, and on Linux a desktop notification is sent.
+   the last good one, the app shows it under Corruption Guard, and a desktop notification is sent (a toast on Windows,
+   `notify-send` on Linux). A failed backup is notified too. **Notifications** in Settings turns them off.
 
 While you play, it does nothing on disk unless you asked for backups during play. It reads the process table and
 nothing else.
@@ -48,5 +49,6 @@ time, the time per poll and the memory.
 ## Limits
 
 - A game must be detected with its install folder. Custom games without one are backed up on schedule or by hand.
-- Windows toast notifications come with the installer (M7). Until then the app shows the watcher's alerts, and the
-  tray icon stays.
+- Toasts on Windows go through the WinRT notification API, called directly. The app id `SaveVault.SaveVault` is
+  registered under `HKCU\Software\Classes\AppUserModelId` the first time one is shown, and the uninstaller removes it.
+  Focus Assist can hold toasts back; the app's activity list always has the event.

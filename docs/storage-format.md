@@ -100,11 +100,15 @@ one Zstandard frame of UTF-8 JSON:
 }
 ```
 
-SaveVault's own `meta` keys: `game`, `title`, `reason` (`manual`, `automatic`, `safety`), `root.<name>` and
-`kind.<name>` (where a root came from, `dir` or `file`), and the Corruption Guard's `guard` (`good`, `suspicious`),
-`guard.findings` (one finding per line: rule, file, message, tab-separated) and `guard.fp` (one fingerprint per line:
-size, first 8 bytes in hex, `1` if zero-filled, root/path). Snapshots the user marked as good are listed, one id per
-line, in `guard/accepted` at the top of the vault; the store's own code never reads that folder.
+SaveVault's own `meta` keys: `game`, `title`, `reason` (`manual`, `automatic`, `safety`), `profile`, `root.<name>` and
+`kind.<name>` (where a root came from: `dir`, `file`, or `reg` for a registry key exported to `registry.reg`, with
+`regprefix.<name>` naming its Wine prefix; [registry-saves.md](registry-saves.md)), and the Corruption Guard's `guard`
+(`good`, `suspicious`), `guard.findings` (one finding per line: rule, file, message, tab-separated) and `guard.fp` (one
+fingerprint per line: size, first 8 bytes in hex, flags, root/path). The flags are `1` or `0` (zero-filled), then
+`:format` when the file is of a save format the guard checks whole (`gvas`, `sqlite`, `json`, `xml`, `zip`, `gzip`,
+`png`), and `!` when the file is broken in that format. Snapshots the user marked as good are listed, one id per line,
+in `guard/accepted` at the top of the vault; `profiles/active`, `profiles/switch.json` and `profiles/retention` hold
+this machine's profile state ([profiles.md](profiles.md)). The store's own code never reads those folders.
 
 ## The cloud copy
 

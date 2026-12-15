@@ -27,4 +27,6 @@ A changed decision is a new record; the old one gets the status "superseded".
 | 2026-12-14 | Windows and Linux (Steam Deck included) for 1.0; macOS, own cloud accounts and save sharing are out of 1.0. |
 | 2026-12-14 | No telemetry; the only network calls are the manifest download, the rclone download and the user's remote.  |
 | 2026-12-15 | JetBrains Mono 2.304 and Space Grotesk 2.0.0 are embedded from their official releases (owner's go); OFL.   |
+| 2026-12-15 | Registry saves and Xbox containers are backed up as files in the snapshot (ADR 0012).                       |
+| 2026-12-15 | Controllers through the system's SDL2 or XInput, toasts through WinRT called directly: no new packages.     |
 | 2026-12-14 | A root `package.json` wraps the dotnet commands in the standard script names (`standards/dotnet.md`).       |

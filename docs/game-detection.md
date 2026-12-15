@@ -49,9 +49,10 @@ folders. A folder reached through two links is read once. Proton, the Steam Linu
 redistributables are tools, not games, and are left out.
 
 Many Xbox / Game Pass games keep their saves in the Xbox app's containers
-(`%LOCALAPPDATA%/Packages/<package>/SystemAppData/wgs`). SaveVault finds those games and backs up the save paths the
-manifest gives, but it does not open or rename the containers, so such a backup is restored to the same machine and
-account. Saves kept in the Windows registry (the manifest's `registry` section) are not backed up yet.
+(`%LOCALAPPDATA%/Packages/<package>/SystemAppData/wgs`). SaveVault adds that folder for every Xbox app game it finds,
+backs the containers up as they are and reads their index, so files show under the game's own names
+([xbox-saves.md](xbox-saves.md)). Saves kept in the Windows registry (the manifest's `registry` section) are found on
+Windows and in Wine and Proton prefixes and backed up with the files ([registry-saves.md](registry-saves.md)).
 
 ## Placeholders
 

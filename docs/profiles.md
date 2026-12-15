@@ -14,6 +14,10 @@ the design.
 - Choosing a chip filters the timeline. **Switch to …** then asks to confirm, and puts that profile's save in place.
 - With more than one profile, each timeline row names its profile. Restoring a snapshot of another profile also
   switches to that profile, so the next backups go to the right line.
+- **Rename** renames the shown profile (or the one on disk when "All" is shown). **Delete** appears on a shown profile
+  that is not on disk, asks to confirm, and forgets all its snapshots; Storage → Clean up frees the space.
+- **Keep…** sets the profile's retention: how many of the newest snapshots to keep (`20`), how many days (`90d`), or
+  both (`20, 90d`). Empty keeps every snapshot, which is the default.
 
 ## How it is stored
 
@@ -22,6 +26,18 @@ the design.
 - Which profile is on disk is this machine's state: `profiles/active` in the vault, one `game key<TAB>profile` line per
   game that is not on "Main". Sync never copies it, because another machine has its own save on disk.
 - Names are 1 to 40 characters with no control characters. Two names that differ only in case are the same profile.
+- A rename writes each snapshot of the profile again with the new name (`Vault.Rewrite`): the same content, time and
+  chunks under a new id; the old snapshot files are forgotten. Sync carries this over like any forget, so every machine
+  sees the new name. Snapshots marked as good keep their mark, and the active profile and retention follow the name.
+- A delete forgets the profile's snapshots. The profile on disk cannot be deleted: switch away first.
+
+## Retention
+
+`profiles/retention` in the vault holds one `game key<TAB>profile<TAB>keep last<TAB>keep days` line per profile with a
+limit; it is this machine's choice, like `profiles/active`. A profile keeps its newest _keep last_ snapshots and every
+snapshot younger than _keep days_ (either may be empty). The newest snapshot and the newest one the guard trusts are
+always kept, whatever the limits, so retention can never leave a profile without a good save. It is applied when it is
+set and after every backup of that profile; forgotten snapshots free their space at the next cleanup (`prune`).
 
 ## The switch
 
@@ -42,6 +58,16 @@ point it passes (`switch:intent-written`, every `restore:*` point, `switch:resto
 the disk holds exactly one profile's save, that the active profile names it, and that both saves can still be
 switched to.
 
-## Not in the CLI
+## In the CLI
 
-`savevault-cli` works on folders, not detected games (see [status.md](status.md)), so profiles are in the app only.
+```text
+savevault-cli profiles <game>                               list, the active one marked with *
+savevault-cli profiles create <game> <name>                 a new profile from the save on disk
+savevault-cli profiles switch <game> <name>
+savevault-cli profiles rename <game> <name> <new-name>
+savevault-cli profiles delete <game> <name>
+savevault-cli profiles retention <game> <name> [--keep-last N] [--keep-days D]
+savevault-cli backup --game <game>                          as the app does: guard, profile, retention
+```
+
+`<game>` is a detected game's title or a unique part of it.
