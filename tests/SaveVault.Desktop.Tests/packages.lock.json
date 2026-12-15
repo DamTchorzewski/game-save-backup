@@ -616,7 +616,8 @@
           "Microsoft.Extensions.Hosting": "[10.0.16, )",
           "SaveVault.Infrastructure": "[0.1.0, )",
           "Serilog.Extensions.Hosting": "[10.0.0, )",
-          "Serilog.Sinks.File": "[7.0.0, )"
+          "Serilog.Sinks.File": "[7.0.0, )",
+          "Velopack": "[1.2.161, )"
         }
       },
       "savevault.application": {
@@ -816,6 +817,12 @@
         "requested": "[11.0.1, )",
         "resolved": "11.0.1",
         "contentHash": "+gV7Rrx2fQXRfCxeXqMTOaaWOpvRy6E/6iy2tnNiY3bjoptXHEZMP+PP/+xVdBi8uERH31u4nJk0lhKOh75yyA=="
+      },
+      "Velopack": {
+        "type": "CentralTransitive",
+        "requested": "[1.2.161, )",
+        "resolved": "1.2.161",
+        "contentHash": "OpHNacIumnkhaaX3ZlQ/TCR4YPOJvud2/PAOoWb6o+mIrLwIVA275I5wAgt4q/1O2VrJeDwR1qFQyqzG4lUArg=="
       },
       "YamlDotNet": {
         "type": "CentralTransitive",
