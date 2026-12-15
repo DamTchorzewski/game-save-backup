@@ -11,6 +11,12 @@ public sealed record AppPaths(string Data, string Cache)
 
     public string Catalog => Path.Combine(Data, "catalog.db");
 
+    /// <summary>What the watcher tells the app (docs/watcher.md).</summary>
+    public string WatcherStatus => Path.Combine(Data, "watcher.json");
+
+    /// <summary>Held open by the running watcher, so only one runs.</summary>
+    public string WatcherLock => Path.Combine(Data, "watcher.lock");
+
     /// <summary>The user's own games and save paths, in the Ludusavi manifest format (docs/game-detection.md).</summary>
     public string CustomGames => Path.Combine(Data, "custom-games.yaml");
 

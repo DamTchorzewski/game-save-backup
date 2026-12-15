@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Adapters for the ports: the chunk store, launcher detectors, manifest, rclone, catalog, OS integration. -->
+  <PropertyGroup>
+    <!-- LibraryImport (source-generated P/Invoke) for the Windows process list. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\SaveVault.Application\SaveVault.Application.csproj" />
     <ProjectReference Include="..\SaveVault.Storage\SaveVault.Storage.csproj" />
