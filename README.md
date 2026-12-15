@@ -27,7 +27,11 @@ Built and tested so far; the rest of 1.0 is in the [plan](docs/plan.md) and [sta
 - **Finds your games and their saves**: Steam (every library, Proton prefixes), Epic, GOG, Heroic, Legendary, Lutris
   and your own entries; saves of uninstalled games too; the whole 52,000-game manifest in about 2 s
   ([game detection](docs/game-detection.md)).
+- **Desktop app**: your library with each game's history as a timeline, one-click backup, restore with a preview of
+  what changes, storage health and cleanup, dark and light themes, keyboard and controller friendly.
 - **CLI**: `savevault-cli games`, `backup`, `snapshots`, `diff`, `restore`, `forget`, `prune`, `check`.
+
+<p align="center"><img alt="The SaveVault library with a game's save history" src="docs/images/screenshots/library-dark.png" width="820"></p>
 
 ## About
 
@@ -110,6 +114,7 @@ as in the shared `reops/standards` (`git.md`, `workflows.md`, `dotnet.md`, `open
 
 | Document                                         | Covers                                |
 | ------------------------------------------------ | ------------------------------------- |
+| [DESIGN.md](DESIGN.md)                           | the visual direction and palette      |
 | [docs/plan.md](docs/plan.md)                     | scope of 1.0, milestones, risks       |
 | [docs/status.md](docs/status.md)                 | what works now                        |
 | [docs/architecture.md](docs/architecture.md)     | layers, principles, data locations    |

@@ -44,6 +44,14 @@ The dependency rule is enforced by `tests/SaveVault.Architecture.Tests`.
 - **Quiet while you play.** The watcher only looks at process start and stop at a low frequency; it reads no save while
   a game runs unless the user asked for periodic snapshots.
 
+## The desktop app
+
+`SaveVault.Desktop` is MVVM (CommunityToolkit.Mvvm). `App.Compose` is the composition root: it reads `settings.json`,
+builds the scanner (`IGameScanner`) and, per vault folder, the save store (`ISaveStore`), and hands them to the view
+models; questions to the user go through `IDialogs`. The view models therefore run in tests with fakes or a temp vault,
+and the headless tests use the same `Compose` as the real app. Views are found by view model type (`App.axaml`); the
+look is in `Themes/Tokens.axaml`, `Themes/Icons.axaml` and `Styles/SaveVault.axaml` ([ADR 0006](adr/0006-desktop-ui-stack-and-design-tokens.md)).
+
 ## Data locations
 
 | What                    | Windows                          | Linux                                                   |
