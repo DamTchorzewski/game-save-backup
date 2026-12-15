@@ -67,7 +67,7 @@ internal static class Demo
         }
 
         var app = (App)Avalonia.Application.Current!;
-        var model = app.Compose(box.Paths, new FakeScanner(box.Games), box.Dialogs, box.Time, box.OpenStore, box.Watcher);
+        var model = app.Compose(box.Paths, new FakeScanner(box.Games), box.Dialogs, box.Time, box.OpenStore, box.Watcher, box.Cloud);
         var window = new MainWindow { DataContext = model };
         window.Show();
         return (window, model);

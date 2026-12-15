@@ -26,11 +26,17 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly SettingsFile _file;
     private readonly Action<ThemeVariant> _applyTheme;
     private readonly IWatcherControl? _watcher;
+    private readonly ICloud? _cloud;
+    private readonly IDialogs? _dialogs;
+    private readonly TimeProvider _time;
     private bool _loading = true;
 
     public SettingsViewModel(AppPaths paths, SettingsFile file, Action<ThemeVariant> applyTheme,
-        IWatcherControl? watcher = null)
+        IWatcherControl? watcher = null, ICloud? cloud = null, IDialogs? dialogs = null, TimeProvider? time = null)
     {
+        _cloud = cloud;
+        _dialogs = dialogs;
+        _time = time ?? TimeProvider.System;
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(file);
         _file = file;
@@ -47,9 +53,15 @@ public sealed partial class SettingsViewModel : ObservableObject
         GuardEnabled = settings.GuardEnabled;
         GuardSizeDrop = Pick(SizeDropChoices, settings.GuardSizeDropPercent);
         CloseToTray = settings.CloseToTray;
+        SyncAfterBackup = settings.SyncAfterBackup;
         _applyTheme(ToVariant(Theme));
         _loading = false;
         RefreshWatcher();
+        RefreshCloud();
+        if (_cloud is not null)
+        {
+            _cloud.Changed += () => Avalonia.Threading.Dispatcher.UIThread.Post(RefreshCloud);
+        }
     }
 
     /// <summary>Settings changed; the composition root passes the new guard thresholds on to the store.</summary>
@@ -95,6 +107,102 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool CloseToTray { get; set; }
+
+    // ---- the cloud ------------------------------------------------------------------------------------------------
+
+    [ObservableProperty]
+    public partial bool SyncAfterBackup { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SyncNowCommand), nameof(DisconnectCloudCommand))]
+    [NotifyPropertyChangedFor(nameof(CloudOff))]
+    public partial bool CloudOn { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SyncNowCommand))]
+    public partial bool CloudBusy { get; set; }
+
+    [ObservableProperty]
+    public partial bool CloudLocked { get; set; }
+
+    [ObservableProperty]
+    public partial bool CloudFailed { get; set; }
+
+    [ObservableProperty]
+    public partial string CloudText { get; set; } = "";
+
+    public bool CloudOff => !CloudOn;
+
+    public void RefreshCloud()
+    {
+        var target = _cloud?.Target;
+        CloudOn = target is not null;
+        CloudBusy = _cloud?.IsSyncing ?? false;
+        CloudLocked = target is not null && !_cloud!.IsUnlocked;
+        var status = _cloud?.Status;
+        CloudFailed = CloudOn && status?.Error is not null;
+        var where = target is null ? "" : target.Kind == Infrastructure.Cloud.CloudKind.Folder ? Format.Home(target.Location) : target.Location;
+        CloudText = target is null
+            ? "Off. Keep an encrypted copy in a folder, on a NAS or in a cloud drive; only you hold the key."
+            : CloudLocked ? $"{where} · this computer needs the passphrase again."
+            : CloudBusy ? $"{where} · syncing…"
+            : status?.Error is { } error ? $"{where} · the last sync failed: {error}"
+            : status?.LastSuccess is { } last ? $"{where} · synced {Format.Relative(last, _time.GetUtcNow())}, {Format.Plural(status.Snapshots, "snapshot")}"
+            : $"{where} · not synced yet";
+    }
+
+    [RelayCommand]
+    public async Task SetUpCloudAsync()
+    {
+        if (_cloud is null || _dialogs is null)
+        {
+            return;
+        }
+
+        var setup = new CloudSetupViewModel(_cloud);
+        if (_cloud.Target is { } target)
+        {
+            // Unlocking again: the place is known.
+            setup.UseFolder = target.Kind == Infrastructure.Cloud.CloudKind.Folder;
+            setup.Folder = setup.UseFolder ? target.Location : "";
+        }
+
+        await _dialogs.ShowCloudSetupAsync(setup);
+        RefreshCloud();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSync))]
+    public async Task SyncNowAsync()
+    {
+        try
+        {
+            await _cloud!.SyncAsync(null, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is Storage.VaultException or IOException or HttpRequestException)
+        {
+            // cloud.json holds the error; RefreshCloud shows it.
+        }
+
+        RefreshCloud();
+    }
+
+    private bool CanSync() => CloudOn && !CloudBusy;
+
+    [RelayCommand(CanExecute = nameof(CloudOn))]
+    public async Task DisconnectCloudAsync()
+    {
+        if (_dialogs is not null && !await _dialogs.ConfirmAsync("Turn off cloud sync?",
+                "This computer stops syncing and forgets the key. The encrypted copy in the cloud stays, and any computer with the passphrase can still open it.",
+                "Turn off"))
+        {
+            return;
+        }
+
+        _cloud?.Disconnect();
+        RefreshCloud();
+    }
+
+    partial void OnSyncAfterBackupChanged(bool value) => Save();
 
     // ---- the watcher ---------------------------------------------------------------------------------------------
 
@@ -192,6 +300,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             GuardEnabled = GuardEnabled,
             GuardSizeDropPercent = GuardSizeDrop?.Value ?? 50,
             CloseToTray = CloseToTray,
+            SyncAfterBackup = SyncAfterBackup,
         };
         _file.Save(settings);
         Changed?.Invoke(settings);

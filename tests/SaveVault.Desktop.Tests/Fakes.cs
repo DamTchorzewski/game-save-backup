@@ -1,9 +1,11 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 
 using SaveVault.Application.Games;
 using SaveVault.Desktop.Services;
 using SaveVault.Desktop.ViewModels;
 using SaveVault.Domain.Games;
+using SaveVault.Infrastructure.Cloud;
 using SaveVault.Infrastructure.Platform;
 using SaveVault.Infrastructure.Saves;
 using SaveVault.Infrastructure.Settings;
@@ -59,6 +61,17 @@ internal sealed class FakeDialogs : IDialogs
         return Task.FromResult(Answer);
     }
 
+    /// <summary>What the test does in the cloud setup while it is open.</summary>
+    public Func<CloudSetupViewModel, Task>? CloudSetup { get; set; }
+
+    public async Task ShowCloudSetupAsync(CloudSetupViewModel model)
+    {
+        if (CloudSetup is not null)
+        {
+            await CloudSetup(model);
+        }
+    }
+
     public Task<bool> ConfirmAsync(string title, string message, string confirm)
     {
         Questions.Add(title);
@@ -90,6 +103,14 @@ internal sealed class Sandbox : IDisposable
     public FakeDialogs Dialogs { get; } = new();
 
     public FakeWatcher Watcher { get; } = new();
+
+    private static readonly HttpClient Http = new();
+    private CloudControl? _cloud;
+
+    /// <summary>The real cloud service; with a folder as the cloud nothing leaves the machine.</summary>
+    public CloudControl Cloud => _cloud ??= new CloudControl(
+        new CloudService(Paths, Http, Time, NullLogger<CloudService>.Instance), new SettingsFile(Paths.Settings),
+        () => new SettingsFile(Paths.Settings).Load().VaultFolder ?? Paths.DefaultVault, NullLogger<CloudControl>.Instance);
 
     public List<DetectedGame> Games { get; } = [];
 
@@ -127,11 +148,15 @@ internal sealed class Sandbox : IDisposable
     }
 
     /// <summary>The settings of a user who finished the first run.</summary>
-    public void FinishFirstRun() =>
-        new SettingsFile(Paths.Settings).Save(new AppSettings { FirstRunDone = true });
+    public void FinishFirstRun()
+    {
+        var file = new SettingsFile(Paths.Settings);
+        file.Save(file.Load() with { FirstRunDone = true });
+    }
 
     public void Dispose()
     {
+        _cloud?.Dispose();
         try
         {
             Directory.Delete(Root, recursive: true);

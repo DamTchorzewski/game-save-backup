@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SaveVault.Desktop.ViewModels"
+             xmlns:c="using:SaveVault.Desktop.Controls"
+             x:Class="SaveVault.Desktop.Views.CloudSetupView"
+             x:DataType="vm:CloudSetupViewModel"
+             Width="520">
+  <StackPanel Spacing="14">
+    <TextBlock Classes="muted small" Text="{Binding StepText}" IsVisible="{Binding StepText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <!-- 1. Where -->
+    <StackPanel Spacing="12" IsVisible="{Binding IsWhere}">
+      <TextBlock TextWrapping="Wrap"
+                 Text="SaveVault keeps an encrypted copy of the vault there and syncs it after backups. Another computer or a Steam Deck can then unlock it and get your saves." />
+      <RadioButton GroupName="where" IsChecked="{Binding UseFolder}" Name="UseFolderChoice">
+        <StackPanel Spacing="2">
+          <TextBlock FontWeight="SemiBold" Text="A folder" />
+          <TextBlock Classes="muted small" TextWrapping="Wrap"
+                     Text="Another disk, a NAS share, or a folder your cloud app (OneDrive, Dropbox…) already syncs." />
+        </StackPanel>
+      </RadioButton>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="28,0,0,0" IsVisible="{Binding UseFolder}">
+        <TextBox Text="{Binding Folder}" PlaceholderText="D:\Backups\SaveVault" Name="FolderBox"
+                 AutomationProperties.Name="Folder" />
+        <Button Grid.Column="1" Content="Browse…" Name="BrowseButton" />
+      </Grid>
+      <RadioButton GroupName="where" IsChecked="{Binding UseRclone}" Name="UseRcloneChoice">
+        <StackPanel Spacing="2">
+          <TextBlock FontWeight="SemiBold" Text="A cloud drive through rclone" />
+          <TextBlock Classes="muted small" TextWrapping="Wrap"
+                     Text="Google Drive, OneDrive, Dropbox, S3, B2, WebDAV and 40 more, as set up in rclone." />
+        </StackPanel>
+      </RadioButton>
+      <StackPanel Spacing="8" Margin="28,0,0,0" IsVisible="{Binding UseRclone}">
+        <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="8">
+          <ComboBox ItemsSource="{Binding Remotes}" SelectedItem="{Binding Remote}" HorizontalAlignment="Stretch"
+                    PlaceholderText="Remote" AutomationProperties.Name="rclone remote" />
+          <TextBlock Grid.Column="1" Text="/" VerticalAlignment="Center" Classes="muted" />
+          <TextBox Grid.Column="2" Text="{Binding RemoteFolder}" AutomationProperties.Name="Folder on the remote" />
+        </Grid>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="Load remotes" Command="{Binding LoadRemotesCommand}" />
+          <TextBlock Classes="muted small" Text="{Binding Progress}" TextWrapping="Wrap" MaxWidth="360"
+                     VerticalAlignment="Center" />
+        </StackPanel>
+      </StackPanel>
+    </StackPanel>
+
+    <!-- 2. Passphrase -->
+    <StackPanel Spacing="10" IsVisible="{Binding IsSecret}">
+      <TextBlock TextWrapping="Wrap" Text="{Binding SecretTitle}" />
+      <TextBox PasswordChar="•" Text="{Binding Passphrase}" Name="PassphraseBox"
+               PlaceholderText="Passphrase" AutomationProperties.Name="Passphrase" />
+      <TextBox PasswordChar="•" Text="{Binding Confirm}" IsVisible="{Binding IsNew}"
+               PlaceholderText="Passphrase again" AutomationProperties.Name="Passphrase again" />
+      <TextBlock Classes="muted small" Text="{Binding PassphraseHint}" TextWrapping="Wrap"
+                 IsVisible="{Binding PassphraseHint, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </StackPanel>
+
+    <!-- 3. Recovery key -->
+    <StackPanel Spacing="12" IsVisible="{Binding IsRecovery}">
+      <TextBlock TextWrapping="Wrap"
+                 Text="This recovery key unlocks the cloud copy if you forget the passphrase. It is shown only now: write it down or keep it in a password manager." />
+      <Border Classes="card" Padding="16">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <SelectableTextBlock Classes="mono" Text="{Binding RecoveryKey}" TextWrapping="Wrap" FontSize="15"
+                               Name="RecoveryText" />
+          <Button Grid.Column="1" Content="Copy" Name="CopyButton" VerticalAlignment="Top" />
+        </Grid>
+      </Border>
+      <CheckBox IsChecked="{Binding SavedRecovery}" Content="I have saved the recovery key" />
+    </StackPanel>
+
+    <!-- 4. First sync -->
+    <StackPanel Spacing="10" IsVisible="{Binding IsSyncing}">
+      <ProgressBar IsIndeterminate="True" />
+      <TextBlock Text="{Binding Progress}" />
+    </StackPanel>
+
+    <StackPanel Spacing="10" IsVisible="{Binding IsDone}">
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <c:StrokeIcon Data="{StaticResource IconCheck}" Width="20" Height="20" Foreground="{DynamicResource SvSuccessBrush}" />
+        <TextBlock Classes="h3" Text="Cloud sync is on" />
+      </StackPanel>
+      <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <Border Classes="notice danger" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <TextBlock Text="{Binding Error}" TextWrapping="Wrap" />
+    </Border>
+
+    <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+      <Button Content="Back" Command="{Binding BackCommand}" IsVisible="{Binding IsSecret}" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+        <Button Content="Cancel" Command="{Binding CloseCommand}" IsVisible="{Binding !IsDone}" />
+        <Button Classes="primary" Content="Next" Command="{Binding NextCommand}" IsVisible="{Binding IsWhere}" />
+        <Button Classes="primary" Content="Continue" Command="{Binding ContinueCommand}" IsVisible="{Binding IsSecret}" />
+        <Button Classes="primary" Content="Start syncing" Command="{Binding FinishCommand}" IsVisible="{Binding IsRecovery}" />
+        <Button Classes="primary" Content="Done" Command="{Binding CloseCommand}" IsVisible="{Binding IsDone}" />
+      </StackPanel>
+    </Grid>
+  </StackPanel>
+</UserControl>

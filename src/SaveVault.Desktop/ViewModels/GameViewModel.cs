@@ -31,6 +31,27 @@ public sealed partial class GameViewModel : ObservableObject
 
     public DetectedGame Game { get; }
 
+    public ICloud? Cloud { get; init; }
+
+    // ---- the cloud card ------------------------------------------------------------------------------------------
+
+    /// <summary>The game's latest snapshot is in the cloud.</summary>
+    public bool CloudSynced => Cloud?.Target is not null && Cloud.Status?.LastSuccess is { } synced && Latest is not null
+                               && synced >= Latest.Time && Cloud.Status.Error is null;
+
+    public bool CloudFailed => Cloud?.Target is not null && Cloud.Status?.Error is not null;
+
+    public string CloudTitle => Cloud?.Target is null ? "Cloud copy"
+        : CloudSynced ? "In the cloud"
+        : CloudFailed ? "Cloud sync failed"
+        : "Cloud copy";
+
+    public string CloudText => Cloud?.Target is not { } target
+        ? "This computer only. Turn on encrypted cloud sync in Settings."
+        : CloudSynced ? $"Encrypted in {(target.Kind == Infrastructure.Cloud.CloudKind.Folder ? Format.Home(target.Location) : target.Location)}, synced {Format.Relative(Cloud.Status!.LastSuccess!.Value, _time.GetUtcNow())}."
+        : CloudFailed ? Cloud.Status!.Error!
+        : Latest is null ? "Synced after the first backup." : "The latest snapshot syncs after the next backup or with Sync now.";
+
     public string Key => GameKey.Of(Game);
 
     public string Title => Game.Title;
@@ -155,6 +176,10 @@ public sealed partial class GameViewModel : ObservableObject
         OnPropertyChanged(nameof(GuardTitle));
         OnPropertyChanged(nameof(GuardText));
         OnPropertyChanged(nameof(GuardChecked));
+        OnPropertyChanged(nameof(CloudSynced));
+        OnPropertyChanged(nameof(CloudFailed));
+        OnPropertyChanged(nameof(CloudTitle));
+        OnPropertyChanged(nameof(CloudText));
         OnPropertyChanged(nameof(IsDeduplicated));
         SelectedSnapshot = Snapshots.FirstOrDefault(s => s.Snapshot.Id == selected) ?? Snapshots.FirstOrDefault();
     }

@@ -15,6 +15,9 @@ public interface IDialogs
 
     /// <summary>Asks before something that changes the vault; true when confirmed.</summary>
     Task<bool> ConfirmAsync(string title, string message, string confirm);
+
+    /// <summary>Shows the cloud setup until it is finished or cancelled.</summary>
+    Task ShowCloudSetupAsync(CloudSetupViewModel model);
 }
 
 /// <summary>Fluent content dialogs over the main window. The safe answer (Cancel) is the default button.</summary>
@@ -32,6 +35,21 @@ public sealed class ContentDialogs : IDialogs
             DefaultButton = FAContentDialogButton.Close,
         };
         return await dialog.ShowAsync() == FAContentDialogResult.Primary;
+    }
+
+    public async Task ShowCloudSetupAsync(CloudSetupViewModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var dialog = new FAContentDialog { Title = "Cloud sync", Content = new CloudSetupView { DataContext = model } };
+        model.Closed += dialog.Hide;
+        try
+        {
+            await dialog.ShowAsync();
+        }
+        finally
+        {
+            model.Closed -= dialog.Hide;
+        }
     }
 
     public async Task<bool> ConfirmAsync(string title, string message, string confirm)
