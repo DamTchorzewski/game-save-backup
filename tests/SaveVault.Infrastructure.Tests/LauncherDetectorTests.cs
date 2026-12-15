@@ -16,7 +16,63 @@ public sealed class LauncherDetectorTests : IDisposable
         HeroicConfigFolders: [_fixture["heroic"]],
         LegendaryConfigFolders: [],
         LutrisDataFolders: [_fixture["lutris/data"]],
-        LutrisConfigFolders: []);
+        LutrisConfigFolders: [],
+        EaLibraryFolders: [_fixture["ea/library"]],
+        XboxLibraryFolders: [_fixture["xbox/XboxGames"]]);
+
+    [Fact]
+    public async Task Ubisoft_reads_the_installs_in_the_registry()
+    {
+        var registry = new FakeRegistry();
+        registry.Add(UbisoftDetector.LauncherKey, ("InstallDir", _fixture["ubisoft"]));
+        registry.Add(UbisoftDetector.InstallsKey + @"\5595", ("InstallDir", _fixture["ubisoft/games/Starfall Tactics"] + "/"));
+        registry.Add(UbisoftDetector.InstallsKey + @"\9999", ("InstallDir", _fixture["ubisoft/games/Removed"]));
+
+        var games = await new UbisoftDetector(registry).DetectAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(new InstalledGame("Starfall Tactics", Store.Ubisoft, "Ubisoft Connect", "5595",
+            _fixture["ubisoft/games/Starfall Tactics"], _fixture["ubisoft"]), Assert.Single(games));
+    }
+
+    [Fact]
+    public async Task Ea_reads_installer_data_in_the_libraries_and_skips_other_folders()
+    {
+        var games = await new EaDetector(Locations).DetectAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(new InstalledGame("Tidebreaker", Store.Ea, "EA app", "1234567",
+            _fixture["ea/library/Tidebreaker"], _fixture["ea/library"]), Assert.Single(games));
+    }
+
+    [Fact]
+    public void Ea_finds_the_download_folder_set_in_the_app()
+    {
+        var settings = Path.Combine(_fixture.Root, "ea-settings");
+        Directory.CreateDirectory(settings);
+        File.WriteAllLines(Path.Combine(settings, "user_1001.ini"), ["user.locale=en_US", @"user.downloadinplacedir=D:\EA Library\"]);
+
+        Assert.Equal([@"D:\EA Library\"], EaDetector.DownloadFolders(settings));
+        Assert.Empty(EaDetector.DownloadFolders(Path.Combine(settings, "missing")));
+    }
+
+    [Fact]
+    public async Task Xbox_reads_the_game_configs_and_names_a_broken_one_by_its_folder()
+    {
+        var games = await new XboxDetector(Locations).DetectAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(["Broken", "Neon Drift 2088"], games.Select(g => g.Title).Order());
+        var neon = games.Single(g => g.Title == "Neon Drift 2088");
+        Assert.Equal((Store.Microsoft, "Fictional.NeonDrift2088", _fixture["xbox/XboxGames/Neon Drift 2088"]),
+            (neon.Store, neon.StoreGameId, neon.InstallDir));
+    }
+
+    [Fact]
+    public void Xbox_gaming_root_files_list_their_library_folders()
+    {
+        byte[] file = [.. "RGBX"u8, 2, 0, 0, 0, .. System.Text.Encoding.Unicode.GetBytes("XboxGames\0\\Games\\Xbox\0")];
+
+        Assert.Equal(["XboxGames", "Games\\Xbox"], XboxDetector.ParseGamingRoot(file));
+        Assert.Empty(XboxDetector.ParseGamingRoot("nope"u8));
+    }
 
     [Fact]
     public async Task Steam_reads_every_library_and_skips_tools_and_broken_manifests()

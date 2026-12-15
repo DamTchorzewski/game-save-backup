@@ -12,8 +12,14 @@ public sealed record LauncherLocations(
     IReadOnlyList<string> HeroicConfigFolders,
     IReadOnlyList<string> LegendaryConfigFolders,
     IReadOnlyList<string> LutrisDataFolders,
-    IReadOnlyList<string> LutrisConfigFolders)
+    IReadOnlyList<string> LutrisConfigFolders,
+    IReadOnlyList<string>? EaLibraryFolders = null,
+    IReadOnlyList<string>? XboxLibraryFolders = null)
 {
+    public IReadOnlyList<string> EaLibraries => EaLibraryFolders ?? [];
+
+    public IReadOnlyList<string> XboxLibraries => XboxLibraryFolders ?? [];
+
     public static LauncherLocations ForCurrentUser(IWindowsRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
@@ -32,7 +38,13 @@ public sealed record LauncherLocations(
                 HeroicConfigFolders: Existing(Path.Combine(appData, "heroic")),
                 LegendaryConfigFolders: Existing(Path.Combine(home, ".config", "legendary")),
                 LutrisDataFolders: [],
-                LutrisConfigFolders: []);
+                LutrisConfigFolders: [],
+                EaLibraryFolders: Existing([
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "EA Games"),
+                    .. EaDetector.DownloadFolders(Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Electronic Arts", "EA Desktop")),
+                ]),
+                XboxLibraryFolders: Existing([.. XboxDetector.LibraryFolders()]));
         }
 
         var xdgData = Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } d
