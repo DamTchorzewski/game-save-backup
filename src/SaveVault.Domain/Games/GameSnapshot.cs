@@ -1,3 +1,5 @@
+using SaveVault.Domain.Guard;
+
 namespace SaveVault.Domain.Games;
 
 /// <summary>Why a snapshot was taken.</summary>
@@ -20,8 +22,15 @@ public sealed record GameSnapshot(
     int Files,
     long Size,
     SnapshotReason Reason,
-    IReadOnlyList<string> Tags)
+    IReadOnlyList<string> Tags,
+    GuardVerdict Guard = GuardVerdict.Unchecked,
+    IReadOnlyList<GuardFinding>? Findings = null)
 {
+    public IReadOnlyList<GuardFinding> GuardFindings => Findings ?? [];
+
+    /// <summary>Counts as a good point to go back to: not flagged, or flagged and accepted by the user.</summary>
+    public bool IsTrusted => Guard != GuardVerdict.Suspicious;
+
     /// <summary>The first 8 characters of the id, enough to name it in the UI and the CLI.</summary>
     public string ShortId => Id.Length > 8 ? Id[..8] : Id;
 }
@@ -61,3 +70,6 @@ public sealed record IntegrityReport(bool Healthy, int Snapshots, int Chunks, IR
 
 /// <summary>The result of removing data no snapshot uses.</summary>
 public sealed record CleanupResult(int PacksDeleted, int PacksRewritten, long BytesFreed);
+
+/// <summary>A suspicious (or accepted) snapshot, for the Corruption Guard page.</summary>
+public sealed record GuardEvent(string GameKey, string Title, GameSnapshot Snapshot);

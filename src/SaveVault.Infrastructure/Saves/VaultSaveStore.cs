@@ -4,6 +4,7 @@ using System.Text;
 using SaveVault.Application.Games;
 using SaveVault.Application.Saves;
 using SaveVault.Domain.Games;
+using SaveVault.Domain.Guard;
 using SaveVault.Storage;
 using SaveVault.Storage.Snapshots;
 
@@ -16,9 +17,13 @@ namespace SaveVault.Infrastructure.Saves;
 /// its path so the same location keeps its name from one backup to the next (diffs compare like with like); the path
 /// itself travels in the snapshot's metadata, so a restore puts files back exactly where they came from.
 /// <para>Metadata keys: <c>game</c>, <c>title</c>, <c>reason</c>, <c>root.&lt;name&gt;</c> (path),
-/// <c>kind.&lt;name&gt;</c> (<c>dir</c> or <c>file</c>).</para>
+/// <c>kind.&lt;name&gt;</c> (<c>dir</c> or <c>file</c>), and the Corruption Guard's <c>guard*</c> keys
+/// (<see cref="GuardRecords"/>).</para>
+/// <para>Every backup is checked by the guard against the game's last trusted snapshot before it is written. Snapshots
+/// the user marked as good are listed in <c>guard/accepted</c> in the vault, since snapshots themselves never change.</para>
 /// </summary>
-public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = null) : ISaveStore
+public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = null, GuardOptions? guard = null)
+    : ISaveStore
 {
     private const string GameKeyMeta = "game";
     private const string TitleMeta = "title";
@@ -27,6 +32,11 @@ public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = nul
     private const string KindMeta = "kind.";
 
     public string VaultPath { get; } = vaultPath;
+
+    /// <summary>The guard's thresholds; the app changes them when the user does.</summary>
+    public GuardOptions Guard { get; set; } = guard ?? GuardOptions.Default;
+
+    private string AcceptedPath => Path.Combine(VaultPath, "guard", "accepted");
 
     public Task<GameBackupResult> BackupAsync(DetectedGame game, SnapshotReason reason,
         CancellationToken cancellationToken)
@@ -46,7 +56,7 @@ public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = nul
             }
 
             var result = await Backup(vault, key, game.Title, reason, sources, cancellationToken).ConfigureAwait(false);
-            return new GameBackupResult(ToGameSnapshot(result.Id, result.Snapshot), result.Unchanged,
+            return new GameBackupResult(ToGameSnapshot(result.Id, result.Snapshot, Accepted()), result.Unchanged,
                 result.Stats.NewBytesStored);
         }, cancellationToken);
     }
@@ -60,9 +70,10 @@ public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = nul
             }
 
             using var vault = Vault.Open(VaultPath, options);
+            var accepted = Accepted();
             return
             [
-                .. History(vault, gameKey).Select(e => ToGameSnapshot(e.Id, e.Snapshot)).Reverse(),
+                .. History(vault, gameKey).Select(e => ToGameSnapshot(e.Id, e.Snapshot, accepted)).Reverse(),
             ];
         }, cancellationToken);
 
@@ -76,11 +87,12 @@ public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = nul
             }
 
             using var vault = Vault.Open(VaultPath, options);
+            var accepted = Accepted();
             foreach (var entry in vault.ListSnapshots())
             {
                 if (entry.Snapshot.Meta.TryGetValue(GameKeyMeta, out var key))
                 {
-                    latest[key] = ToGameSnapshot(entry.Id, entry.Snapshot);
+                    latest[key] = ToGameSnapshot(entry.Id, entry.Snapshot, accepted);
                 }
             }
 
@@ -143,7 +155,7 @@ public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = nul
             {
                 var backup = await Backup(vault, key, game.Title, SnapshotReason.Safety, live, cancellationToken,
                     new Dictionary<string, string> { ["before-restore"] = id.ToString() }).ConfigureAwait(false);
-                safety = ToGameSnapshot(backup.Id, backup.Snapshot);
+                safety = ToGameSnapshot(backup.Id, backup.Snapshot, Accepted());
             }
 
             // 2. One journaled transaction for every location (ADR 0004).
@@ -223,7 +235,7 @@ public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = nul
     private Vault OpenOrCreate() =>
         Vault.Exists(VaultPath) ? Vault.Open(VaultPath, options) : Vault.Create(VaultPath, options);
 
-    private static async Task<BackupResult> Backup(Vault vault, string key, string title, SnapshotReason reason,
+    private async Task<BackupResult> Backup(Vault vault, string key, string title, SnapshotReason reason,
         IReadOnlyList<(string Name, SaveLocation Location)> sources, CancellationToken cancellationToken,
         IReadOnlyDictionary<string, string>? extraMeta = null)
     {
@@ -244,7 +256,23 @@ public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = nul
             meta[k] = v;
         }
 
-        var parent = History(vault, key).LastOrDefault();
+        var history = History(vault, key).ToList();
+        var parent = history.LastOrDefault();
+
+        // The guard: today's files against the last snapshot that is not suspicious.
+        var (current, unreadable) = Fingerprints(sources);
+        var accepted = Accepted();
+        var baseline = history.AsEnumerable().Reverse()
+            .FirstOrDefault(e => Verdict(e.Id, e.Snapshot, accepted) != GuardVerdict.Suspicious);
+        var findings = CorruptionGuard.Evaluate(current, baseline is null ? null : Baseline(baseline.Snapshot),
+            Guard, unreadable);
+        meta[GuardRecords.VerdictMeta] = CorruptionGuard.VerdictOf(findings).ToString().ToLowerInvariant();
+        meta[GuardRecords.FingerprintsMeta] = GuardRecords.WriteFingerprints(current);
+        if (findings.Count > 0)
+        {
+            meta[GuardRecords.FindingsMeta] = GuardRecords.WriteFindings(findings);
+        }
+
         return await vault.BackupAsync(new BackupRequest(
         [
             .. sources.Select(s => s.Location.IsDirectory
@@ -276,7 +304,91 @@ public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = nul
             : PathText.Join(location.Path, path)
             : root + "/" + path;
 
-    private static GameSnapshot ToGameSnapshot(ContentId id, Snapshot snapshot) => new(
+    public Task<IReadOnlyList<GuardEvent>> GuardEventsAsync(CancellationToken cancellationToken) =>
+        Task.Run<IReadOnlyList<GuardEvent>>(() =>
+        {
+            if (!Vault.Exists(VaultPath))
+            {
+                return [];
+            }
+
+            using var vault = Vault.Open(VaultPath, options);
+            var accepted = Accepted();
+            return
+            [
+                .. vault.ListSnapshots()
+                    .Select(e => (e.Snapshot, Game: ToGameSnapshot(e.Id, e.Snapshot, accepted)))
+                    .Where(e => e.Game.Guard is GuardVerdict.Suspicious or GuardVerdict.Accepted)
+                    .Select(e => new GuardEvent(e.Snapshot.Meta.GetValueOrDefault(GameKeyMeta) ?? "",
+                        e.Snapshot.Meta.GetValueOrDefault(TitleMeta) ?? "", e.Game))
+                    .Reverse(),
+            ];
+        }, cancellationToken);
+
+    public Task AcceptAsync(string snapshotId, CancellationToken cancellationToken) =>
+        Task.Run(() =>
+        {
+            using var vault = Vault.Open(VaultPath, options);
+            var id = vault.ResolveSnapshotId(snapshotId).ToString();
+            var accepted = Accepted();
+            if (accepted.Add(id))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(AcceptedPath)!);
+                var temp = AcceptedPath + ".tmp";
+                File.WriteAllLines(temp, accepted.Order(StringComparer.Ordinal));
+                File.Move(temp, AcceptedPath, overwrite: true);
+            }
+        }, cancellationToken);
+
+    private HashSet<string> Accepted() => File.Exists(AcceptedPath)
+        ? [.. File.ReadAllLines(AcceptedPath).Where(l => l.Length > 0)]
+        : [];
+
+    private static GuardVerdict Verdict(ContentId id, Snapshot snapshot, HashSet<string> accepted)
+    {
+        var verdict = GuardRecords.ReadVerdict(snapshot.Meta.GetValueOrDefault(GuardRecords.VerdictMeta));
+        return verdict == GuardVerdict.Suspicious && accepted.Contains(id.ToString()) ? GuardVerdict.Accepted : verdict;
+    }
+
+    /// <summary>The fingerprints of a snapshot: recorded ones, or sizes from its file list for older snapshots.</summary>
+    private static List<SaveFingerprint> Baseline(Snapshot snapshot)
+    {
+        var recorded = GuardRecords.ReadFingerprints(snapshot.Meta.GetValueOrDefault(GuardRecords.FingerprintsMeta));
+        return
+        [
+            .. snapshot.Roots.SelectMany(r => r.Files.Select(f => r.Name + "/" + f.Path)
+                .Zip(r.Files, (key, f) => recorded.GetValueOrDefault(key) ?? new SaveFingerprint(key, f.Size, "", false))),
+        ];
+    }
+
+    private static (List<SaveFingerprint> Files, List<string> Unreadable) Fingerprints(
+        IReadOnlyList<(string Name, SaveLocation Location)> sources)
+    {
+        var files = new List<SaveFingerprint>();
+        var unreadable = new List<string>();
+        foreach (var (name, location) in sources)
+        {
+            IEnumerable<(string Key, string Path)> entries = location.IsDirectory
+                ? Directory.EnumerateFiles(location.Path, "*", SearchOption.AllDirectories)
+                    .Select(f => (name + "/" + Path.GetRelativePath(location.Path, f).Replace('\\', '/'), f))
+                : [(name + "/" + Path.GetFileName(location.Path), location.Path)];
+            foreach (var (key, path) in entries)
+            {
+                try
+                {
+                    files.Add(GuardRecords.Read(key, path));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    unreadable.Add(key);
+                }
+            }
+        }
+
+        return (files, unreadable);
+    }
+
+    private static GameSnapshot ToGameSnapshot(ContentId id, Snapshot snapshot, HashSet<string> accepted) => new(
         id.ToString(),
         snapshot.Time,
         snapshot.FileCount,
@@ -287,5 +399,7 @@ public sealed class VaultSaveStore(string vaultPath, VaultOptions? options = nul
             "automatic" => SnapshotReason.Automatic,
             _ => SnapshotReason.Manual,
         },
-        snapshot.Tags);
+        snapshot.Tags,
+        Verdict(id, snapshot, accepted),
+        GuardRecords.ReadFindings(snapshot.Meta.GetValueOrDefault(GuardRecords.FindingsMeta)));
 }
