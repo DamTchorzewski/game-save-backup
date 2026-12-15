@@ -24,9 +24,11 @@
     <PackageReference Include="Serilog.Sinks.File" />
   </ItemGroup>
   <ItemGroup>
-    <!-- JetBrains Mono and Space Grotesk, SIL OFL 1.1: licenses next to the files (docs/third-party.md). -->
+    <!-- JetBrains Mono and Space Grotesk, SIL OFL 1.1: licenses next to the files and under Credits in Settings. -->
     <AvaloniaResource Include="Assets\Fonts\**\*.ttf" />
     <None Include="Assets\Fonts\**\OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The toast's icon: the watcher, published next to the app, registers it with Windows (Notifier.cs). -->
+    <None Include="Assets\Icon\savevault.png" Link="savevault.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="SaveVault.Desktop.Tests" />
