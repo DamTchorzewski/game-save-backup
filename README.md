@@ -26,22 +26,25 @@ Deduplicated history, a check against damaged saves, profiles and end-to-end enc
 - **Restores that cannot half-happen**: files are staged and verified, then swapped in one journaled transaction that is
   rolled back after a crash. A safety snapshot is taken first ([ADR 0004](docs/adr/0004-journaled-restore-transactions.md)).
 - **Corruption Guard**: every backup is checked against the last good one (size drops, truncated, zero-filled or
-  damaged files). A damaged save is kept but flagged, never counted as good.
+  damaged files, and broken Unreal, SQLite, JSON, XML and zip saves). A damaged save is kept but flagged, never
+  counted as good.
 - **Backs up when you stop playing**: a light background watcher sees games close (Proton included) and backs them up.
   It uses 0.012 % CPU and writes nothing to disk while you play ([watcher](docs/watcher.md)).
 - **End-to-end encrypted cloud sync**: your own NAS, Google Drive, OneDrive, Dropbox, S3 and 40+ more, through
   rclone. Files are sealed with AES-256-GCM under a key that only your passphrase unlocks ([cloud sync](docs/cloud-sync.md)).
-- **Profiles**: separate lines of saves per game (a modded run, a new game plus). Switching swaps the save on disk in
-  one step that a crash cannot leave half done ([profiles](docs/profiles.md)).
+- **Profiles**: separate lines of saves per game (a modded run, a new game plus), each with its own retention.
+  Switching swaps the save on disk in one step that a crash cannot leave half done ([profiles](docs/profiles.md)).
 - **Finds your games and their saves**:
   - Steam (every library, Proton prefixes), Epic, GOG, Heroic, Legendary, Lutris, Ubisoft Connect, the EA app,
     Xbox / Game Pass and your own entries;
-  - saves of uninstalled games too;
+  - saves of uninstalled games too, saves in the Windows registry (also inside Proton prefixes) and the Xbox app's
+    save containers, shown under the game's own file names;
   - the whole 52,000-game manifest in about 2 s ([game detection](docs/game-detection.md)).
 - **Desktop app and CLI**:
   - a timeline per game, a restore preview, storage health and cleanup;
-  - dark and light themes, keyboard and controller friendly;
-  - `savevault-cli` for scripts.
+  - dark and light themes, a Steam Deck layout, controllers through SDL2 or XInput;
+  - notifications when a background backup looks damaged;
+  - `savevault-cli` for scripts: `backup --game`, profiles, retention, Xbox containers.
 
 ## How it compares
 
@@ -85,6 +88,10 @@ Code, comments, documentation and commits are in English.
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/library-dark.png"><img src="docs/images/screenshots/library-light.png" alt="SaveVault: the library on the left, a game's hero and its save history as a timeline, deduplication and changes on the right" width="900"></picture></p>
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/guard-dark.png"><img src="docs/images/screenshots/guard-light.png" alt="SaveVault: the Corruption Guard with flagged and trusted snapshots" width="440"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/storage-dark.png"><img src="docs/images/screenshots/storage-light.png" alt="SaveVault: storage size, deduplication, checks and cleanup" width="440"></picture></p>
+
+On the Steam Deck (1280 × 800) the library switches to the Deck layout:
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/library-deck-dark.png"><img src="docs/images/screenshots/library-deck-light.png" alt="SaveVault in the Deck layout at 1280 by 800: narrower columns and larger controls" width="640"></picture></p>
 
 Every view in both themes is in [docs/images/screenshots](docs/images/screenshots).
 
@@ -158,21 +165,26 @@ release through [release.yml](.github/workflows/release.yml).
 
 ## Documentation
 
-| Document                                         | Covers                                  |
-| ------------------------------------------------ | --------------------------------------- |
-| [DESIGN.md](DESIGN.md)                           | the visual direction and palette        |
-| [docs/plan.md](docs/plan.md)                     | scope of 1.0, milestones, risks         |
-| [docs/status.md](docs/status.md)                 | what works now                          |
-| [docs/architecture.md](docs/architecture.md)     | layers, principles, data locations      |
-| [docs/storage-format.md](docs/storage-format.md) | the on-disk format of the store         |
-| [docs/decisions.md](docs/decisions.md)           | index of the ADRs and other decisions   |
-| [docs/testing.md](docs/testing.md)               | test projects and how to run them       |
-| [docs/watcher.md](docs/watcher.md)               | the background watcher and autostart    |
-| [docs/cloud-sync.md](docs/cloud-sync.md)         | encrypted cloud sync, set up and limits |
-| [docs/profiles.md](docs/profiles.md)             | profiles and the crash-safe switch      |
-| [docs/installation.md](docs/installation.md)     | downloads, Windows, Linux, Steam Deck   |
-| [docs/privacy.md](docs/privacy.md)               | every network call and what it sends    |
-| [docs/repository.md](docs/repository.md)         | GitHub settings (owner checklist)       |
+| Document                                         | Covers                                     |
+| ------------------------------------------------ | ------------------------------------------ |
+| [DESIGN.md](DESIGN.md)                           | the visual direction and palette           |
+| [docs/plan.md](docs/plan.md)                     | scope of 1.0, milestones, risks            |
+| [docs/status.md](docs/status.md)                 | what works now                             |
+| [docs/architecture.md](docs/architecture.md)     | layers, principles, data locations         |
+| [docs/storage-format.md](docs/storage-format.md) | the on-disk format of the store            |
+| [docs/decisions.md](docs/decisions.md)           | index of the ADRs and other decisions      |
+| [docs/testing.md](docs/testing.md)               | test projects and how to run them          |
+| [docs/watcher.md](docs/watcher.md)               | the background watcher and autostart       |
+| [docs/cloud-sync.md](docs/cloud-sync.md)         | encrypted cloud sync, set up and limits    |
+| [docs/profiles.md](docs/profiles.md)             | profiles, the crash-safe switch, retention |
+| [docs/game-detection.md](docs/game-detection.md) | launchers, the manifest, save paths        |
+| [docs/registry-saves.md](docs/registry-saves.md) | saves kept in the Windows registry         |
+| [docs/xbox-saves.md](docs/xbox-saves.md)         | Xbox app / Game Pass save containers       |
+| [docs/game-art.md](docs/game-art.md)             | covers, heroes and logos                   |
+| [docs/controllers.md](docs/controllers.md)       | controllers and the Deck layout            |
+| [docs/installation.md](docs/installation.md)     | downloads, Windows, Linux, Steam Deck      |
+| [docs/privacy.md](docs/privacy.md)               | every network call and what it sends       |
+| [docs/repository.md](docs/repository.md)         | GitHub settings (owner checklist)          |
 
 ## Contributing
 

@@ -80,3 +80,9 @@ Two M4 features need decisions ([plan.md](../plan.md)):
 - The watcher sees a game only if it was detected (install folder known); custom games without an install folder
   are backed up by schedule or by hand.
 - Polling can miss a game that runs for under 5 s, which has nothing to back up anyway.
+
+## Update 2026-12-15
+
+Format-specific checks were added for 1.0: a file recognised as an Unreal Engine save (GVAS), SQLite, JSON, XML, zip,
+gzip or PNG is checked whole (up to 32 MiB), and the rule `FormatBroken` flags a file that was intact in the last good
+snapshot and is broken now. Its result travels in `guard.fp` ([storage-format.md](../storage-format.md)).

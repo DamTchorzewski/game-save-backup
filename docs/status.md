@@ -12,6 +12,7 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
 | M5  | encryption and cloud sync                               | done                          |
 | M6  | profiles, more launchers                                | done                          |
 | M7  | installers, README, `v1.0.0`                            | prepared; waits for the owner |
+| M8  | complete 1.0: art, registry, Xbox, CLI, Deck, gamepad   | done                          |
 
 ## Works
 
@@ -21,8 +22,15 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
   crash-point and corruption tests; 100 versions of a 2 MiB save take 3.4 MiB ([benchmarks.md](benchmarks.md)).
 - Game detection ([game-detection.md](game-detection.md)): the Ludusavi manifest downloaded and cached (ETag, once a
   day, offline fallback); Steam (all libraries, Proton prefixes), Epic, GOG (registry), Heroic (Epic and GOG, prefixes),
-  Legendary, Lutris (Wine prefixes), Ubisoft Connect, the EA app, Xbox / Game Pass and custom games in `custom-games.yaml`; saves of uninstalled games; a full scan of
-  the 52,542-game manifest in about 2 s. Fixture tests per launcher run on Linux and, for the adapters, on Windows.
+  Legendary, Lutris (Wine prefixes), Ubisoft Connect, the EA app, Xbox / Game Pass and custom games in
+  `custom-games.yaml`; saves of uninstalled games; a full scan of the 52,542-game manifest in about 2 s. Fixture tests
+  per launcher run on Linux and, for the adapters, on Windows.
+- Registry saves ([registry-saves.md](registry-saves.md), [ADR 0012](adr/0012-registry-saves-and-xbox-containers-as-files.md)):
+  the manifest's `registry` keys, in this machine's registry on Windows and in `user.reg` / `system.reg` of Wine and
+  Proton prefixes, exported to a stable text file in each snapshot and written back on restore after the files.
+- Xbox app saves ([xbox-saves.md](xbox-saves.md)): the `wgs` container folder of every Xbox app game; `containers.index`
+  and `container.<n>` are read, so changes show the game's own file names, and `savevault-cli xbox list|export` lists
+  them or copies them out under those names.
 - The desktop app (`SaveVault`, [DESIGN.md](../DESIGN.md), [ADR 0006](adr/0006-desktop-ui-stack-and-design-tokens.md)):
   first run (what was found, where the vault goes), the library with search and filters, a game page with a hero, four
   numbers from the store, the history as a timeline (latest, automatic and safety snapshots) with restore per row, the
@@ -34,12 +42,15 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
     files, damaged headers, missing or unreadable files);
   - a flagged snapshot is kept and marked, and is never used as the baseline;
   - "Mark as good" lets the user accept it;
-  - the Guard page in the app, flags in the timeline and in the restore dialog.
+  - the Guard page in the app, flags in the timeline and in the restore dialog;
+  - format checks for Unreal Engine saves (GVAS), SQLite, JSON, XML, zip, gzip and PNG: a file that was intact and is
+    broken now is flagged (`FormatBroken`).
 - The watcher ([watcher.md](watcher.md)): `savevault-watcher` sees games start and stop (Windows process table,
   Linux `/proc`, Proton by command line) and backs up 20 s after exit, optionally while playing and on a schedule.
   Autostart uses the `Run` key on Windows and a systemd user service on Linux. Measured at 0.012 % CPU with no disk
   writes during play. The app shows its state and alerts, and has a tray icon (open, back up all, quit) and close to
-  tray.
+  tray. A flagged or failed background backup raises a desktop notification: a Windows toast or `notify-send`
+  (Notifications in Settings).
 - Encrypted cloud sync ([cloud-sync.md](cloud-sync.md), [ADR 0008](adr/0008-encrypted-sync-of-the-vault-through-rclone.md)):
   - AES-256-GCM per file and Argon2id from the passphrase, plus a recovery key;
   - a folder or any rclone remote, with rclone 1.76.1 downloaded and checked against its pinned SHA-256;
@@ -49,7 +60,9 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
 - Profiles ([profiles.md](profiles.md), [ADR 0009](adr/0009-profiles-as-snapshot-metadata-with-a-journaled-switch.md)):
   several lines of saves per game, each with its own history and guard baseline; a new profile starts from the save on
   disk; switching keeps the current save, then restores the other profile in one journaled step, tested by cutting it
-  at every write point; chips and profile labels in the timeline.
+  at every write point; chips and profile labels in the timeline; renaming (the snapshots are written again under the
+  new name and sync follows), deleting a profile that is not on disk, and retention per profile (keep the newest N,
+  keep D days; the newest good snapshot always stays).
 - Embedded fonts: Inter, JetBrains Mono 2.304 and Space Grotesk 2.0.0 (SIL OFL 1.1, licenses next to the files).
 - Installers ([installation.md](installation.md), [ADR 0010](adr/0010-velopack-installers-without-an-update-check.md)):
   Velopack `Setup.exe` and a portable zip for Windows, an AppImage and a tar.gz for Linux, built by `release.yml` on a
@@ -59,17 +72,17 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
   art and logos from Steam's library cache, Lutris, GOG Galaxy and the exe's icon, then, with "Download cover art"
   on, Heroic's URLs, Steam's image server and SteamGridDB with the user's own key; resized and cached; "Art…" picks
   another image or a file.
-- `savevault-cli`: `vault init|stats|repair`, `games`, `backup`, `snapshots`, `show`, `diff`, `restore` (with a safety
-  snapshot), `forget`, `prune`, `check [--read-data]`.
+- Controllers and the Steam Deck ([controllers.md](controllers.md)): SDL2's game controller API from the system's
+  SDL2 (every Steam Deck), else XInput on Windows; D-pad and stick move the focus, A/B/X/Y/LB/RB act; only while the
+  window is in front. A window 1280 px wide or less gets the Deck layout (narrow columns, 48 px controls).
+- `savevault-cli`: `vault init|stats|repair`, `games`, `backup --game <title>` (as the app: guard, profile, retention)
+  or `backup --source`, `snapshots`, `show`, `diff`, `restore` (with a safety snapshot), `forget`, `prune`,
+  `check [--read-data]`, `profiles [create|switch|rename|delete|retention]`, `xbox list|export`, `cloud`.
 
 ## Not yet
 
-- Saves kept in the Windows registry (the manifest's `registry` rules) are found by the manifest but not backed up.
-- Xbox app save containers are backed up as files but not opened or renamed ([game-detection.md](game-detection.md)).
-- `backup --game` in the CLI: the desktop app backs up detected games; the CLI still takes folders.
-- Profiles in the CLI; renaming or deleting a profile; retention per profile.
-- In the app: a Deck layout below 1280 px wide and an SDL2 controller layer.
-- Windows toast notifications (with the installer, M7); format-specific save checks in the guard.
+Nothing planned for 1.0 is missing. Out of scope for 1.0 ([decisions.md](decisions.md)): macOS, accounts of our own,
+sharing saves between people, moving an Xbox save to another account automatically.
 
 ## Launch checklist
 
@@ -79,7 +92,7 @@ From `standards/open-source.md`, as of 2026-12-15.
       prepared; it is merged and tagged after the owner's go.
 - [x] README with banner, badges, hero GIF, features, a comparison table and a quick start; the downloads it points to
       appear with the release.
-- [x] `docs/`: architecture, ADRs 0001–0010, installation, privacy, status, configuration (in the app's settings).
+- [x] `docs/`: architecture, ADRs 0001–0012, installation, privacy, status, configuration (in the app's settings).
 - [x] community files and issue forms in `.github/`. Labels `breaking` and `blocker` are owner steps
       ([repository.md](repository.md)).
 - [ ] social preview (`docs/images/social-preview.png` is ready), About, Discussions on, Wiki off: owner steps.
