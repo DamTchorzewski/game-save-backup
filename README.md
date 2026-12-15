@@ -24,8 +24,8 @@ Built and tested so far; the rest of 1.0 is in the [plan](docs/plan.md) and [sta
   rolled back after a crash; a safety snapshot is taken first ([ADR 0004](docs/adr/0004-journaled-restore-transactions.md)).
 - **Self-checking**: every file of the store is named after its hash; `check --read-data` verifies every chunk and a
   lost index is rebuilt from the packs.
-- **Finds your games and their saves**: Steam (every library, Proton prefixes), Epic, GOG, Heroic, Legendary, Lutris
-  and your own entries; saves of uninstalled games too; the whole 52,000-game manifest in about 2 s
+- **Finds your games and their saves**: Steam (every library, Proton prefixes), Epic, GOG, Heroic, Legendary, Lutris,
+  Ubisoft Connect, the EA app, Xbox / Game Pass and your own entries; saves of uninstalled games too; the whole 52,000-game manifest in about 2 s
   ([game detection](docs/game-detection.md)).
 - **Corruption Guard**: every backup is checked against the last good one (size drops, truncated, zero-filled or
   damaged files); a damaged save is kept but flagged, never counted as good.
@@ -34,6 +34,8 @@ Built and tested so far; the rest of 1.0 is in the [plan](docs/plan.md) and [sta
 - **End-to-end encrypted cloud sync**: your own NAS, Google Drive, OneDrive, Dropbox, S3 and 40+ more through
   rclone. Files are sealed with AES-256-GCM under a key only your passphrase unlocks
   ([cloud sync](docs/cloud-sync.md)).
+- **Profiles**: separate lines of saves per game (a modded run, a new game plus); switching swaps the save on disk in
+  one step a crash cannot leave half done ([profiles](docs/profiles.md)).
 - **Desktop app**: your library with each game's history as a timeline, one-click backup, restore with a preview of
   what changes, storage health and cleanup, dark and light themes, keyboard and controller friendly.
 - **CLI**: `savevault-cli games`, `backup`, `snapshots`, `diff`, `restore`, `forget`, `prune`, `check`.
@@ -130,6 +132,7 @@ as in the shared `reops/standards` (`git.md`, `workflows.md`, `dotnet.md`, `open
 | [docs/testing.md](docs/testing.md)               | test projects and how to run them       |
 | [docs/watcher.md](docs/watcher.md)               | the background watcher and autostart    |
 | [docs/cloud-sync.md](docs/cloud-sync.md)         | encrypted cloud sync, set up and limits |
+| [docs/profiles.md](docs/profiles.md)             | profiles and the crash-safe switch      |
 | [docs/privacy.md](docs/privacy.md)               | every network call and what it sends    |
 | [docs/repository.md](docs/repository.md)         | GitHub settings (owner checklist)       |
 
