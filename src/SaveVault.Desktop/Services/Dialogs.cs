@@ -16,6 +16,9 @@ public interface IDialogs
     /// <summary>Asks before something that changes the vault; true when confirmed.</summary>
     Task<bool> ConfirmAsync(string title, string message, string confirm);
 
+    /// <summary>Asks for a short text (a profile name); null when cancelled.</summary>
+    Task<string?> AskTextAsync(string title, string message, string placeholder, string confirm);
+
     /// <summary>Shows the cloud setup until it is finished or cancelled.</summary>
     Task ShowCloudSetupAsync(CloudSetupViewModel model);
 }
@@ -35,6 +38,26 @@ public sealed class ContentDialogs : IDialogs
             DefaultButton = FAContentDialogButton.Close,
         };
         return await dialog.ShowAsync() == FAContentDialogResult.Primary;
+    }
+
+    public async Task<string?> AskTextAsync(string title, string message, string placeholder, string confirm)
+    {
+        var box = new TextBox { PlaceholderText = placeholder, MaxLength = Domain.Games.GameProfile.MaxNameLength };
+        var dialog = new FAContentDialog
+        {
+            Title = title,
+            Content = new StackPanel
+            {
+                Spacing = 12,
+                MaxWidth = 460,
+                Children = { new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap }, box },
+            },
+            PrimaryButtonText = confirm,
+            CloseButtonText = "Cancel",
+            DefaultButton = FAContentDialogButton.Primary,
+        };
+        dialog.Opened += (_, _) => box.Focus();
+        return await dialog.ShowAsync() == FAContentDialogResult.Primary ? box.Text : null;
     }
 
     public async Task ShowCloudSetupAsync(CloudSetupViewModel model)

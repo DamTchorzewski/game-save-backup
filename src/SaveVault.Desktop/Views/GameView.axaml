@@ -116,6 +116,34 @@
               <TextBlock Classes="h3" Text="History" VerticalAlignment="Center" />
               <TextBlock Grid.Column="1" Classes="muted small" Text="Newest first" VerticalAlignment="Center" />
             </Grid>
+            <!-- Profiles: filter the timeline, switch, start a new one -->
+            <WrapPanel Margin="10,0,6,4" ItemSpacing="6" LineSpacing="6">
+              <ItemsControl ItemsSource="{Binding Profiles}" IsVisible="{Binding HasManyProfiles}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="6" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ProfileChip">
+                    <Button Classes="profile" Classes.shown="{Binding IsShown}" Command="{Binding Show}"
+                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding Label}"
+                            ToolTip.Tip="{Binding Tip}">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Ellipse Classes="ondisk" IsVisible="{Binding IsActive}" />
+                        <TextBlock Text="{Binding Label}" />
+                        <TextBlock Classes="muted" Text="{Binding Count}" />
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Classes="profile" Content="{Binding SwitchText}" Command="{Binding SwitchProfileCommand}"
+                      IsVisible="{Binding CanSwitchToShown}" />
+              <Button Classes="profile" Content="+ New profile" Command="{Binding NewProfileCommand}"
+                      IsEnabled="{Binding HasSnapshots}"
+                      ToolTip.Tip="A second line of saves for this game: a new run, a modded playthrough, before a big choice" />
+            </WrapPanel>
             <ListBox Name="Timeline" Classes="rows timeline" ItemsSource="{Binding Snapshots}"
                      SelectedItem="{Binding SelectedSnapshot}" AutomationProperties.Name="History">
               <ListBox.ItemTemplate>
@@ -133,6 +161,9 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3" Margin="2,10,8,10">
                       <StackPanel Orientation="Horizontal" Spacing="8">
                         <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                        <Border Classes="chip" IsVisible="{Binding ShowProfile}" Classes.accent="{Binding !IsOtherProfile}">
+                          <TextBlock Text="{Binding Profile}" />
+                        </Border>
                         <Border Classes="badge" Classes.latest="{Binding IsLatestBadge}" Classes.safety="{Binding IsSafety}"
                                 Classes.suspicious="{Binding IsSuspicious}"
                                 IsVisible="{Binding HasBadge}">

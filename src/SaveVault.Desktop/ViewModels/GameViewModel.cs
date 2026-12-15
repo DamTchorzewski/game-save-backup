@@ -159,15 +159,35 @@ public sealed partial class GameViewModel : ObservableObject
     public async Task LoadHistoryAsync()
     {
         var selected = SelectedSnapshot?.Snapshot.Id;
-        var history = await _store.ListAsync(Key, CancellationToken.None);
+        var all = await _store.ListAsync(Key, CancellationToken.None);
+        var profiles = await _store.ProfilesAsync(Key, CancellationToken.None);
+        ActiveProfile = profiles.FirstOrDefault(p => p.IsActive)?.Name ?? GameProfile.Default;
+        var shown = ShownProfile is { } name && profiles.Any(p => p.Name == name) ? name : null;
+        ShownProfile = shown;
+        Profiles.Clear();
+        Profiles.Add(new ProfileChip(null, all.Count, false, shown is null, ShowProfileCommand));
+        foreach (var profile in profiles)
+        {
+            Profiles.Add(new ProfileChip(profile.Name, profile.Snapshots, profile.IsActive, shown == profile.Name,
+                ShowProfileCommand));
+        }
+
+        HasManyProfiles = profiles.Count > 1;
+        var history = shown is null ? all : [.. all.Where(s => s.Profile == shown)];
         Snapshots.Clear();
         for (var i = 0; i < history.Count; i++)
         {
             Snapshots.Add(new SnapshotViewModel(history[i], _time, isLatest: i == 0, isLast: i == history.Count - 1,
-                RestoreSnapshotCommand));
+                RestoreSnapshotCommand)
+            {
+                ShowProfile = HasManyProfiles,
+                IsOtherProfile = history[i].Profile != ActiveProfile,
+            });
         }
 
-        Latest = history.Count > 0 ? history[0] : null;
+        Latest = all.Count > 0 ? all[0] : null;
+        OnPropertyChanged(nameof(CanSwitchToShown));
+        OnPropertyChanged(nameof(SwitchText));
         Footprint = await _store.FootprintAsync(Key, CancellationToken.None);
         OnPropertyChanged(nameof(SnapshotCount));
         OnPropertyChanged(nameof(HasSnapshots));
@@ -182,6 +202,76 @@ public sealed partial class GameViewModel : ObservableObject
         OnPropertyChanged(nameof(CloudText));
         OnPropertyChanged(nameof(IsDeduplicated));
         SelectedSnapshot = Snapshots.FirstOrDefault(s => s.Snapshot.Id == selected) ?? Snapshots.FirstOrDefault();
+    }
+
+    // ---- profiles --------------------------------------------------------------------------------------------------
+
+    public ObservableCollection<ProfileChip> Profiles { get; } = [];
+
+    /// <summary>The profile the save on disk belongs to; backups go to it.</summary>
+    [ObservableProperty]
+    public partial string ActiveProfile { get; set; } = GameProfile.Default;
+
+    /// <summary>The timeline shows this profile only; null: every profile.</summary>
+    [ObservableProperty]
+    public partial string? ShownProfile { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasManyProfiles { get; set; }
+
+    public bool CanSwitchToShown => ShownProfile is not null && ShownProfile != ActiveProfile;
+
+    public string SwitchText => $"Switch to {ShownProfile}";
+
+    [RelayCommand]
+    public async Task ShowProfileAsync(ProfileChip? chip)
+    {
+        ShownProfile = chip?.Name;
+        await LoadHistoryAsync();
+    }
+
+    [RelayCommand]
+    public async Task NewProfileAsync()
+    {
+        var name = await _dialogs.AskTextAsync("New profile",
+            $"The new profile starts as a copy of the save on disk now, and the next backups of {Title} go to it. {ActiveProfile} keeps its own history; switch back at any time.",
+            "Before the boss", "Create");
+        if (name is null)
+        {
+            return;
+        }
+
+        await Run(async () =>
+        {
+            var copy = await _store.CreateProfileAsync(Game, name, CancellationToken.None);
+            ShownProfile = null;
+            await LoadHistoryAsync();
+            return $"Created the profile {copy.Profile}; the save on disk belongs to it now.";
+        });
+    }
+
+    [RelayCommand]
+    public async Task SwitchProfileAsync()
+    {
+        if (ShownProfile is not { } target || target == ActiveProfile)
+        {
+            return;
+        }
+
+        if (!await _dialogs.ConfirmAsync($"Switch {Title} to {target}?",
+                $"The save on disk is kept in {ActiveProfile} first, then {target}'s newest good snapshot is put in its place. Close the game before switching.",
+                "Switch"))
+        {
+            return;
+        }
+
+        var from = ActiveProfile;
+        await Run(async () =>
+        {
+            await _store.SwitchProfileAsync(Game, target, CancellationToken.None);
+            await LoadHistoryAsync();
+            return $"Switched to {target}. The save you had is kept in {from}.";
+        });
     }
 
     [RelayCommand(CanExecute = nameof(CanBackup))]
@@ -303,6 +393,14 @@ public sealed class SnapshotViewModel(GameSnapshot snapshot, TimeProvider time, 
 {
     public GameSnapshot Snapshot { get; } = snapshot;
 
+    /// <summary>The game has more than one profile: each row names its own.</summary>
+    public bool ShowProfile { get; init; }
+
+    /// <summary>Not the profile on disk now: restoring it switches profiles.</summary>
+    public bool IsOtherProfile { get; init; }
+
+    public string Profile => Snapshot.Profile;
+
     public string When => Format.Date(Snapshot.Time);
 
     public string Ago => Format.Relative(Snapshot.Time, time.GetUtcNow());
@@ -406,4 +504,26 @@ public sealed class ChangeViewModel(FileDifference difference)
         ChangeType.Removed => Format.Size(Difference.OldSize),
         _ => $"{Format.Size(Difference.OldSize)} → {Format.Size(Difference.NewSize)}",
     };
+}
+
+/// <summary>A profile chip above the timeline; Name null is "All".</summary>
+public sealed class ProfileChip(string? name, int snapshots, bool isActive, bool isShown,
+    System.Windows.Input.ICommand show)
+{
+    public string? Name { get; } = name;
+
+    public string Label => Name ?? "All";
+
+    public string Count => snapshots.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>The save on disk belongs to this profile.</summary>
+    public bool IsActive { get; } = isActive;
+
+    public bool IsShown { get; } = isShown;
+
+    public string Tip => Name is null
+        ? "Every profile's snapshots"
+        : IsActive ? $"The save on disk is {Name}'s" : $"Show {Name}'s snapshots";
+
+    public System.Windows.Input.ICommand Show { get; } = show;
 }
