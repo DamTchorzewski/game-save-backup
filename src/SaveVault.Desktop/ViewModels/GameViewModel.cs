@@ -218,6 +218,9 @@ public sealed partial class GameViewModel : ObservableObject
             ? "Every backup is compared with the last good one before it counts."
             : "Checks start with the next backup.";
 
+    /// <summary>How many snapshots the guard has looked at and how many it flagged, under the honeycomb.</summary>
+    public string GuardCountText => $"{Format.Plural(Snapshots.Count, "snapshot")} checked · {Flagged} flagged";
+
     public bool IsDeduplicated => Snapshots.Count > 1 && Footprint.Stored > 0;
 
     public string StoredText => Footprint.Logical == 0 ? "—" : Format.Size(Footprint.Stored);
@@ -288,6 +291,7 @@ public sealed partial class GameViewModel : ObservableObject
         OnPropertyChanged(nameof(GuardTitle));
         OnPropertyChanged(nameof(GuardText));
         OnPropertyChanged(nameof(GuardChecked));
+        OnPropertyChanged(nameof(GuardCountText));
         OnPropertyChanged(nameof(CloudSynced));
         OnPropertyChanged(nameof(CloudFailed));
         OnPropertyChanged(nameof(CloudTitle));

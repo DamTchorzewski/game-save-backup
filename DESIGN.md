@@ -17,6 +17,15 @@ settings, first run) to this level, and make it work with a gamepad on the Steam
   destinations with an encryption badge.
 - Top bar: status pills (games monitored, cloud synced), global search, one lime primary action.
 
+## How the library looks now (2026-12-16)
+
+- The rail has a label under each icon (Library, Storage, Guard, Settings).
+- Game rows are cards with a 60 px cover, the source and last backup, the size of the latest snapshot and a cloud mark.
+- The game page opens with a header (title, status, Art, Restore, Back up now); the hero holds the chips (with
+  "Guard on" once the latest snapshot is checked) and the four numbers, split by hairlines.
+- The Corruption Guard card draws one hexagon per snapshot in the history, flagged ones in amber, above its verdict.
+- The Deck layout keeps the same order with smaller hero numbers.
+
 ## What not to copy
 
 - Copyrighted game art in the repository, README or screenshots: the app shows art from the user's own launchers at

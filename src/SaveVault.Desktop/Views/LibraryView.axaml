@@ -33,17 +33,30 @@
                    AutomationProperties.Name="Games">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:GameViewModel">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                  <c:GameCover Title="{Binding Title}" Image="{Binding Avatar}" Width="44" Height="44" CornerRadius="10" />
-                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                    <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,4">
+                  <c:GameCover Title="{Binding Title}" Image="{Binding Avatar}" Width="60" Height="60" CornerRadius="10" />
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                     <TextBlock Classes="muted small" TextTrimming="CharacterEllipsis">
                       <Run Text="{Binding Source}" />
                       <Run Text="·" />
                       <Run Text="{Binding LastBackupShort}" />
                     </TextBlock>
+                    <!-- The size of the latest snapshot and whether it is in the cloud -->
+                    <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsBackedUp}">
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                        <c:StrokeIcon Data="{StaticResource IconDisk}" Width="13" Height="13"
+                                      Foreground="{DynamicResource SvTextMutedBrush}" />
+                        <TextBlock Classes="mono muted" FontSize="11" Text="{Binding SizeText}" />
+                      </StackPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding CloudSynced}">
+                        <c:StrokeIcon Data="{StaticResource IconCloud}" Width="13" Height="13"
+                                      Foreground="{DynamicResource SvInfoBrush}" />
+                        <TextBlock Classes="muted" FontSize="11" Text="Cloud" />
+                      </StackPanel>
+                    </StackPanel>
                   </StackPanel>
-                  <Panel Grid.Column="2" VerticalAlignment="Center">
+                  <Panel Grid.Column="2" VerticalAlignment="Top" Margin="0,4,0,0">
                     <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource SvPrimarySoftBrush}"
                             IsVisible="{Binding IsBackedUp}" ToolTip.Tip="Backed up">
                       <c:StrokeIcon Data="{StaticResource IconCheck}" Width="14" Height="14" StrokeWidth="2.4"
