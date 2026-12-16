@@ -18,7 +18,7 @@
     <KeyBinding Gesture="Ctrl+D4" Command="{Binding ShowSettingsCommand}" />
   </Window.KeyBindings>
 
-  <Grid ColumnDefinitions="72,*">
+  <Grid ColumnDefinitions="88,*">
     <!-- The rail -->
     <Border Classes="panel" BorderThickness="0,0,1,0" IsVisible="{Binding IsConfigured}">
       <DockPanel Margin="0,14">
@@ -30,28 +30,40 @@
         <Button DockPanel.Dock="Bottom" Classes="rail" Classes.active="{Binding IsSettings}"
                 Command="{Binding ShowSettingsCommand}" ToolTip.Tip="Settings (Ctrl+4)"
                 AutomationProperties.Name="Settings" HorizontalAlignment="Center" Name="SettingsButton">
-          <c:StrokeIcon Data="{StaticResource IconSettings}" />
+          <StackPanel Spacing="4">
+                <c:StrokeIcon Data="{StaticResource IconSettings}" HorizontalAlignment="Center" />
+                <TextBlock Classes="raillabel" Text="Settings" />
+              </StackPanel>
         </Button>
         <StackPanel Spacing="8" HorizontalAlignment="Center">
           <Panel>
-            <Border Classes="railmark" Margin="-12,0,0,0" IsVisible="{Binding IsLibrary}" />
+            <Border Classes="railmark" Margin="-8,0,0,0" IsVisible="{Binding IsLibrary}" />
             <Button Classes="rail" Classes.active="{Binding IsLibrary}" Command="{Binding ShowLibraryCommand}"
                     ToolTip.Tip="Library (Ctrl+1)" AutomationProperties.Name="Library" Name="LibraryButton">
-              <c:StrokeIcon Data="{StaticResource IconLibrary}" />
+              <StackPanel Spacing="4">
+                <c:StrokeIcon Data="{StaticResource IconLibrary}" HorizontalAlignment="Center" />
+                <TextBlock Classes="raillabel" Text="Library" />
+              </StackPanel>
             </Button>
           </Panel>
           <Panel>
-            <Border Classes="railmark" Margin="-12,0,0,0" IsVisible="{Binding IsStorage}" />
+            <Border Classes="railmark" Margin="-8,0,0,0" IsVisible="{Binding IsStorage}" />
             <Button Classes="rail" Classes.active="{Binding IsStorage}" Command="{Binding ShowStorageCommand}"
                     ToolTip.Tip="Storage (Ctrl+2)" AutomationProperties.Name="Storage" Name="StorageButton">
-              <c:StrokeIcon Data="{StaticResource IconStorage}" />
+              <StackPanel Spacing="4">
+                <c:StrokeIcon Data="{StaticResource IconStorage}" HorizontalAlignment="Center" />
+                <TextBlock Classes="raillabel" Text="Storage" />
+              </StackPanel>
             </Button>
           </Panel>
           <Panel>
-            <Border Classes="railmark" Margin="-12,0,0,0" IsVisible="{Binding IsGuard}" />
+            <Border Classes="railmark" Margin="-8,0,0,0" IsVisible="{Binding IsGuard}" />
             <Button Classes="rail" Classes.active="{Binding IsGuard}" Command="{Binding ShowGuardCommand}"
                     ToolTip.Tip="Corruption Guard (Ctrl+3)" AutomationProperties.Name="Corruption Guard" Name="GuardButton">
-              <c:StrokeIcon Data="{StaticResource IconShield}" />
+              <StackPanel Spacing="4">
+                <c:StrokeIcon Data="{StaticResource IconShield}" HorizontalAlignment="Center" />
+                <TextBlock Classes="raillabel" Text="Guard" />
+              </StackPanel>
             </Button>
           </Panel>
         </StackPanel>

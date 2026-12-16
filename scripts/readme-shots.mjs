@@ -6,7 +6,7 @@ import { copyFileSync, mkdirSync } from "node:fs";
 const out = process.argv[2] ?? ".scratch/readme-shots";
 const test = spawnSync(
   "dotnet",
-  ["test", "--project", "tests/SaveVault.Desktop.Tests", "-c", "Release", "--filter", "ScreenshotTests"],
+  ["test", "--project", "tests/SaveVault.Desktop.Tests", "-c", "Release", "--filter-class", "*ScreenshotTests"],
   { stdio: "inherit", env: { ...process.env, SAVEVAULT_SCREENSHOTS: "1" } },
 );
 if (test.status !== 0) process.exit(test.status ?? 1);

@@ -7,16 +7,42 @@
   <ScrollViewer>
     <StackPanel Margin="24,20,24,28" Spacing="16">
 
-      <!-- Hero: the game's art (or a generated cover), its logo or title, chips and the actions -->
-      <Border Height="208" CornerRadius="{StaticResource SvRadiusLarge}" ClipToBounds="True"
-              BorderBrush="{DynamicResource SvBorderBrush}" BorderThickness="1">
+      <!-- The page header: the game and what can be done with it -->
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <StackPanel VerticalAlignment="Center" Spacing="2">
+          <TextBlock Classes="h2" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding Status}" Classes="muted small" Classes.error="{Binding StatusIsError}"
+                     TextWrapping="Wrap" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+        <WrapPanel Grid.Column="1" ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
+          <Button Command="{Binding ChangeArtCommand}" ToolTip.Tip="Change the cover, hero or logo"
+                  IsVisible="{Binding Art, Converter={x:Static ObjectConverters.IsNotNull}}" Content="Art…" />
+          <Button Command="{Binding RestoreCommand}" ToolTip.Tip="Restore the selected snapshot">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:StrokeIcon Data="{StaticResource IconRestore}" />
+              <TextBlock Text="Restore…" />
+            </StackPanel>
+          </Button>
+          <Button Classes="primary" Command="{Binding BackupCommand}" Name="BackupButton"
+                  ToolTip.Tip="Back up this game now (Ctrl+B)">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:StrokeIcon Data="{StaticResource IconPlus}" StrokeWidth="2.2" />
+              <TextBlock Text="Back up now" />
+            </StackPanel>
+          </Button>
+        </WrapPanel>
+      </Grid>
+
+      <!-- Hero: the game's art (or a generated cover), its logo or title, chips and four numbers from the store -->
+      <Border Height="236" CornerRadius="{StaticResource SvRadiusLarge}" ClipToBounds="True"
+              BorderBrush="{DynamicResource SvPrimaryBrush}" BorderThickness="1">
         <Panel>
           <c:GameCover Title="{Binding Title}" Image="{Binding HeroImage}" IsHero="True" CornerRadius="0" />
           <Border>
             <Border.Background>
               <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
                 <GradientStop Offset="0" Color="{DynamicResource SvHeroShade}" />
-                <GradientStop Offset="0.55" Color="{DynamicResource SvHeroShade}" />
+                <GradientStop Offset="0.62" Color="{DynamicResource SvHeroShade}" />
                 <GradientStop Offset="1" Color="Transparent" />
               </LinearGradientBrush>
             </Border.Background>
@@ -36,83 +62,49 @@
                   <TextBlock Text="Deduplicated" />
                 </StackPanel>
               </Border>
+              <Border Classes="chip accent" IsVisible="{Binding GuardChecked}">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <c:StrokeIcon Data="{StaticResource IconShield}" Width="12" Height="12"
+                                Foreground="{DynamicResource SvPrimaryBrush}" />
+                  <TextBlock Text="Guard on" />
+                </StackPanel>
+              </Border>
             </WrapPanel>
             <TextBlock Grid.Row="1" Classes="display" Text="{Binding Title}" VerticalAlignment="Center"
                        TextTrimming="CharacterEllipsis" MaxWidth="620" HorizontalAlignment="Left"
                        IsVisible="{Binding !HasLogo}" />
-            <Image Grid.Row="1" Source="{Binding Logo}" IsVisible="{Binding HasLogo}" MaxHeight="84" MaxWidth="420"
+            <Image Grid.Row="1" Source="{Binding Logo}" IsVisible="{Binding HasLogo}" MaxHeight="76" MaxWidth="400"
                    HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,6"
                    AutomationProperties.Name="{Binding Title}" />
-            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10">
-              <Button Classes="primary" Command="{Binding BackupCommand}" Name="BackupButton"
-                      ToolTip.Tip="Back up this game now (Ctrl+B)">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <c:StrokeIcon Data="{StaticResource IconPlus}" StrokeWidth="2.2" />
-                  <TextBlock Text="Back up now" />
-                </StackPanel>
-              </Button>
-              <Button Command="{Binding RestoreCommand}" ToolTip.Tip="Restore the selected snapshot">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <c:StrokeIcon Data="{StaticResource IconRestore}" />
-                  <TextBlock Text="Restore…" />
-                </StackPanel>
-              </Button>
-              <Button Command="{Binding ChangeArtCommand}" ToolTip.Tip="Change the cover, hero or logo"
-                      IsVisible="{Binding Art, Converter={x:Static ObjectConverters.IsNotNull}}" Content="Art…" />
-              <TextBlock Text="{Binding Status}" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center"
-                         TextWrapping="Wrap" MaxWidth="420" FontSize="13" Margin="6,0,0,0" />
+            <!-- Four numbers, all from the store -->
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="0" Classes="herostats">
+              <StackPanel Classes="herostat">
+                <TextBlock Classes="label" Text="LAST BACKUP" />
+                <TextBlock Classes="herovalue primary" Text="{Binding LastBackupShort}" Name="LastBackupStat" />
+              </StackPanel>
+              <Rectangle Classes="herodivider" />
+              <StackPanel Classes="herostat">
+                <TextBlock Classes="label" Text="SNAPSHOTS" />
+                <TextBlock Classes="herovalue" Text="{Binding SnapshotCount}" />
+              </StackPanel>
+              <Rectangle Classes="herodivider" />
+              <StackPanel Classes="herostat">
+                <TextBlock Classes="label" Text="STORED" />
+                <TextBlock Classes="herovalue">
+                  <Run Text="{Binding StoredText}" />
+                  <Run Text="{Binding SavedText, StringFormat='({0})'}" Foreground="{DynamicResource SvPrimaryBrush}"
+                       FontSize="14" />
+                </TextBlock>
+              </StackPanel>
+              <Rectangle Classes="herodivider" />
+              <StackPanel Classes="herostat">
+                <TextBlock Classes="label" Text="FILES" />
+                <TextBlock Classes="herovalue" Text="{Binding FileCountText}" />
+              </StackPanel>
             </StackPanel>
           </Grid>
         </Panel>
       </Border>
-
-      <!-- Four numbers, all from the store -->
-      <UniformGrid Columns="4" ColumnSpacing="12">
-        <Border Classes="card">
-          <StackPanel Spacing="6">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <c:StrokeIcon Data="{StaticResource IconClock}" Width="14" Height="14"
-                            Foreground="{DynamicResource SvTextMutedBrush}" />
-              <TextBlock Classes="label" Text="LAST BACKUP" />
-            </StackPanel>
-            <TextBlock Classes="stat" Text="{Binding LastBackupShort}" Name="LastBackupStat" />
-          </StackPanel>
-        </Border>
-        <Border Classes="card">
-          <StackPanel Spacing="6">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <c:StrokeIcon Data="{StaticResource IconHistory}" Width="14" Height="14"
-                            Foreground="{DynamicResource SvTextMutedBrush}" />
-              <TextBlock Classes="label" Text="SNAPSHOTS" />
-            </StackPanel>
-            <TextBlock Classes="stat" Text="{Binding SnapshotCount}" />
-          </StackPanel>
-        </Border>
-        <Border Classes="card">
-          <StackPanel Spacing="6">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <c:StrokeIcon Data="{StaticResource IconDisk}" Width="14" Height="14"
-                            Foreground="{DynamicResource SvTextMutedBrush}" />
-              <TextBlock Classes="label" Text="STORED" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Classes="stat" Text="{Binding StoredText}" />
-              <TextBlock Classes="primary small" Text="{Binding SavedText}" VerticalAlignment="Bottom"
-                         Margin="0,0,0,4" FontWeight="SemiBold" />
-            </StackPanel>
-          </StackPanel>
-        </Border>
-        <Border Classes="card">
-          <StackPanel Spacing="6">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <c:StrokeIcon Data="{StaticResource IconFile}" Width="14" Height="14"
-                            Foreground="{DynamicResource SvTextMutedBrush}" />
-              <TextBlock Classes="label" Text="FILES" />
-            </StackPanel>
-            <TextBlock Classes="stat" Text="{Binding FileCountText}" />
-          </StackPanel>
-        </Border>
-      </UniformGrid>
 
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
         <!-- The timeline: newest on top, the latest node lit -->
@@ -274,16 +266,34 @@
             </StackPanel>
           </Border>
 
+          <!-- Corruption Guard: one cell per snapshot in the history, flagged ones in amber -->
           <Border Classes="card" Classes.flagged="{Binding HasFlags}">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-              <Border Classes="iconwell" Classes.good="{Binding GuardChecked}" Classes.flagged="{Binding HasFlags}">
-                <c:StrokeIcon Data="{StaticResource IconShield}" />
-              </Border>
-              <StackPanel Grid.Column="1" Spacing="2">
-                <TextBlock Classes="h3" Text="{Binding GuardTitle}" Name="GuardTitle" TextWrapping="Wrap" />
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <c:StrokeIcon Data="{StaticResource IconShield}" Width="16" Height="16"
+                              Foreground="{DynamicResource SvSuccessBrush}" />
+                <TextBlock Classes="h3" Text="Corruption Guard" />
+              </StackPanel>
+              <TextBlock Classes="muted small" Text="{Binding GuardCountText}" Margin="0,-6,0,0" />
+              <ItemsControl ItemsSource="{Binding Snapshots}" MaxHeight="66" ClipToBounds="True"
+                            IsVisible="{Binding HasSnapshots}" AutomationProperties.Name="Checked snapshots">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel ItemSpacing="3" LineSpacing="1" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SnapshotViewModel">
+                    <Path Classes="hexcell" Classes.suspicious="{Binding IsSuspicious}"
+                          ToolTip.Tip="{Binding Label}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel Spacing="2">
+                <TextBlock FontWeight="SemiBold" Text="{Binding GuardTitle}" Name="GuardTitle" TextWrapping="Wrap" />
                 <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding GuardText}" />
               </StackPanel>
-            </Grid>
+            </StackPanel>
           </Border>
           <Border Classes="card" Classes.flagged="{Binding CloudFailed}">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">

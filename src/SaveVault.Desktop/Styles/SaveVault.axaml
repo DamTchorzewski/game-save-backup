@@ -292,8 +292,8 @@
 
   <!-- The rail: icon buttons, the current page marked by a primary bar and tint -->
   <Style Selector="Button.rail">
-    <Setter Property="Width" Value="48" />
-    <Setter Property="Height" Value="48" />
+    <Setter Property="Width" Value="72" />
+    <Setter Property="Height" Value="60" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="CornerRadius" Value="{StaticResource SvRadius}" />
     <Setter Property="Background" Value="Transparent" />
@@ -317,6 +317,11 @@
   <Style Selector="Button.rail.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource SvPrimarySoftBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.raillabel">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
   </Style>
   <Style Selector="Border.railmark">
     <Setter Property="Width" Value="3" />
@@ -476,6 +481,48 @@
       </FocusAdornerTemplate>
     </Setter>
   </Style>
+  <!-- The numbers in the game hero, split by hairlines as in the concept -->
+  <Style Selector="StackPanel.herostat">
+    <Setter Property="Spacing" Value="4" />
+    <Setter Property="Margin" Value="0,0,22,0" />
+  </Style>
+  <Style Selector="Rectangle.herodivider">
+    <Setter Property="Width" Value="1" />
+    <Setter Property="Margin" Value="0,2,22,2" />
+    <Setter Property="Fill" Value="{DynamicResource SvBorderBrush}" />
+  </Style>
+  <Style Selector="TextBlock.herovalue">
+    <Setter Property="FontSize" Value="20" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.herovalue.primary">
+    <Setter Property="Foreground" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+
+  <!-- Corruption Guard honeycomb: one hexagon per snapshot -->
+  <Style Selector="Path.hexcell">
+    <Setter Property="Data" Value="M8,0 L15,4 L15,12 L8,16 L1,12 L1,4 Z" />
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+    <Setter Property="Fill" Value="{DynamicResource SvSuccessBrush}" />
+    <Setter Property="Stroke" Value="{DynamicResource SvSurfaceBrush}" />
+    <Setter Property="StrokeThickness" Value="1" />
+  </Style>
+  <Style Selector="Path.hexcell.suspicious">
+    <Setter Property="Fill" Value="{DynamicResource SvWarningBrush}" />
+  </Style>
+
+  <!-- The Deck layout: smaller hero numbers so four fit beside the side cards -->
+  <Style Selector="Window.deck TextBlock.herovalue">
+    <Setter Property="FontSize" Value="17" />
+  </Style>
+  <Style Selector="Window.deck StackPanel.herostat">
+    <Setter Property="Margin" Value="0,0,14,0" />
+  </Style>
+  <Style Selector="Window.deck Rectangle.herodivider">
+    <Setter Property="Margin" Value="0,2,14,2" />
+  </Style>
+
   <!-- Widths the Deck layout changes -->
   <Style Selector="Border.librarylist">
     <Setter Property="Width" Value="312" />
