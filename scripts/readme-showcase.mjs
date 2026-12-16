@@ -14,12 +14,15 @@ const require = createRequire(path.join(root, process.env.TOOLS_FROM ?? "package
 const { chromium } = require("@playwright/test");
 const config = (await import(pathToFileURL(path.join(root, "scripts/readme-boards.config.mjs")).href)).default;
 const outFile = path.join(root, config.showcase ?? "docs/images/showcase.gif");
-const HOLD = 2.6, STEPS = 6, STEP = 0.05; // seconds on a screen, cross-fade frames and their length
+const HOLD = 2.6,
+  STEPS = 6,
+  STEP = 0.05; // seconds on a screen, cross-fade frames and their length
 
 const mime = { ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp" };
 const dataUrl = (file) =>
   `data:${mime[path.extname(file).toLowerCase()]};base64,${fs.readFileSync(path.join(root, file)).toString("base64")}`;
-const esc = (s = "") => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const esc = (s = "") =>
+  String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 const boards = config.boards ?? [];
 const slides = boards
@@ -79,13 +82,18 @@ const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${css}</st
 <div class="win" style="${withPhone ? `left:70px;top:136px;width:${ww}px` : `left:${(1600 - ww) / 2}px;top:136px;width:${ww}px`}">
  <div class="bar"><i></i><i></i><i></i><div class="url">${esc(config.url)}</div></div>
  <div class="stack"><img id="d0" alt=""><img id="d1" alt=""></div></div>
-${withPhone ? `<div class="phone" style="left:1226px;top:196px;width:306px"><div class="scr" style="height:640px">
+${
+  withPhone
+    ? `<div class="phone" style="left:1226px;top:196px;width:306px"><div class="scr" style="height:640px">
  <div class="sb" style="background:${p.phoneBar};color:${p.phoneBarText ?? p.text}"><span>9:41</span><s>&#9650;&#9650;&#9650;<em></em></s></div>
- <div class="stack"><img id="m0" alt=""><img id="m1" alt=""></div></div></div>` : ""}
+ <div class="stack"><img id="m0" alt=""><img id="m1" alt=""></div></div></div>`
+    : ""
+}
 <div class="dots">${slides.map(() => "<i></i>").join("")}</div>
 </body></html>`;
 
-const label = (i) => `${String(i + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")} · <b>${esc(slides[i].title)}</b>`;
+const label = (i) =>
+  `${String(i + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")} · <b>${esc(slides[i].title)}</b>`;
 const frames = fs.mkdtempSync(path.join(os.tmpdir(), "showcase-"));
 const browser = await chromium.launch().catch(() => chromium.launch({ channel: "chrome" }));
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
@@ -106,9 +114,18 @@ for (let i = 0; i < slides.length; i++) {
   await page.evaluate(
     ({ a, b, ma, mb, ta, tb, i }) => {
       const $ = (id) => globalThis.document.getElementById(id);
-      $("d0").src = a; $("d1").src = b; $("d1").style.opacity = 0;
-      if ($("m0")) { $("m0").src = ma; $("m1").src = mb; $("m1").style.opacity = 0; }
-      $("t0").innerHTML = ta; $("t1").innerHTML = tb; $("t0").style.opacity = 1; $("t1").style.opacity = 0;
+      $("d0").src = a;
+      $("d1").src = b;
+      $("d1").style.opacity = 0;
+      if ($("m0")) {
+        $("m0").src = ma;
+        $("m1").src = mb;
+        $("m1").style.opacity = 0;
+      }
+      $("t0").innerHTML = ta;
+      $("t1").innerHTML = tb;
+      $("t0").style.opacity = 1;
+      $("t1").style.opacity = 0;
       globalThis.document.querySelectorAll(".dots i").forEach((d, k) => d.classList.toggle("on", k === i));
     },
     { a: desk[i], b: desk[j], ma: mob[i % mob.length], mb: mob[j % mob.length], ta: label(i), tb: label(j), i },
@@ -117,13 +134,15 @@ for (let i = 0; i < slides.length; i++) {
   await shoot(HOLD);
   const phoneChanges = mob.length > 1 && i % mob.length !== j % mob.length;
   for (let s = 1; s <= STEPS; s++) {
-    const t = s / (STEPS + 1), e = t * t * (3 - 2 * t);
+    const t = s / (STEPS + 1),
+      e = t * t * (3 - 2 * t);
     await page.evaluate(
       ({ e, pc }) => {
         const $ = (id) => globalThis.document.getElementById(id);
         $("d1").style.opacity = e;
         if ($("m1") && pc) $("m1").style.opacity = e;
-        $("t0").style.opacity = 1 - e; $("t1").style.opacity = e;
+        $("t0").style.opacity = 1 - e;
+        $("t1").style.opacity = e;
       },
       { e, pc: phoneChanges },
     );
@@ -135,8 +154,30 @@ list.push(list.at(-1).split("\n")[0]); // the concat demuxer needs the last file
 const listFile = path.join(frames, "list.txt");
 fs.writeFileSync(listFile, list.join("\n") + "\n");
 fs.mkdirSync(path.dirname(outFile), { recursive: true });
-execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", listFile, "-filter_complex",
-  "split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle",
-  "-loop", "0", outFile], { stdio: "inherit" });
+execFileSync(
+  "ffmpeg",
+  [
+    "-y",
+    "-loglevel",
+    "error",
+    "-f",
+    "concat",
+    "-safe",
+    "0",
+    "-i",
+    listFile,
+    "-filter_complex",
+    "split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle",
+    "-loop",
+    "0",
+    outFile,
+  ],
+  { stdio: "inherit" },
+);
 fs.rmSync(frames, { recursive: true, force: true });
-console.log("showcase", path.relative(root, outFile), `${(fs.statSync(outFile).size / 1048576).toFixed(1)} MB`, `${n} frames`);
+console.log(
+  "showcase",
+  path.relative(root, outFile),
+  `${(fs.statSync(outFile).size / 1048576).toFixed(1)} MB`,
+  `${n} frames`,
+);
