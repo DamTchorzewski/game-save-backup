@@ -12,12 +12,10 @@ Deduplicated history, a check against damaged saves, profiles and end-to-end enc
   <img alt="Windows, Linux, Steam Deck" src="https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20Steam%20Deck-4f7a00?style=flat">
 </p>
 
-<p align="center">
-  <img src="docs/images/hero.gif" alt="A tour of SaveVault: the library and a game's history, the Corruption Guard, storage and settings" width="860">
-</p>
+<p align="center"><img src="docs/images/boards/hero.png" alt="SaveVault: the library on the left, a game's hero and its save history as a timeline, deduplication and changes on the right" width="100%"></p>
 
-> **Status:** `1.0.0` is prepared on `develop` and waits for the release; the repository stays private until then. What
-> works is in [docs/status.md](docs/status.md); the scope is in [docs/plan.md](docs/plan.md).
+> **Status:** `v1.0.0` is released. What works is in [docs/status.md](docs/status.md); the scope is in
+> [docs/plan.md](docs/plan.md).
 
 ## Features
 
@@ -85,15 +83,20 @@ Code, comments, documentation and commits are in English.
 
 ## Screenshots
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/library-dark.png"><img src="docs/images/screenshots/library-light.png" alt="SaveVault: the library on the left, a game's hero and its save history as a timeline, deduplication and changes on the right" width="900"></picture></p>
+<p align="center"><img src="docs/images/hero.gif" alt="A tour of SaveVault: the library and a game's history, the Corruption Guard, storage and settings" width="100%"></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/guard-dark.png"><img src="docs/images/screenshots/guard-light.png" alt="SaveVault: the Corruption Guard with flagged and trusted snapshots" width="440"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/storage-dark.png"><img src="docs/images/screenshots/storage-light.png" alt="SaveVault: storage size, deduplication, checks and cleanup" width="440"></picture></p>
+<p align="center"><img src="docs/images/boards/guard.png" alt="The Corruption Guard: a save filled with zero bytes kept but flagged, with the recent activity" width="100%"></p>
 
-On the Steam Deck (1280 × 800) the library switches to the Deck layout:
+<p align="center"><img src="docs/images/boards/deck.png" alt="SaveVault in the Deck layout at 1280 by 800: narrower columns and larger controls" width="100%"></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/library-deck-dark.png"><img src="docs/images/screenshots/library-deck-light.png" alt="SaveVault in the Deck layout at 1280 by 800: narrower columns and larger controls" width="640"></picture></p>
+<p align="center"><img src="docs/images/boards/storage.png" alt="Storage: 75% saved by deduplication and compression, with health checks and cleanup" width="100%"></p>
 
-Every view in both themes is in [docs/images/screenshots](docs/images/screenshots).
+<p align="center"><img src="docs/images/boards/settings.png" alt="Settings: automatic backups after a game closes, encrypted cloud sync and the Corruption Guard threshold" width="100%"></p>
+
+<p align="center"><img src="docs/images/boards/first-run.png" alt="The first run: saves of five games found across Epic Games, GOG Galaxy, Heroic, Lutris and Steam" width="100%"></p>
+
+The games and their art are fictional. `pnpm readme:shots` renders the frames with the headless UI test and
+`pnpm readme:boards` frames them; every view in both themes is in [docs/images/screenshots](docs/images/screenshots).
 
 ## Quick start
 
@@ -196,7 +199,7 @@ See [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md). Issues labelled `good fi
 
 ---
 
-<p align="center"><a href="https://damreboot.pl"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/company-dark.svg"><img src="docs/images/damreboot/company-light.svg" alt="damreboot.pl: company website" height="36"></picture></a><a href="https://www.linkedin.com/in/damian-tchorzewski-3b2388275/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/linkedin-dark.svg"><img src="docs/images/damreboot/linkedin-light.svg" alt="LinkedIn: let's connect" height="36"></picture></a><a href="mailto:damianchabracki@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/email-dark.svg"><img src="docs/images/damreboot/email-light.svg" alt="E-mail: write to me" height="36"></picture></a></p>
+<p align="center"><a href="https://damreboot.pl"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/company-dark.svg"><img src="docs/images/damreboot/company-light.svg" alt="damreboot.pl: company website" height="36"></picture></a><a href="https://www.linkedin.com/in/damian-tchorzewski-3b2388275/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/linkedin-dark.svg"><img src="docs/images/damreboot/linkedin-light.svg" alt="LinkedIn: let's connect" height="36"></picture></a><a href="mailto:damianchabracki@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/email-dark.svg"><img src="docs/images/damreboot/email-light.svg" alt="E-mail: write to me" height="36"></picture></a><a href="https://github.com/DamTchorzewski/game-save-backup/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/release-dark.svg"><img src="docs/images/damreboot/release-light.svg" alt="MIT licence and the latest release" height="36"></picture></a></p>
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/engineered-dark.svg"><img src="docs/images/damreboot/engineered-light.svg" alt="" height="33" align="middle"></picture> Engineered by <b>Damian Chabracki</b> (DamReboot IT)
