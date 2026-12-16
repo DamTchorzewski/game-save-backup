@@ -1,4 +1,4 @@
-// Boards for the README (see scripts/readme-boards.mjs): SaveVault palette, green-black with a lime accent.
+// Boards for the README (see scripts/readme-showcase.mjs): SaveVault palette, green-black with a lime accent.
 // The shots are the dark frames ScreenshotTests writes (SAVEVAULT_SCREENSHOTS=1); `pnpm readme:shots` copies them to
 // .scratch/readme-shots. Windows stay at about 1150 px so the 1x frames are not blown up.
 export default {
