@@ -19,11 +19,14 @@
     "check": "pnpm format:check && pnpm lint && pnpm test",
     "build": "node scripts/publish.mjs",
     "package": "node scripts/package.mjs",
-    "changelog": "git-cliff --output CHANGELOG.md"
+    "changelog": "git-cliff --output CHANGELOG.md",
+    "readme:shots": "node scripts/readme-shots.mjs",
+    "readme:boards": "node scripts/readme-boards.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
+    "@playwright/test": "^1.66.0",
     "git-cliff": "^2.14.2",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.2",
