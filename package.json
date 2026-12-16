@@ -21,7 +21,7 @@
     "package": "node scripts/package.mjs",
     "changelog": "git-cliff --output CHANGELOG.md",
     "readme:shots": "node scripts/readme-shots.mjs",
-    "readme:boards": "node scripts/readme-boards.mjs"
+    "readme:showcase": "node scripts/readme-showcase.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

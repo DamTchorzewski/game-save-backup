@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="123" height="36" viewBox="0 0 123 36" role="img" aria-label="MIT License">
+<title>MIT License</title>
+<style>
+text{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.6px}
+</style>
+<clipPath id="r"><rect width="123" height="36"/></clipPath>
+<g clip-path="url(#r)">
+<rect x="-10" y=".5" width="143" height="35" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+<line x1="122.5" y1="0" x2="122.5" y2="36" stroke="#d0d7de"/>
+</g>
+<svg x="14" y="11" width="14" height="14" viewBox="0 0 24 24"><path fill="#0969da" d="M12 2C17.52 2 22 6.48 22 12C22 17.52 17.52 22 12 22C6.48 22 2 17.52 2 12C2 6.48 6.48 2 12 2ZM12 4C7.58 4 4 7.58 4 12C4 16.42 7.58 20 12 20C16.42 20 20 16.42 20 12C20 7.58 16.42 4 12 4ZM12 7C13.4 7 14.6 7.7 15.3 8.8L13.6 9.9C13.3 9.4 12.7 9 12 9C10.9 9 10 9.9 10 11V13C10 14.1 10.9 15 12 15C12.7 15 13.3 14.6 13.6 14.1L15.3 15.2C14.6 16.3 13.4 17 12 17C9.79 17 8 15.21 8 13V11C8 8.79 9.79 7 12 7Z"/></svg>
+<text x="36" y="22" textLength="73" lengthAdjust="spacing" style="fill:#0969da">MIT LICENSE</text>
+</svg>

@@ -1,5 +1,5 @@
 // Raw frames for the README boards: renders every view with the headless UI test (SAVEVAULT_SCREENSHOTS=1 writes
-// docs/images/screenshots) and copies the dark ones to .scratch/readme-shots. Then `pnpm readme:boards`.
+// docs/images/screenshots) and copies the dark ones to .scratch/readme-shots. Then `pnpm readme:showcase`.
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync } from "node:fs";
 
