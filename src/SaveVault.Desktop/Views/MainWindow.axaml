@@ -27,11 +27,9 @@
       <!-- The top bar: the app, state pills, search and the one primary action -->
       <Border Grid.ColumnSpan="2" Classes="panel" BorderThickness="0,0,0,1" IsVisible="{Binding IsConfigured}">
         <Grid ColumnDefinitions="88,Auto,*,Auto,Auto" Margin="0,0,16,0">
-          <Border Width="40" Height="40" CornerRadius="12" Background="{DynamicResource SvPrimaryBrush}"
-                  ToolTip.Tip="SaveVault" HorizontalAlignment="Center" VerticalAlignment="Center">
-            <c:StrokeIcon Data="{StaticResource IconLogo}" Width="22" Height="22" StrokeWidth="2"
-                          Foreground="{DynamicResource SvOnPrimaryBrush}" />
-          </Border>
+          <c:StrokeIcon Data="{StaticResource IconLogo}" Width="34" Height="34" StrokeWidth="1.6"
+                        Foreground="{DynamicResource SvPrimaryBrush}" ToolTip.Tip="SaveVault"
+                        HorizontalAlignment="Center" VerticalAlignment="Center" />
           <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0" Margin="0,0,20,0">
             <TextBlock Classes="brand" Text="SaveVault" />
             <TextBlock Classes="muted" FontSize="11" Text="{Binding Version}" />
@@ -41,7 +39,8 @@
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <c:StrokeIcon Data="{StaticResource IconGamepad}" Width="15" Height="15"
                               Foreground="{DynamicResource SvSuccessBrush}" />
-                <TextBlock Name="GamesPill" Text="{Binding Library.Summary, FallbackValue=''}" FontSize="13" />
+                <TextBlock Name="GamesPill" Text="{Binding Library.Monitored, FallbackValue=''}" FontSize="12.5"
+                           Foreground="{DynamicResource SvSuccessBrush}" />
               </StackPanel>
             </Border>
             <Border Classes="pill cloud" Classes.good="{Binding Matrix.PillGood, FallbackValue=False}"
@@ -50,13 +49,14 @@
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <c:StrokeIcon Data="{StaticResource IconCloud}" Width="15" Height="15"
                               Foreground="{DynamicResource SvInfoBrush}" />
-                <TextBlock Name="CloudPill" Text="{Binding Matrix.Pill, FallbackValue=''}" FontSize="13" />
+                <TextBlock Name="CloudPill" Text="{Binding Matrix.Pill, FallbackValue=''}" FontSize="12.5"
+                           Foreground="{DynamicResource SvInfoBrush}" />
               </StackPanel>
             </Border>
             <Border Classes="pill wide" ToolTip.Tip="Backs up games after you close them (Settings)">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Ellipse Classes="dot" VerticalAlignment="Center" Classes.backup="{Binding WatcherOn}" />
-                <TextBlock Name="WatcherPill" Text="{Binding WatcherPill}" FontSize="13" />
+                <TextBlock Name="WatcherPill" Text="{Binding WatcherPill}" FontSize="12.5" />
               </StackPanel>
             </Border>
             <Border Classes="pill" IsVisible="{Binding Library.IsScanning, FallbackValue=False}">
@@ -70,7 +70,7 @@
           </StackPanel>
           <TextBox Grid.Column="3" Name="SearchBox" Classes="search" VerticalAlignment="Center" CornerRadius="999"
                    Margin="12,0,12,0"
-                   Text="{Binding Library.Search, FallbackValue=''}" PlaceholderText="Search games  (Ctrl+F)"
+                   Text="{Binding Library.Search, FallbackValue=''}" PlaceholderText="Search games…  (Ctrl+F)"
                    AutomationProperties.Name="Search games">
             <TextBox.InnerLeftContent>
               <c:StrokeIcon Data="{StaticResource IconSearch}" Width="16" Height="16" Margin="12,0,0,0"
@@ -106,6 +106,7 @@
               <StackPanel Spacing="4">
                 <c:StrokeIcon Data="{StaticResource IconLibrary}" HorizontalAlignment="Center" />
                 <TextBlock Classes="raillabel" Text="Library" />
+                <TextBlock Classes="raillabel" Text="{Binding Library.Count, StringFormat='({0})', FallbackValue=''}" />
               </StackPanel>
             </Button>
           </Panel>
@@ -115,7 +116,7 @@
                     ToolTip.Tip="Version tree (Ctrl+2)" AutomationProperties.Name="Version tree" Name="TreeButton">
               <StackPanel Spacing="4">
                 <c:StrokeIcon Data="{StaticResource IconBranch}" HorizontalAlignment="Center" />
-                <TextBlock Classes="raillabel" Text="Version tree" />
+                <TextBlock Classes="raillabel" Text="Version Tree" />
               </StackPanel>
             </Button>
           </Panel>
@@ -125,7 +126,7 @@
                     ToolTip.Tip="Sync matrix (Ctrl+3)" AutomationProperties.Name="Sync matrix" Name="MatrixButton">
               <StackPanel Spacing="4">
                 <c:StrokeIcon Data="{StaticResource IconSync}" HorizontalAlignment="Center" />
-                <TextBlock Classes="raillabel" Text="Sync matrix" />
+                <TextBlock Classes="raillabel" Text="Sync Matrix" />
               </StackPanel>
             </Button>
           </Panel>
@@ -135,7 +136,7 @@
                     ToolTip.Tip="Corruption Guard (Ctrl+4)" AutomationProperties.Name="Corruption Guard" Name="GuardButton">
               <StackPanel Spacing="4">
                 <c:StrokeIcon Data="{StaticResource IconShield}" HorizontalAlignment="Center" />
-                <TextBlock Classes="raillabel" Text="Guard" />
+                <TextBlock Classes="raillabel" Text="Corruption Guard" />
               </StackPanel>
             </Button>
           </Panel>
@@ -145,7 +146,7 @@
                     ToolTip.Tip="Storage (Ctrl+5)" AutomationProperties.Name="Storage" Name="StorageButton">
               <StackPanel Spacing="4">
                 <c:StrokeIcon Data="{StaticResource IconStorage}" HorizontalAlignment="Center" />
-                <TextBlock Classes="raillabel" Text="Storage" />
+                <TextBlock Classes="raillabel" Text="Storage Hub" />
               </StackPanel>
             </Button>
           </Panel>

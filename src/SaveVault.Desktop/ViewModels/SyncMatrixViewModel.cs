@@ -72,9 +72,9 @@ public sealed partial class SyncMatrixViewModel : ObservableObject
     [ObservableProperty]
     public partial string Summary { get; set; } = "";
 
-    /// <summary>The top bar's cloud pill: "Cloud: synced (E2E encrypted)".</summary>
+    /// <summary>The top bar's cloud pill: "Cloud: Synced (E2E Encrypted)".</summary>
     [ObservableProperty]
-    public partial string Pill { get; set; } = "Cloud: off";
+    public partial string Pill { get; set; } = "Cloud: Off";
 
     [ObservableProperty]
     public partial bool PillGood { get; set; }
@@ -157,11 +157,11 @@ public sealed partial class SyncMatrixViewModel : ObservableObject
                   + (Waiting == 0 ? "every snapshot is everywhere" : $"{Format.Plural(Waiting, "snapshot")} waiting");
             PillFailed = failed;
             PillGood = CloudOn && !failed && Waiting == 0;
-            Pill = !CloudOn ? "Cloud: off"
-                : IsSyncing ? "Cloud: syncing…"
-                : failed ? "Cloud: a sync failed"
-                : Waiting > 0 ? $"Cloud: {Waiting} waiting"
-                : "Cloud: synced (E2E encrypted)";
+            Pill = !CloudOn ? "Cloud: Off"
+                : IsSyncing ? "Cloud: Syncing…"
+                : failed ? "Cloud: Sync Failed"
+                : Waiting > 0 ? $"Cloud: {Waiting} Waiting"
+                : "Cloud: Synced (E2E Encrypted)";
             OnPropertyChanged(nameof(HasRows));
         }
     }

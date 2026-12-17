@@ -226,12 +226,41 @@ public sealed partial class LibraryViewModel(IGameScanner scanner, ISaveStore st
         Summary = $"{Format.Plural(_all.Count(g => g.HasSaves), "game")} · {_all.Count(g => g.Latest is not null)} backed up";
         OnPropertyChanged(nameof(Count));
         OnPropertyChanged(nameof(Guarded));
+        OnPropertyChanged(nameof(Monitored));
+        OnPropertyChanged(nameof(Count));
         OnPropertyChanged(nameof(AllGames));
     }
 
     partial void OnSearchChanged(string value) => Apply();
 
-    partial void OnFilterChanged(LibraryFilter value) => Apply();
+    partial void OnFilterChanged(LibraryFilter value)
+    {
+        OnPropertyChanged(nameof(IsAllFilter));
+        OnPropertyChanged(nameof(IsInstalledFilter));
+        OnPropertyChanged(nameof(IsBackedUpFilter));
+        Apply();
+    }
+
+    public bool IsAllFilter => Filter == LibraryFilter.All;
+
+    public bool IsInstalledFilter => Filter == LibraryFilter.Installed;
+
+    public bool IsBackedUpFilter => Filter == LibraryFilter.BackedUp;
+
+    [RelayCommand]
+    public void ShowFilter(LibraryFilter filter) => Filter = filter;
+
+    /// <summary>The top bar's pill: "5 Games Monitored • 60% Guarded".</summary>
+    public string Monitored
+    {
+        get
+        {
+            var withSaves = _all.Count(g => g.HasSaves);
+            return withSaves == 0
+                ? "No games monitored yet"
+                : $"{withSaves} Games Monitored • {Format.Percent((double)Guarded / withSaves)} Guarded";
+        }
+    }
 
     partial void OnSelectedChanged(GameViewModel? value)
     {

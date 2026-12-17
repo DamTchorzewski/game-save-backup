@@ -4,107 +4,108 @@
              xmlns:c="using:SaveVault.Desktop.Controls"
              x:Class="SaveVault.Desktop.Views.TimelineCard"
              x:DataType="vm:GameViewModel">
-  <!-- The branching timeline: every profile a lane, every fork drawn from the snapshot it started at -->
-  <Border Classes="card" Padding="8,14,8,8" VerticalAlignment="Top">
-    <StackPanel Spacing="6">
-      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="10,0,6,4">
-        <c:StrokeIcon Data="{StaticResource IconBranch}" Width="16" Height="16" VerticalAlignment="Center"
-                      Foreground="{DynamicResource SvPrimaryBrush}" />
-        <TextBlock Grid.Column="1" Classes="h3" Text="Branching save timeline" VerticalAlignment="Center" />
-        <TextBlock Grid.Column="2" Classes="muted small" Text="Newest first" VerticalAlignment="Center" />
-      </Grid>
-      <!-- Profiles: filter the timeline, switch, start a new one -->
-      <WrapPanel Margin="10,0,6,4" ItemSpacing="6" LineSpacing="6">
-        <ItemsControl ItemsSource="{Binding Profiles}" IsVisible="{Binding HasManyProfiles}">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <WrapPanel ItemSpacing="6" LineSpacing="6" />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:ProfileChip">
-              <Button Classes="profile" Classes.shown="{Binding IsShown}" Command="{Binding Show}"
-                      CommandParameter="{Binding}" AutomationProperties.Name="{Binding Label}"
-                      ToolTip.Tip="{Binding Tip}">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <Ellipse Classes="ondisk" IsVisible="{Binding IsActive}" />
-                  <TextBlock Text="{Binding Label}" />
-                  <TextBlock Classes="muted" Text="{Binding Count}" />
-                </StackPanel>
-              </Button>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <Button Classes="profile" Content="{Binding SwitchText}" Command="{Binding SwitchProfileCommand}"
-                IsVisible="{Binding CanSwitchToShown}" />
-        <Button Classes="profile" Content="+ New profile" Command="{Binding NewProfileCommand}"
-                IsEnabled="{Binding HasSnapshots}"
-                ToolTip.Tip="A second line of saves for this game, from the save on disk: a new run, a modded playthrough" />
-        <Button Classes="profile" Content="Rename" Command="{Binding RenameProfileCommand}"
-                IsEnabled="{Binding HasSnapshots}"
-                AutomationProperties.Name="Rename profile"
-                ToolTip.Tip="{Binding TargetProfile, StringFormat='Rename {0}'}" />
-        <Button Classes="profile" Content="Keep…" Command="{Binding RetentionCommand}"
-                IsEnabled="{Binding HasSnapshots}"
-                AutomationProperties.Name="Snapshots to keep"
-                ToolTip.Tip="{Binding RetentionText}" />
-        <Button Classes="profile danger" Content="Delete" Command="{Binding DeleteProfileCommand}"
-                IsVisible="{Binding CanDeleteShown}"
-                AutomationProperties.Name="Delete profile"
-                ToolTip.Tip="{Binding ShownProfile, StringFormat='Forget every snapshot of {0}'}" />
-      </WrapPanel>
-      <ListBox Name="Timeline" Classes="rows timeline" ItemsSource="{Binding Snapshots}"
-               SelectedItem="{Binding SelectedSnapshot}" AutomationProperties.Name="History">
-        <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="vm:SnapshotViewModel">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-              <c:TreeGutter Row="{Binding Tree}" IsLatest="{Binding IsLatest}" IsSafety="{Binding IsSafety}"
-                            IsSuspicious="{Binding IsSuspicious}" Name="Gutter" />
-              <!-- what -->
-              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3" Margin="2,10,8,10">
-                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasForkText}">
-                  <c:StrokeIcon Data="{StaticResource IconBranch}" Width="13" Height="13"
-                                Foreground="{DynamicResource SvInfoBrush}" />
-                  <TextBlock Classes="small" Foreground="{DynamicResource SvInfoBrush}" Text="{Binding ForkText}"
-                             TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-                <WrapPanel ItemSpacing="8" LineSpacing="4">
-                  <TextBlock Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                  <Border Classes="chip" IsVisible="{Binding ShowProfile}" Classes.accent="{Binding !IsOtherProfile}">
-                    <TextBlock Text="{Binding Profile}" />
-                  </Border>
-                  <Border Classes="badge" Classes.latest="{Binding IsLatestBadge}" Classes.safety="{Binding IsSafety}"
-                          Classes.suspicious="{Binding IsSuspicious}"
-                          IsVisible="{Binding HasBadge}">
-                    <TextBlock Text="{Binding Badge}" />
-                  </Border>
-                </WrapPanel>
-                <TextBlock Classes="muted small" TextTrimming="CharacterEllipsis">
-                  <Run Text="{Binding When}" />
-                  <Run Text="·" />
-                  <Run Text="{Binding Ago}" />
-                </TextBlock>
-                <TextBlock Classes="mono muted" Text="{Binding Details}" TextTrimming="CharacterEllipsis" />
-              </StackPanel>
-              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
-                          Classes="rowactions">
-                <Button Classes="ghost fork" Command="{Binding Fork}" CommandParameter="{Binding}"
-                        IsEnabled="{Binding CanFork}" ToolTip.Tip="Start a new profile from this snapshot"
-                        AutomationProperties.Name="Fork from this snapshot">
-                  <c:StrokeIcon Data="{StaticResource IconBranch}" Width="16" Height="16" />
-                </Button>
-                <Button Content="Restore" Command="{Binding Restore}" CommandParameter="{Binding}"
-                        AutomationProperties.Name="Restore this snapshot" />
-              </StackPanel>
-            </Grid>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
-      <StackPanel IsVisible="{Binding !HasSnapshots}" Spacing="6" Margin="12,8,12,16">
+  <!--
+    The branching timeline: the line on disk as cards, newest first, and every fork as a heading with its snapshots
+    indented under it, hung right above the snapshot it started from.
+  -->
+  <Border Classes="card timelinecard" VerticalAlignment="Top">
+    <DockPanel>
+      <Border DockPanel.Dock="Top" Classes="cardhead">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+          <c:StrokeIcon Data="{StaticResource IconBranch}" Width="16" Height="16" VerticalAlignment="Center"
+                        Foreground="{DynamicResource SvPrimaryBrush}" />
+          <TextBlock Grid.Column="1" Classes="h3" Text="Branching Save Timeline" VerticalAlignment="Center" />
+          <Button Grid.Column="2" Classes="small" Name="ProfileActions" Click="OnProfileActions"
+                  ToolTip.Tip="Profiles: new, switch, rename, snapshots to keep" AutomationProperties.Name="Quick Actions">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:StrokeIcon Data="{StaticResource IconSync}" />
+              <TextBlock Text="Quick Actions" />
+            </StackPanel>
+          </Button>
+        </Grid>
+      </Border>
+
+      <StackPanel IsVisible="{Binding !HasSnapshots}" Spacing="6" Margin="16,12,16,16" DockPanel.Dock="Top">
         <TextBlock Classes="h3" Text="No snapshots yet" />
         <TextBlock Classes="muted small" TextWrapping="Wrap"
                    Text="Back up now to start this game's history. Each backup only stores what changed." />
       </StackPanel>
-    </StackPanel>
+
+      <ListBox Name="Timeline" Classes="timeline" ItemsSource="{Binding Timeline}"
+               SelectedItem="{Binding SelectedEntry}" AutomationProperties.Name="History">
+        <ListBox.DataTemplates>
+          <!-- A snapshot: a card on the main line, a one-line card in a fork -->
+          <DataTemplate DataType="vm:SnapshotViewModel">
+            <Grid ColumnDefinitions="Auto,*">
+              <c:TreeGutter Entry="{Binding Entry}" IsLatest="{Binding IsLatest}" IsSafety="{Binding IsSafety}"
+                            IsSuspicious="{Binding IsSuspicious}" Name="Gutter" />
+              <Border Grid.Column="1" Classes="tcard" Classes.latest="{Binding IsLatest}" IsVisible="{Binding IsMain}">
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="5">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="ttitle" Text="{Binding Heading}" TextTrimming="CharacterEllipsis" />
+                    <Border Classes="chip" IsVisible="{Binding ShowProfileChip}">
+                      <TextBlock Text="{Binding Profile}" />
+                    </Border>
+                  </StackPanel>
+                  <WrapPanel Grid.Row="1" ItemSpacing="10" LineSpacing="4" Classes="tmeta">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <c:StrokeIcon Data="{StaticResource IconClock}" />
+                      <TextBlock Text="{Binding Ago}" ToolTip.Tip="{Binding When}" />
+                    </StackPanel>
+                    <Border Classes="tchip" Classes.latest="{Binding IsLatest}" Classes.synced="{Binding IsSyncedChip}"
+                            Classes.suspicious="{Binding IsSuspicious}" Classes.safety="{Binding IsSafety}"
+                            IsVisible="{Binding HasChip}">
+                      <TextBlock Text="{Binding Chip}" />
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <c:StrokeIcon Data="{StaticResource IconDisk}" />
+                      <TextBlock Text="{Binding SizeText}" ToolTip.Tip="{Binding FilesText}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <c:StrokeIcon Data="{StaticResource IconHash}" />
+                      <TextBlock Classes="mono" Text="{Binding ShortId}" />
+                    </StackPanel>
+                  </WrapPanel>
+                  <Panel Grid.Column="1" Grid.RowSpan="2" VerticalAlignment="Center">
+                    <Button Classes="tiny" Command="{Binding Restore}" CommandParameter="{Binding}"
+                            IsVisible="{Binding IsLatest}" AutomationProperties.Name="Restore this snapshot">
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                        <c:StrokeIcon Data="{StaticResource IconRestore}" />
+                        <TextBlock Text="Restore" />
+                      </StackPanel>
+                    </Button>
+                    <Button Classes="tiny" Content="Quick Actions" Click="OnSnapshotActions"
+                            IsVisible="{Binding !IsLatest}" AutomationProperties.Name="Quick Actions for this snapshot" />
+                  </Panel>
+                </Grid>
+              </Border>
+              <Border Grid.Column="1" Classes="tcard child" IsVisible="{Binding IsChild}">
+                <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="8">
+                  <Ellipse Width="9" Height="9" VerticalAlignment="Center" Classes="tdot"
+                           Classes.suspicious="{Binding IsSuspicious}" />
+                  <TextBlock Grid.Column="1" Classes="ttitle small" Text="{Binding Title}" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" Classes="tmeta" VerticalAlignment="Center">
+                    <c:StrokeIcon Data="{StaticResource IconDisk}" />
+                    <TextBlock Text="{Binding SizeText}" ToolTip.Tip="{Binding When}" />
+                  </StackPanel>
+                  <Button Grid.Column="4" Classes="tiny" Content="Quick Actions" Click="OnSnapshotActions"
+                          AutomationProperties.Name="Quick Actions for this snapshot" />
+                </Grid>
+              </Border>
+            </Grid>
+          </DataTemplate>
+          <!-- A fork: where a profile left the line above -->
+          <DataTemplate DataType="vm:ForkHeading">
+            <Grid ColumnDefinitions="Auto,*" Height="40">
+              <c:TreeGutter Entry="{Binding Entry}" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="2,0,0,0">
+                <TextBlock Classes="ttitle" Text="{Binding Title}" />
+                <TextBlock Classes="muted small" Text="{Binding From}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Grid>
+          </DataTemplate>
+        </ListBox.DataTemplates>
+      </ListBox>
+    </DockPanel>
   </Border>
 </UserControl>

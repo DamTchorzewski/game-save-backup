@@ -25,7 +25,7 @@ public sealed class TokenContrastTests
             }
 
             // Status colours are used as text on cards; primary text sits on the window and on cards.
-            foreach (var status in new[] { "SvInfo", "SvSuccess", "SvWarning", "SvDanger", "SvPrimary" })
+            foreach (var status in new[] { "SvInfo", "SvViolet", "SvSuccess", "SvWarning", "SvDanger", "SvPrimary" })
             {
                 data.Add(theme, status, "SvSurface", 4.5);
                 data.Add(theme, status, "SvBg", 4.5);

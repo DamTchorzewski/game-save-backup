@@ -77,7 +77,7 @@ public sealed class CloudPlacesTests
 
         await model.ShowTabCommand.ExecuteAsync(PhoneTab.Cloud);
         Assert.True(model.IsCloudTab);
-        Assert.Contains("Cloud off", model.PhonePill, StringComparison.Ordinal);
+        Assert.Contains("Cloud Off", model.PhonePill, StringComparison.Ordinal);
         model.CyclePage(1);
         await Ui.Until(() => model.IsSettingsTab);
         model.CyclePage(1);

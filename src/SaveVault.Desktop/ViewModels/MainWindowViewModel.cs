@@ -93,10 +93,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool IsSettingsTab => Tab == PhoneTab.Settings;
 
-    /// <summary>The phone header's pill: "3 guarded · Cloud synced".</summary>
-    public string PhonePill => $"{Library?.Guarded ?? 0} guarded · " + (Matrix is not { CloudOn: true } matrix
-        ? "Cloud off"
-        : matrix.PillFailed ? "Sync failed" : matrix.Waiting > 0 ? $"{matrix.Waiting} waiting" : "Cloud synced");
+    /// <summary>The phone header's pill: "3 Guarded • Cloud Synced".</summary>
+    public string PhonePill => $"{Library?.Guarded ?? 0} Guarded • " + (Matrix is not { CloudOn: true } matrix
+        ? "Cloud Off"
+        : matrix.PillFailed ? "Sync Failed" : matrix.Waiting > 0 ? $"{matrix.Waiting} Waiting" : "Cloud Synced");
 
     /// <summary>Shows a tab of the phone layout and loads what it shows.</summary>
     [RelayCommand]

@@ -60,7 +60,8 @@ public sealed class CloudTests
         Assert.True(File.Exists(Path.Combine(cloud, "keys.json")));
         model.Library!.Reveal(Application.Saves.GameKey.Of("Hollow Lantern"));
         await Ui.Until(() => model.Library.Selected?.HasSnapshots == true);
-        Assert.Equal("In the cloud", model.Library.Selected!.CloudTitle);
+        Assert.Equal("Cloud Destinations", model.Library.Selected!.CloudTitle);
+        Assert.True(model.Library.Selected.CloudSynced);
         window.Close();
     }
 
