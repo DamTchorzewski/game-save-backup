@@ -12,7 +12,9 @@ const test = spawnSync(
 if (test.status !== 0) process.exit(test.status ?? 1);
 
 mkdirSync(out, { recursive: true });
-for (const view of ["library", "library-deck", "guard", "storage", "settings", "first-run"]) {
+const views = ["library", "tree", "matrix", "library-deck", "guard", "storage", "first-run"];
+const phones = ["phone-library", "phone-timeline", "phone-guard", "phone-cloud"];
+for (const view of [...views, ...phones]) {
   copyFileSync(`docs/images/screenshots/${view}-dark.png`, `${out}/${view}.png`);
   console.log(view);
 }

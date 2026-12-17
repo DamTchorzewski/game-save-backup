@@ -11,6 +11,10 @@ the design.
   save on disk belongs to. The chips appear once a game has a second profile.
 - **+ New profile** asks for a name. The new profile starts as a copy of the save on disk, and later backups go to it.
   The profile you were on keeps a snapshot of the same save, so nothing moves out from under it.
+- **Fork…** in the header, or the fork button on a timeline row, starts a new profile from that snapshot (an older
+  one too) without touching the save on disk. Switch to it to play it.
+- The timeline is a version tree: each profile has its own lane in its own colour, and a fork is drawn as a curve from
+  the snapshot it started at. The **Version tree** page on the rail shows it for the selected game, wider.
 - Choosing a chip filters the timeline. **Switch to …** then asks to confirm, and puts that profile's save in place.
 - With more than one profile, each timeline row names its profile. Restoring a snapshot of another profile also
   switches to that profile, so the next backups go to the right line.
@@ -29,6 +33,10 @@ the design.
 - A rename writes each snapshot of the profile again with the new name (`Vault.Rewrite`): the same content, time and
   chunks under a new id; the old snapshot files are forgotten. Sync carries this over like any forget, so every machine
   sees the new name. Snapshots marked as good keep their mark, and the active profile and retention follow the name.
+- A fork is a copy of the source snapshot (`Vault.CopySnapshot`: the same chunks, no new data) with `profile`,
+  `profile-from` (the profile it came from) and `fork-of` (the snapshot id) in its metadata. **+ New profile** records
+  the same two keys. A rename rewrites `profile-from` and `fork-of` of the forks too, so the tree stays connected; a
+  fork whose source was forgotten is drawn as a line of its own.
 - A delete forgets the profile's snapshots. The profile on disk cannot be deleted: switch away first.
 
 ## Retention
