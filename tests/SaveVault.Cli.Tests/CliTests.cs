@@ -42,6 +42,40 @@ public sealed class CliTests : IDisposable
     }
 
     [Fact]
+    public async Task The_cloud_copy_goes_to_every_place_added_and_stops_for_one_removed()
+    {
+        Directory.CreateDirectory(Live);
+        await File.WriteAllTextAsync(Path.Combine(Live, "slot.sav"), "level 3", TestContext.Current.CancellationToken);
+        await Run("vault", "init");
+        await Run("backup", "--source", $"saves={Live}");
+        var nas = Path.Combine(_root, "nas");
+        var usb = Path.Combine(_root, "usb");
+        Environment.SetEnvironmentVariable(CloudCommands.PassphraseVariable, "moss marrow lantern");
+        try
+        {
+            Assert.Equal(0, (await Run("cloud", "setup", nas)).Code);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(CloudCommands.PassphraseVariable, null);
+        }
+
+        Assert.Equal(0, (await Run("cloud", "add", usb)).Code);
+        Assert.Equal(1, (await Run("cloud", "add", usb)).Code);
+        var sync = await Run("cloud", "sync");
+        Assert.Equal(0, sync.Code);
+        Assert.Contains($"Synced with {nas}", sync.Output, StringComparison.Ordinal);
+        Assert.Contains($"Synced with {usb}", sync.Output, StringComparison.Ordinal);
+        Assert.True(Directory.EnumerateFiles(usb, "*", SearchOption.AllDirectories).Count() > 2);
+
+        Assert.Equal(0, (await Run("cloud", "remove", usb)).Code);
+        var status = await Run("cloud", "status");
+        Assert.Contains(nas, status.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain(usb, status.Output, StringComparison.Ordinal);
+        Assert.Equal(1, (await Run("cloud", "remove", usb)).Code);
+    }
+
+    [Fact]
     public async Task Errors_are_one_line_and_exit_code_1()
     {
         var result = await Run("snapshots");
