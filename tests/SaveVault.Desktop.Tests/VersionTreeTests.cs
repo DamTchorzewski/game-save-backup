@@ -13,22 +13,25 @@ public sealed class VersionTreeTests
     private static GameSnapshot Snap(string id, int hour, string profile = GameProfile.Default, string? forkOf = null) =>
         new(id, Start.AddHours(hour), 3, 1000, SnapshotReason.Manual, [], Profile: profile) { ForkOf = forkOf };
 
-    [Fact]
-    public void One_profile_is_one_straight_lane()
-    {
-        var rows = VersionTree.Layout([Snap("c", 3), Snap("b", 2), Snap("a", 1)]);
+    private static string Describe(TreeEntry e) =>
+        $"{new string(' ', e.Depth * 2)}{(e.Snapshot is { } s ? s.Id : "<" + e.Branch + ">")}";
 
-        Assert.All(rows, r => Assert.Equal((0, 1), (r.Lane, r.Lanes)));
-        Assert.Equal([false, true, true], rows.Select(r => r.Up));
-        Assert.Equal([true, true, false], rows.Select(r => r.Down));
-        Assert.All(rows, r => Assert.Empty(r.Forks));
+    [Fact]
+    public void One_profile_is_one_line_of_cards()
+    {
+        var entries = VersionTree.Layout([Snap("c", 3), Snap("b", 2), Snap("a", 1)], GameProfile.Default);
+
+        Assert.Equal(["c", "b", "a"], entries.Select(Describe));
+        Assert.All(entries, e => Assert.Equal(TreeNode.Main, e.Node));
+        Assert.Equal([(false, true), (true, true), (true, false)],
+            entries.Select(e => (Assert.Single(e.Lines).Up, e.Lines[0].Down)));
     }
 
     [Fact]
-    public void A_fork_gets_its_own_lane_drawn_from_the_snapshot_it_started_at()
+    public void A_fork_hangs_indented_above_the_snapshot_it_started_from()
     {
-        // Newest first: Hardcore forked from b, Main went on with d.
-        var rows = VersionTree.Layout(
+        // Main is on disk; Hardcore was forked from b and backed up twice.
+        var entries = VersionTree.Layout(
         [
             Snap("h2", 6, "Hardcore"),
             Snap("d", 5),
@@ -36,51 +39,63 @@ public sealed class VersionTreeTests
             Snap("c", 3),
             Snap("b", 2),
             Snap("a", 1),
-        ]);
+        ], GameProfile.Default);
 
-        Assert.All(rows, r => Assert.Equal(2, r.Lanes));
-        Assert.Equal([1, 0, 1, 0, 0, 0], rows.Select(r => r.Lane));
-        Assert.NotEqual(rows[0].Colour, rows[1].Colour);
+        Assert.Equal(["d", "c", "  <Hardcore>", "  h2", "  h1", "b", "a"], entries.Select(Describe));
+        Assert.Equal([TreeNode.Main, TreeNode.Main, TreeNode.Fork, TreeNode.Child, TreeNode.Child, TreeNode.Main, TreeNode.Main],
+            entries.Select(e => e.Node));
+        var heading = entries[2];
+        Assert.Equal("b", heading.Source!.Id);
+        Assert.NotEqual(heading.Colour, heading.ParentColour);
 
-        // Hardcore's line runs down past c to b, where its curve leaves Main's lane.
-        Assert.True(rows[2].Down);
-        Assert.Contains(new TreeLine(1, rows[0].Colour), rows[3].Through);
-        Assert.Equal([new TreeLine(1, rows[0].Colour)], rows[4].Forks);
-        Assert.Empty(rows[5].Through);
-
-        // Main's lane passes the Hardcore rows.
-        Assert.Contains(rows[2].Through, l => l.Lane == 0);
-        Assert.Empty(rows[0].Through);
+        // The main line runs past the fork; the fork's line from its heading to its last snapshot.
+        Assert.Contains(entries[3].Lines, l => l is { Depth: 0, Up: true, Down: true });
+        Assert.Contains(entries[3].Lines, l => l is { Depth: 1, Up: true, Down: true });
+        Assert.Contains(entries[4].Lines, l => l is { Depth: 1, Up: true, Down: false });
+        Assert.DoesNotContain(entries[5].Lines, l => l.Depth == 1);
     }
 
     [Fact]
-    public void A_lane_is_reused_once_a_profile_has_ended()
+    public void On_a_fork_the_line_reads_back_through_where_it_started_and_the_rest_is_the_fork()
     {
-        var rows = VersionTree.Layout(
+        var entries = VersionTree.Layout(
         [
-            Snap("y1", 6, "B", forkOf: "c"),
-            Snap("c", 5),
-            Snap("x1", 4, "A", forkOf: "a"),
-            Snap("b", 3),
-            Snap("a", 2),
-        ]);
+            Snap("h2", 6, "Hardcore"),
+            Snap("d", 5),
+            Snap("h1", 4, "Hardcore", forkOf: "b"),
+            Snap("c", 3),
+            Snap("b", 2),
+            Snap("a", 1),
+        ], "Hardcore");
 
-        Assert.Equal(2, rows[0].Lanes);
-        Assert.Equal(1, rows[0].Lane);
-        Assert.Equal(1, rows[2].Lane);
+        Assert.Equal(["h2", "h1", "  <Main>", "  d", "  c", "b", "a"], entries.Select(Describe));
     }
 
     [Fact]
-    public void A_fork_whose_parent_is_gone_starts_as_its_own_line()
+    public void A_fork_of_a_fork_is_indented_once_more()
     {
-        var rows = VersionTree.Layout([Snap("h1", 4, "Hardcore", forkOf: "pruned"), Snap("a", 1)]);
+        var entries = VersionTree.Layout(
+        [
+            Snap("x1", 5, "Speedrun", forkOf: "h1"),
+            Snap("h1", 4, "Hardcore", forkOf: "a"),
+            Snap("b", 2),
+            Snap("a", 1),
+        ], GameProfile.Default);
 
-        Assert.False(rows[0].Down);
-        Assert.All(rows, r => Assert.Empty(r.Forks));
+        Assert.Equal(["b", "  <Hardcore>", "    <Speedrun>", "    x1", "  h1", "a"], entries.Select(Describe));
     }
 
     [Fact]
-    public void An_empty_history_has_no_rows() => Assert.Empty(VersionTree.Layout([]));
+    public void A_fork_whose_start_was_forgotten_comes_last()
+    {
+        var entries = VersionTree.Layout([Snap("h1", 4, "Hardcore", forkOf: "pruned"), Snap("a", 1)], GameProfile.Default);
+
+        Assert.Equal(["a", "  <Hardcore>", "  h1"], entries.Select(Describe));
+        Assert.Null(entries[1].Source);
+    }
+
+    [Fact]
+    public void An_empty_history_has_no_entries() => Assert.Empty(VersionTree.Layout([], GameProfile.Default));
 
     [Fact]
     public void A_cell_counts_the_snapshots_a_place_does_not_hold_yet()

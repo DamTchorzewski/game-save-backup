@@ -34,6 +34,21 @@ public sealed record SyncCellState(SyncCell Cell, int Missing, int Total)
         _ => "Never synced",
     };
 
+    /// <summary>Whether a place with this status holds the snapshot.</summary>
+    public static bool Holds(GameSnapshot snapshot, CloudStatus? status)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        if (status?.LastSuccess is not { } last)
+        {
+            return false;
+        }
+
+        // A status written by 1.0 has no list of snapshots: what is older than its last good sync went up.
+        return status.SnapshotIds.Count == 0
+            ? snapshot.Time <= last
+            : status.SnapshotIds.Contains(snapshot.Id, StringComparer.Ordinal);
+    }
+
     /// <summary>The state for these snapshots of a game in a place with this status.</summary>
     public static SyncCellState Of(IReadOnlyCollection<GameSnapshot> snapshots, CloudStatus? status)
     {

@@ -135,11 +135,9 @@ public sealed partial class GameViewModel : ObservableObject
 
     public bool CloudFailed => Places.Any(p => p.State.Cell == SyncCell.Failed);
 
-    public string CloudTitle => Places.Count == 0 ? "Cloud copy"
-        : CloudFailed ? "Cloud sync failed"
-        : Places.Count > 1 ? "Cloud destinations"
-        : CloudSynced ? "In the cloud"
-        : "Cloud copy";
+    public string CloudTitle => Places.Count == 0 ? "Cloud Copy"
+        : CloudFailed ? "Cloud Sync Failed"
+        : "Cloud Destinations";
 
     public string CloudText => Cloud?.Target is null
         ? "This computer only. Turn on encrypted cloud sync in Settings."
@@ -191,7 +189,21 @@ public sealed partial class GameViewModel : ObservableObject
 
     public bool IsBackedUp => Latest is not null;
 
-    partial void OnLatestChanged(GameSnapshot? value) => RefreshCloud();
+    /// <summary>The newest snapshot is backed up and the guard trusts it: the card's green dot.</summary>
+    public bool IsTrusted => Latest is { IsTrusted: true };
+
+    /// <summary>The newest snapshot looks damaged: the card's red dot.</summary>
+    public bool IsFlagged => Latest is { IsTrusted: false };
+
+    public string StateText => Latest is null ? "Not backed up yet" : IsFlagged ? "The newest snapshot looks damaged" : "Backed up";
+
+    partial void OnLatestChanged(GameSnapshot? value)
+    {
+        OnPropertyChanged(nameof(IsTrusted));
+        OnPropertyChanged(nameof(IsFlagged));
+        OnPropertyChanged(nameof(StateText));
+        RefreshCloud();
+    }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RestoreCommand), nameof(ForkCommand))]
@@ -213,6 +225,7 @@ public sealed partial class GameViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StoredText), nameof(SavedText), nameof(SavedShare), nameof(LogicalText),
+        nameof(SavedDelta), nameof(FootprintText),
         nameof(IsDeduplicated), nameof(SavedPercent))]
     public partial StorageFootprint Footprint { get; set; } = StorageFootprint.Empty;
 
@@ -273,6 +286,18 @@ public sealed partial class GameViewModel : ObservableObject
 
     public string SavedPercent => Format.Percent(Footprint.Saved);
 
+    /// <summary>"−89%": what deduplication saves, as the concept writes it.</summary>
+    public string SavedDelta => Footprint.Logical == 0 ? "0%" : "−" + Format.Percent(Footprint.Saved);
+
+    /// <summary>"1.6 MB / 13.6 MB": on disk against every version in full.</summary>
+    public string FootprintText => Footprint.Logical == 0 ? "—" : $"{StoredText} / {LogicalText}";
+
+    /// <summary>The page title, as in the concept: "Hollow Lantern - Active Session".</summary>
+    public string SessionTitle => $"{Title} - Active Session";
+
+    /// <summary>"Steam / Proton": where the game comes from and what runs it.</summary>
+    public string SourceText => HasRuntime ? $"{Source} / {Runtime}" : Source;
+
     public string LastBackupShort => Latest is null ? "Never" : Format.Relative(Latest.Time, _time.GetUtcNow());
 
     public string FileCountText => Latest is null ? "—" : Latest.Files.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -306,22 +331,46 @@ public sealed partial class GameViewModel : ObservableObject
 
         HasManyProfiles = profiles.Count > 1;
         var history = shown is null ? all : [.. all.Where(s => s.Profile == shown)];
-        var tree = VersionTree.Layout(history);
-        Lanes = tree.Count > 0 ? tree[0].Lanes : 1;
+        var tree = VersionTree.Layout(history, ActiveProfile);
+        Lanes = tree.Count == 0 ? 1 : tree.Max(e => e.Depth) + 1;
+        var head = tree.FirstOrDefault(e => e.Node == TreeNode.Main)?.Snapshot?.Id;
+        var statuses = (Cloud?.Targets ?? []).Select(t => Cloud!.StatusOf(t)).ToList();
+        var rows = new Dictionary<string, SnapshotViewModel>(StringComparer.Ordinal);
         Snapshots.Clear();
         for (var i = 0; i < history.Count; i++)
         {
-            Snapshots.Add(new SnapshotViewModel(history[i], _time, isLatest: i == 0, isLast: i == history.Count - 1,
+            var snapshot = history[i];
+            var row = new SnapshotViewModel(snapshot, _time, isLatest: snapshot.Id == head, isLast: i == history.Count - 1,
                 RestoreSnapshotCommand)
             {
                 ShowProfile = HasManyProfiles,
-                IsOtherProfile = history[i].Profile != ActiveProfile,
-                Tree = tree[i],
+                IsOtherProfile = snapshot.Profile != ActiveProfile,
                 Fork = ForkSnapshotCommand,
-                ForkText = history[i].ForkProfile is { } from && history[i].ForkOf is { } of
-                    ? $"Forked from {from} · {Format.Date(all.FirstOrDefault(s => s.Id == of)?.Time ?? history[i].Time)}"
+                Number = all.Count - IndexOf(all, snapshot.Id),
+                IsSynced = statuses.Count > 0 && statuses.All(s => SyncCellState.Holds(snapshot, s)),
+                ForkText = snapshot.ForkProfile is { } from && snapshot.ForkOf is { } of
+                    ? $"Forked from {from} · {Format.Date(all.FirstOrDefault(s => s.Id == of)?.Time ?? snapshot.Time)}"
                     : null,
-            });
+            };
+            rows[snapshot.Id] = row;
+            Snapshots.Add(row);
+        }
+
+        Timeline.Clear();
+        foreach (var entry in tree)
+        {
+            if (entry.Snapshot is { } snapshot)
+            {
+                var row = rows[snapshot.Id];
+                row.Entry = entry;
+                Timeline.Add(row);
+            }
+            else
+            {
+                Timeline.Add(new ForkHeading(entry, entry.Source is { } source && rows.TryGetValue(source.Id, out var from)
+                    ? $"from #{from.Number} · {Format.Date(source.Time)}"
+                    : "its first snapshot was forgotten"));
+            }
         }
 
         Latest = all.Count > 0 ? all[0] : null;
@@ -346,7 +395,41 @@ public sealed partial class GameViewModel : ObservableObject
         SelectedSnapshot = Snapshots.FirstOrDefault(s => s.Snapshot.Id == selected) ?? Snapshots.FirstOrDefault();
     }
 
-    /// <summary>How many lanes the version tree has: one per profile line that overlaps another.</summary>
+    private static int IndexOf(IReadOnlyList<GameSnapshot> snapshots, string id)
+    {
+        for (var i = 0; i < snapshots.Count; i++)
+        {
+            if (snapshots[i].Id == id)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// The timeline as a tree: the snapshots of the line on disk, and each fork as a heading with its snapshots
+    /// indented under it (<see cref="SnapshotViewModel"/> and <see cref="ForkHeading"/>).
+    /// </summary>
+    public ObservableCollection<object> Timeline { get; } = [];
+
+    /// <summary>The timeline entry selected; a snapshot selects it, a heading does nothing.</summary>
+    public object? SelectedEntry
+    {
+        get => SelectedSnapshot;
+        set
+        {
+            if (value is SnapshotViewModel row)
+            {
+                SelectedSnapshot = row;
+            }
+
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>How deep the version tree is: 1 for one line, 2 with forks of it, and so on.</summary>
     [ObservableProperty]
     public partial int Lanes { get; set; } = 1;
 
@@ -413,9 +496,9 @@ public sealed partial class GameViewModel : ObservableObject
     public partial string RetentionText { get; set; } = "";
 
     [RelayCommand]
-    public async Task RenameProfileAsync()
+    public async Task RenameProfileAsync(string? profile)
     {
-        var from = TargetProfile;
+        var from = profile ?? TargetProfile;
         var name = await _dialogs.AskTextAsync($"Rename {from}",
             $"Every snapshot of {from} moves to the new name; the cloud copy follows at the next sync.", from, "Rename");
         if (name is null || name.Trim() == from)
@@ -433,9 +516,9 @@ public sealed partial class GameViewModel : ObservableObject
     }
 
     [RelayCommand]
-    public async Task DeleteProfileAsync()
+    public async Task DeleteProfileAsync(string? profile)
     {
-        if (ShownProfile is not { } target || target == ActiveProfile)
+        if ((profile ?? ShownProfile) is not { } target || target == ActiveProfile)
         {
             return;
         }
@@ -457,11 +540,11 @@ public sealed partial class GameViewModel : ObservableObject
     }
 
     [RelayCommand]
-    public async Task RetentionAsync()
+    public async Task RetentionAsync(string? name)
     {
-        var profile = TargetProfile;
+        var profile = name ?? TargetProfile;
         var answer = await _dialogs.AskTextAsync($"Snapshots {profile} keeps",
-            $"{RetentionText}. Type how many of the newest to keep (20), how many days (90d), or both (20, 90d). Empty or 0 keeps every snapshot. The newest good snapshot is always kept; Storage → Clean up frees the space.",
+            $"{Format.Retention(await _store.RetentionAsync(Key, profile, CancellationToken.None))}. Type how many of the newest to keep (20), how many days (90d), or both (20, 90d). Empty or 0 keeps every snapshot. The newest good snapshot is always kept; Storage → Clean up frees the space.",
             "20, 90d", "Save");
         if (answer is null)
         {
@@ -482,6 +565,58 @@ public sealed partial class GameViewModel : ObservableObject
             return $"{profile}: {Format.Retention(policy).ToLowerInvariant()}" +
                    (forgotten > 0 ? $"; {Format.Plural(forgotten, "older snapshot")} forgotten." : ".");
         });
+    }
+
+    /// <summary>The timeline's Quick Actions: profiles made, switched, renamed, kept, shown and deleted.</summary>
+    public IReadOnlyList<MenuAction> ProfileActions()
+    {
+        var names = Profiles.Where(p => p.Name is not null).Select(p => p.Name!).ToList();
+        List<MenuAction> actions =
+        [
+            new("New profile from the save on disk…", NewProfileCommand) { IsEnabled = HasSnapshots },
+            new("Fork the selected snapshot…", ForkCommand) { IsEnabled = SelectedSnapshot is { CanFork: true } },
+        ];
+        if (names.Count > 1)
+        {
+            actions.Add(new MenuAction("Switch to")
+            {
+                Items = [.. names.Where(n => n != ActiveProfile).Select(n => new MenuAction(n, SwitchProfileCommand, n))],
+            });
+            actions.Add(new MenuAction("Show")
+            {
+                Items = [.. Profiles.Select(p => new MenuAction(p.Name is null ? "Every profile" : p.Name, ShowProfileCommand, p)
+                {
+                    IsChecked = p.IsShown,
+                })],
+            });
+            actions.Add(new MenuAction("Rename") { Items = [.. names.Select(n => new MenuAction($"{n}…", RenameProfileCommand, n))] });
+            actions.Add(new MenuAction("Snapshots to keep")
+            {
+                Items = [.. names.Select(n => new MenuAction($"{n}…", RetentionCommand, n))],
+            });
+            actions.Add(new MenuAction("Delete")
+            {
+                Items = [.. names.Where(n => n != ActiveProfile).Select(n => new MenuAction($"{n}…", DeleteProfileCommand, n))],
+            });
+        }
+        else
+        {
+            actions.Add(new MenuAction($"Rename {ActiveProfile}…", RenameProfileCommand) { IsEnabled = HasSnapshots });
+            actions.Add(new MenuAction("Snapshots to keep…", RetentionCommand) { IsEnabled = HasSnapshots });
+        }
+
+        return actions;
+    }
+
+    /// <summary>A row's Quick Actions.</summary>
+    public IReadOnlyList<MenuAction> SnapshotActions(SnapshotViewModel row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return
+        [
+            new("Restore this snapshot…", RestoreSnapshotCommand, row),
+            new("Fork from here…", ForkSnapshotCommand, row) { IsEnabled = row.CanFork },
+        ];
     }
 
     [RelayCommand]
@@ -512,9 +647,9 @@ public sealed partial class GameViewModel : ObservableObject
     }
 
     [RelayCommand]
-    public async Task SwitchProfileAsync()
+    public async Task SwitchProfileAsync(string? profile)
     {
-        if (ShownProfile is not { } target || target == ActiveProfile)
+        if ((profile ?? ShownProfile) is not { } target || target == ActiveProfile)
         {
             return;
         }
@@ -589,7 +724,11 @@ public sealed partial class GameViewModel : ObservableObject
 
     private bool CanRestore() => SelectedSnapshot is not null && !IsBusy;
 
-    partial void OnSelectedSnapshotChanged(SnapshotViewModel? value) => _ = LoadChangesAsync(value);
+    partial void OnSelectedSnapshotChanged(SnapshotViewModel? value)
+    {
+        OnPropertyChanged(nameof(SelectedEntry));
+        _ = LoadChangesAsync(value);
+    }
 
     private async Task LoadChangesAsync(SnapshotViewModel? snapshot)
     {
@@ -704,11 +843,55 @@ public sealed class SnapshotViewModel(GameSnapshot snapshot, TimeProvider time, 
 
     public System.Windows.Input.ICommand? Restore { get; } = restore;
 
+    /// <summary>The snapshot's place in the game's history, oldest first: #1, #2…</summary>
+    public int Number { get; init; }
+
+    /// <summary>"Snapshot #12", "Auto #11", "Safety #10".</summary>
+    public string Title => $"{Kind} #{Number}";
+
+    private string Kind => Snapshot.Reason switch
+    {
+        SnapshotReason.Automatic => "Auto",
+        SnapshotReason.Safety => "Safety",
+        _ => "Snapshot",
+    };
+
+    /// <summary>
+    /// The first tag the user gave, shown after the title: "Snapshot #12 • Before the boss". The tag the app adds for
+    /// the reason ("automatic", "safety") is already in the title.
+    /// </summary>
+    public string? Name => Snapshot.Tags.FirstOrDefault(t => t is not ("automatic" or "safety" or "manual"));
+
+    public bool HasName => Name is not null;
+
+    /// <summary>The title with the tag: "Snapshot #12 • Before the boss".</summary>
+    public string Heading => Name is { } name ? $"{Title} • {name}" : Title;
+
+    /// <summary>Every place of the cloud copy holds this snapshot.</summary>
+    public bool IsSynced { get; init; }
+
+    /// <summary>The chip of the row: the guard's verdict, the newest of the line on disk, the cloud, or the kind.</summary>
+    public string Chip => IsSuspicious ? "Suspicious" : IsLatest ? "Active State" : IsSynced ? "Synced"
+        : IsSafety ? "Safety" : "";
+
+    public bool HasChip => Chip.Length > 0;
+
+    public bool IsSyncedChip => !IsSuspicious && !IsLatest && IsSynced;
+
+    /// <summary>Where the snapshot is in the tree; set once the timeline is laid out.</summary>
+    public TreeEntry? Entry { get; set; }
+
+    public bool IsMain => Entry is null or { Node: TreeNode.Main };
+
+    public bool IsChild => !IsMain;
+
+    /// <summary>A card of the main line that belongs to another profile than the one on disk names it.</summary>
+    public bool ShowProfileChip => ShowProfile && IsOtherProfile;
+
     /// <summary>Starts a new profile at this snapshot.</summary>
     public System.Windows.Input.ICommand? Fork { get; init; }
 
     /// <summary>Where this row sits in the version tree.</summary>
-    public TreeRow Tree { get; init; } = TreeRow.Straight(!isLatest, !isLast);
 
     /// <summary>On a forked profile's first snapshot: "Forked from Main · 14 Dec 2026, 21:30".</summary>
     public string? ForkText { get; init; }
@@ -720,6 +903,29 @@ public sealed class SnapshotViewModel(GameSnapshot snapshot, TimeProvider time, 
 }
 
 /// <summary>What the restore dialog shows before anything is written.</summary>
+/// <summary>An entry of a Quick Actions menu: a command, or a submenu of <see cref="Items"/>.</summary>
+public sealed record MenuAction(string Header, System.Windows.Input.ICommand? Command = null, object? Parameter = null)
+{
+    public IReadOnlyList<MenuAction> Items { get; init; } = [];
+
+    public bool IsEnabled { get; init; } = true;
+
+    public bool IsChecked { get; init; }
+}
+
+/// <summary>The heading of a fork in the timeline: "Hardcore run (Alternate Fork)", from which snapshot.</summary>
+public sealed class ForkHeading(TreeEntry entry, string from)
+{
+    public TreeEntry Entry { get; } = entry;
+
+    public string Profile => Entry.Branch ?? "";
+
+    public string Title => $"{Profile} (Alternate Fork)";
+
+    /// <summary>"from #4 · 12 Dec 2026, 06:06".</summary>
+    public string From { get; } = from;
+}
+
 public sealed record RestorePreview(string Game, GameSnapshot Snapshot, GameSnapshot? Latest,
     IReadOnlyList<ChangeViewModel> Changes)
 {
@@ -813,6 +1019,9 @@ public sealed class PlaceRow(Infrastructure.Cloud.CloudTarget target, SyncCellSt
     public string Name => Services.Places.Name(Target);
 
     public string Kind => Services.Places.Kind(Target);
+
+    /// <summary>A cloud drive through rclone, not a folder or a NAS share.</summary>
+    public bool IsRemote => Target.Kind == Infrastructure.Cloud.CloudKind.Rclone;
 
     public string StateText => State.Text;
 

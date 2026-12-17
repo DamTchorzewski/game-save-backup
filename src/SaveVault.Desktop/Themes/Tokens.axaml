@@ -16,6 +16,7 @@
       <Color x:Key="SvPrimary">#C6F432</Color>
       <Color x:Key="SvOnPrimary">#0B0F05</Color>
       <Color x:Key="SvInfo">#5CC8FF</Color>
+      <Color x:Key="SvViolet">#B59CFF</Color>
       <Color x:Key="SvSuccess">#3BE38E</Color>
       <Color x:Key="SvWarning">#FFC247</Color>
       <Color x:Key="SvDanger">#FF5D5D</Color>
@@ -34,6 +35,7 @@
       <Color x:Key="SvPrimary">#4F7A00</Color>
       <Color x:Key="SvOnPrimary">#FFFFFF</Color>
       <Color x:Key="SvInfo">#0B6FA8</Color>
+      <Color x:Key="SvViolet">#6A3FCB</Color>
       <Color x:Key="SvSuccess">#0E7A45</Color>
       <Color x:Key="SvWarning">#9A5B00</Color>
       <Color x:Key="SvDanger">#B42318</Color>
@@ -62,6 +64,8 @@
   <SolidColorBrush x:Key="SvWarningSoftBrush" Color="{DynamicResource SvWarning}" Opacity="0.12" />
   <SolidColorBrush x:Key="SvDangerSoftBrush" Color="{DynamicResource SvDanger}" Opacity="0.12" />
   <SolidColorBrush x:Key="SvInfoSoftBrush" Color="{DynamicResource SvInfo}" Opacity="0.12" />
+  <SolidColorBrush x:Key="SvVioletBrush" Color="{DynamicResource SvViolet}" />
+  <SolidColorBrush x:Key="SvVioletSoftBrush" Color="{DynamicResource SvViolet}" Opacity="0.14" />
   <SolidColorBrush x:Key="SvSuccessSoftBrush" Color="{DynamicResource SvSuccess}" Opacity="0.12" />
 
   <!-- Fluent keys mapped onto the palette, so stock controls match. -->
