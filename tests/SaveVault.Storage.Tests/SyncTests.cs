@@ -88,7 +88,9 @@ public sealed class SyncTests
         Assert.True(up.Uploaded >= 3);
         Assert.Equal(up.Uploaded, down.Downloaded);
         FileTree.AssertEqual(files, world.Restore("b", id));
-        Assert.Equal(new SyncResult(0, 0, 0, 0, 0, 0, 1), await world.Sync("a"));
+        var again = await world.Sync("a");
+        Assert.Equal(new SyncResult(0, 0, 0, 0, 0, 0, 1) { SnapshotIds = again.SnapshotIds }, again);
+        Assert.Equal([id.ToString()], again.SnapshotIds);
     }
 
     [Fact]

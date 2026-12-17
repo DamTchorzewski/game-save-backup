@@ -21,7 +21,7 @@ public sealed partial class SyncMatrixViewModel : ObservableObject
     private readonly ISaveStore _store;
     private readonly ICloud? _cloud;
     private readonly TimeProvider _time;
-    private bool _loading;
+    private Task? _loading;
     private bool _again;
 
     public SyncMatrixViewModel(LibraryViewModel library, ISaveStore store, ICloud? cloud, TimeProvider time)
@@ -33,7 +33,15 @@ public sealed partial class SyncMatrixViewModel : ObservableObject
         _time = time;
         if (cloud is not null)
         {
-            cloud.Changed += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = LoadAsync());
+            cloud.Changed += () => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                foreach (var game in library.AllGames)
+                {
+                    game.RefreshCloud();
+                }
+
+                _ = LoadAsync();
+            });
         }
     }
 
@@ -88,29 +96,27 @@ public sealed partial class SyncMatrixViewModel : ObservableObject
 
     /// <summary>Reads every game's snapshots and every place's last sync.</summary>
     [RelayCommand]
-    public async Task LoadAsync()
+    public Task LoadAsync()
     {
-        // A change while loading (a sync that ends) loads once more afterwards; the UI thread runs all of this.
-        if (_loading)
+        // A change while loading (a sync that ends) loads once more afterwards, and every caller waits for that.
+        if (_loading is { IsCompleted: false } running)
         {
             _again = true;
-            return;
+            return running;
         }
 
-        _loading = true;
-        try
+        _loading = LoadUntilFreshAsync();
+        return _loading;
+    }
+
+    private async Task LoadUntilFreshAsync()
+    {
+        do
         {
-            do
-            {
-                _again = false;
-                await LoadOnceAsync();
-            }
-            while (_again);
+            _again = false;
+            await LoadOnceAsync();
         }
-        finally
-        {
-            _loading = false;
-        }
+        while (_again);
     }
 
     private async Task LoadOnceAsync()

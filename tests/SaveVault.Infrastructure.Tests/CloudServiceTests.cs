@@ -62,7 +62,7 @@ public sealed class CloudServiceTests : IDisposable
         Assert.Equal(1, result.Snapshots);
         var history = await new VaultSaveStore(b.DefaultVault).ListAsync(GameKey.Of(game), Ct);
         Assert.Single(history);
-        var status = Service(b).Status!;
+        var status = Service(b).StatusOf(connected)!;
         Assert.True(status.Ok);
         Assert.Equal(result.Downloaded, status.Downloaded);
 
@@ -88,7 +88,7 @@ public sealed class CloudServiceTests : IDisposable
 
         await Assert.ThrowsAsync<VaultException>(() => Service(a).SyncAsync(a.DefaultVault, target, null, Ct));
 
-        var status = Service(a).Status!;
+        var status = Service(a).StatusOf(target)!;
         Assert.False(status.Ok);
         Assert.Contains("no longer holds", status.Error, StringComparison.Ordinal);
         Assert.Equal(["keys.json"], Directory.EnumerateFiles(Cloud, "*", SearchOption.AllDirectories).Select(Path.GetFileName));
@@ -104,6 +104,58 @@ public sealed class CloudServiceTests : IDisposable
         Assert.False(Service(a).IsUnlocked(target));
         await Assert.ThrowsAsync<CloudLockedException>(() => Service(a).SyncAsync(a.DefaultVault, target, null, Ct));
         Assert.True(File.Exists(Path.Combine(Cloud, "keys.json")));
+    }
+
+    [Fact]
+    public async Task A_second_place_unlocks_with_the_same_passphrase_and_keeps_its_own_sync_record()
+    {
+        var a = Machine("a");
+        await BackUp(a, 5);
+        var nas = Path.Combine(_root, "nas");
+        var (cloud, _) = await Service(a).CreateAsync(CloudKind.Folder, Cloud, Passphrase, Ct);
+        var second = await Service(a).AddDestinationAsync(cloud, CloudKind.Folder, nas, Ct);
+
+        await Service(a).SyncAsync(a.DefaultVault, cloud, null, Ct);
+
+        Assert.Equal(cloud.VaultId, second.VaultId);
+        Assert.NotEqual(cloud.StateName, second.StateName);
+        Assert.True(Service(a).StatusOf(cloud)!.Ok);
+        Assert.Null(Service(a).StatusOf(second));
+        var result = await Service(a).SyncAsync(a.DefaultVault, second, null, Ct);
+        Assert.True(result.Uploaded > 0);
+        Assert.True(Service(a).StatusOf(second)!.Ok);
+        Assert.Single(Service(a).StatusOf(second)!.SnapshotIds);
+
+        // A machine that only knows the second place unlocks it with the passphrase.
+        var b = Machine("b");
+        Assert.Equal(cloud.VaultId, (await Service(b).ConnectAsync(CloudKind.Folder, nas, Passphrase, Ct)).VaultId);
+
+        Service(a).Forget(second);
+        Assert.Null(Service(a).StatusOf(second));
+        Assert.NotNull(Service(a).StatusOf(cloud));
+    }
+
+    [Fact]
+    public async Task A_place_holding_another_cloud_vault_is_not_added()
+    {
+        var a = Machine("a");
+        var other = Path.Combine(_root, "other");
+        var (cloud, _) = await Service(a).CreateAsync(CloudKind.Folder, Cloud, Passphrase, Ct);
+        await Service(Machine("b")).CreateAsync(CloudKind.Folder, other, Passphrase, Ct);
+
+        await Assert.ThrowsAsync<VaultException>(() => Service(a).AddDestinationAsync(cloud, CloudKind.Folder, other, Ct));
+    }
+
+    [Fact]
+    public async Task A_status_written_by_one_dot_oh_counts_as_the_first_place()
+    {
+        var a = Machine("a");
+        var (cloud, _) = await Service(a).CreateAsync(CloudKind.Folder, Cloud, Passphrase, Ct);
+        Directory.CreateDirectory(Path.GetDirectoryName(a.CloudStatus)!);
+        await File.WriteAllTextAsync(a.CloudStatus, """{"LastSuccess":"2026-12-15T19:00:00+00:00","Snapshots":4}""", Ct);
+
+        Assert.Equal(4, Service(a).StatusOf(cloud)!.Snapshots);
+        Assert.Null(Service(a).StatusOf(cloud with { Location = "elsewhere", Destination = Guid.NewGuid() }));
     }
 
     [Fact]

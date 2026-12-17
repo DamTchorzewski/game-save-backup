@@ -57,7 +57,15 @@ public sealed record AppSettings
     /// Where the encrypted copy goes, every place holding the same cloud vault (a NAS, an S3 bucket, a cloud drive);
     /// empty: no cloud sync. The first one was set up first.
     /// </summary>
-    public IReadOnlyList<Cloud.CloudTarget> Clouds { get; init; } = [];
+    public IReadOnlyList<Cloud.CloudTarget> Clouds
+    {
+        get => _clouds;
+
+        // Settings without the list (1.0) come through the JSON reader as null.
+        init => _clouds = value ?? [];
+    }
+
+    private readonly IReadOnlyList<Cloud.CloudTarget> _clouds = [];
 
     /// <summary>The one place of settings written by 1.0; moved into <see cref="Clouds"/> when read.</summary>
     [JsonPropertyName("Cloud")]
