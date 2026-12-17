@@ -26,6 +26,20 @@ settings, first run) to this level, and make it work with a gamepad on the Steam
 - The Corruption Guard card draws one hexagon per snapshot in the history, flagged ones in amber, above its verdict.
 - The Deck layout keeps the same order with smaller hero numbers.
 
+## The second pass (2026-12-17)
+
+[docs/concept-review.md](docs/concept-review.md) lists what differed from the desktop and phone concepts and what was
+done about it.
+
+- A top bar spans the window: logo, name and version, pills (games, cloud, watcher), search and **Back up all**.
+- The rail: Library, Version tree, Sync matrix, Guard, Storage, and Settings at the bottom (Ctrl+1…6, LB/RB).
+- The timeline is drawn as a version tree (`Controls/TreeGutter`): a lane per profile in lime, cyan, green and muted,
+  forks as curves, the latest node with a halo.
+- The Sync matrix: a column per place of the cloud copy, a cell per game with its state (synced, waiting, failed).
+- Below 720 px the window is the phone layout: a compact header with a status pill, one screen per tab (Library as
+  cards, Timeline, Guard with the honeycomb and the dedup ring, Cloud per place, Settings) and a bottom tab bar with
+  44 px targets. It is the same app, not a separate mobile app.
+
 ## What not to copy
 
 - Copyrighted game art in the repository, README or screenshots: the app shows art from the user's own launchers at

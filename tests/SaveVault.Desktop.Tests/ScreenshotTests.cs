@@ -10,7 +10,7 @@ namespace SaveVault.Desktop.Tests;
 
 /// <summary>
 /// Renders the main views in both themes on a desktop (1440 × 900), the library in the Deck layout (1280 × 800) and
-/// four screens of the phone layout (390 × 844).
+/// four screens of the phone layout (390 × 812, the screen of the README showcase phone).
 /// Every run proves they render; with
 /// SAVEVAULT_SCREENSHOTS=1 the images are written to docs/images/screenshots for the README and pull requests.
 /// </summary>
@@ -81,7 +81,7 @@ public sealed class ScreenshotTests
 
         // The phone layout: four of its five tabs
         window.Width = 390;
-        window.Height = 844;
+        window.Height = 812;
         await Ui.Until(() => model.IsPhone);
         Assert.Contains("phone", window.Classes);
         await model.ShowTabCommand.ExecuteAsync(PhoneTab.Library);

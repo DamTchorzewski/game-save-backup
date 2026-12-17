@@ -12,7 +12,7 @@ Deduplicated history, a check against damaged saves, profiles and end-to-end enc
   <img alt="Windows, Linux, Steam Deck" src="https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20Steam%20Deck-4f7a00?style=flat">
 </p>
 
-<p align="center"><img src="docs/images/showcase.gif" alt="SaveVault on the desktop: the game library, Corruption Guard, the Steam Deck layout, storage, automatic backups and the first run" width="100%"></p>
+<p align="center"><img src="docs/images/showcase.gif" alt="SaveVault on the desktop and in a narrow window: the game library, the version tree, the sync matrix, Corruption Guard, the Steam Deck layout, storage and the first run" width="100%"></p>
 
 > **Status:** `v1.0.0` is released. What works is in [docs/status.md](docs/status.md); the scope is in
 > [docs/plan.md](docs/plan.md).
@@ -29,8 +29,10 @@ Deduplicated history, a check against damaged saves, profiles and end-to-end enc
 - **Backs up when you stop playing**: a light background watcher sees games close (Proton included) and backs them up.
   It uses 0.012 % CPU and writes nothing to disk while you play ([watcher](docs/watcher.md)).
 - **End-to-end encrypted cloud sync**: your own NAS, Google Drive, OneDrive, Dropbox, S3 and 40+ more, through
-  rclone. Files are sealed with AES-256-GCM under a key that only your passphrase unlocks ([cloud sync](docs/cloud-sync.md)).
-- **Profiles**: separate lines of saves per game (a modded run, a new game plus), each with its own retention.
+  rclone, in several places at once. Files are sealed with AES-256-GCM under a key that only your passphrase unlocks
+  ([cloud sync](docs/cloud-sync.md)).
+- **Profiles**: separate lines of saves per game (a modded run, a new game plus), each with its own retention. Fork
+  one from any snapshot and see them all as a version tree.
   Switching swaps the save on disk in one step that a crash cannot leave half done ([profiles](docs/profiles.md)).
 - **Finds your games and their saves**:
   - Steam (every library, Proton prefixes), Epic, GOG, Heroic, Legendary, Lutris, Ubisoft Connect, the EA app,
@@ -39,8 +41,9 @@ Deduplicated history, a check against damaged saves, profiles and end-to-end enc
     save containers, shown under the game's own file names;
   - the whole 52,000-game manifest in about 2 s ([game detection](docs/game-detection.md)).
 - **Desktop app and CLI**:
-  - a timeline per game, a restore preview, storage health and cleanup;
-  - dark and light themes, a Steam Deck layout, controllers through SDL2 or XInput;
+  - a version tree per game, a sync matrix, a restore preview, storage health and cleanup;
+  - dark and light themes, a Steam Deck layout, a phone-sized layout for narrow windows, controllers through SDL2 or
+    XInput;
   - notifications when a background backup looks damaged;
   - `savevault-cli` for scripts: `backup --game`, profiles, retention, Xbox containers.
 

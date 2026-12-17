@@ -29,6 +29,31 @@ savevault-cli cloud sync
 savevault-cli cloud status
 ```
 
+## Several places at once
+
+One encrypted copy can live in more than one place, for example a NAS and a cloud drive. Each place holds the same
+cloud vault: the same passphrase and recovery key unlock all of them, and a computer that knows only one of them still
+gets every snapshot.
+
+- In the app: **Settings → Encrypted cloud sync → + Add a place**, or **+ Add a place** on the Sync matrix page. The new
+  place gets a copy of `keys.json` and is filled by its first sync. A place that already holds another SaveVault cloud
+  copy is refused.
+- Every sync, after a backup or by **Sync all**, goes to every place. Each place keeps its own sync record
+  (`sync/<vault id>-<place id>.json` in the vault, its status in `cloud.json`), so one place being offline never stops
+  the others; it catches up at the next sync.
+- The **Sync matrix** page shows a row per game and a column per place: all synced, how many snapshots still wait, or
+  the error of a failed sync. Each place can be synced on its own.
+- Removing a place (the **×** next to it in Settings) stops syncing with it; the files there stay. Removing the last
+  place turns sync off.
+
+```bash
+savevault-cli cloud add /mnt/usb/SaveVault
+savevault-cli cloud add --rclone gdrive:SaveVault
+savevault-cli cloud remove /mnt/usb/SaveVault
+```
+
+Settings and `cloud.json` written by 1.0 (one place) are read as the first place; nothing has to be set up again.
+
 ## What is synced, and when
 
 - After every backup, by the app or by the watcher, unless **Sync after every backup** is off. **Sync now** syncs at
@@ -52,8 +77,8 @@ changed, swapped or replaced in the cloud is refused, and nothing is written loc
 
 ## Turning it off
 
-**Settings → Turn off**, or `savevault-cli cloud disconnect`. This computer stops syncing and forgets the key; the
-cloud copy stays, and any computer with the passphrase can still open it. To delete the cloud copy, delete its folder.
+**Settings → Turn off**, or `savevault-cli cloud disconnect`. This computer stops syncing with every place and forgets
+the key; the cloud copies stay, and any computer with the passphrase can still open it. To delete the cloud copy, delete its folder.
 
 ## If something goes wrong
 

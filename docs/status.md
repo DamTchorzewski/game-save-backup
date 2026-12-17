@@ -1,6 +1,6 @@
 # Status
 
-What works, what waits and what is missing, milestone by milestone ([plan.md](plan.md)). As of 2026-12-16.
+What works, what waits and what is missing, milestone by milestone ([plan.md](plan.md)). As of 2026-12-17.
 
 **Released 1.0.0** on 2026-12-15: tag `v1.0.0` on `main`, installers on the Releases page, repository public.
 
@@ -58,13 +58,19 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
   - a folder or any rclone remote, with rclone 1.76.1 downloaded and checked against its pinned SHA-256;
   - two-way sync as a union of immutable files, prunes followed safely, and a stop when the cloud looks emptied;
   - sync after every backup (the app and the watcher) with retries;
-  - a setup wizard, a settings card, the game page's cloud card, and `savevault-cli cloud`.
+  - a setup wizard, a settings card, the game page's cloud card, and `savevault-cli cloud`;
+  - several places for one cloud copy (a NAS and a cloud drive at once), each with its own sync record, and the Sync
+    matrix page (games × places).
 - Profiles ([profiles.md](profiles.md), [ADR 0009](adr/0009-profiles-as-snapshot-metadata-with-a-journaled-switch.md)):
   several lines of saves per game, each with its own history and guard baseline; a new profile starts from the save on
   disk; switching keeps the current save, then restores the other profile in one journaled step, tested by cutting it
   at every write point; chips and profile labels in the timeline; renaming (the snapshots are written again under the
   new name and sync follows), deleting a profile that is not on disk, and retention per profile (keep the newest N,
-  keep D days; the newest good snapshot always stays).
+  keep D days; the newest good snapshot always stays); forks from any snapshot, drawn as a version tree with a lane
+  per profile.
+- The second concept pass ([concept-review.md](concept-review.md)): top bar with status pills, rail with Version tree
+  and Sync matrix pages, and below 720 px a phone layout of its own (header, tabs: Library, Timeline, Guard, Cloud,
+  Settings).
 - Embedded fonts: Inter, JetBrains Mono 2.304 and Space Grotesk 2.0.0 (SIL OFL 1.1, licenses next to the files).
 - Installers ([installation.md](installation.md), [ADR 0010](adr/0010-velopack-installers-without-an-update-check.md)):
   Velopack `Setup.exe` and a portable zip for Windows, an AppImage and a tar.gz for Linux, built by `release.yml` on a
