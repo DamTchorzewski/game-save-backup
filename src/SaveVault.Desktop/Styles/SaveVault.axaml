@@ -741,6 +741,14 @@
     <Setter Property="MinHeight" Value="48" />
   </Style>
 
+  <!-- The top bar as the window's title bar: room on the right for the system's window buttons -->
+  <Style Selector="Grid.topbar">
+    <Setter Property="Margin" Value="0,0,16,0" />
+  </Style>
+  <Style Selector="Grid.topbar.titlebar">
+    <Setter Property="Margin" Value="0,0,152,0" />
+  </Style>
+
   <!-- The library column: a search with a filter button, then a card per game; the chosen one lit lime -->
   <Style Selector="TextBox.listsearch">
     <Setter Property="MinHeight" Value="32" />
