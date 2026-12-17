@@ -134,7 +134,7 @@ public sealed class WatcherEngineTests : IDisposable
     {
         new SettingsFile(_paths.Settings).Save(new AppSettings
         {
-            Cloud = new Cloud.CloudTarget(Cloud.CloudKind.Folder, "/mnt/nas/SaveVault", Guid.NewGuid()),
+            Clouds = [new Cloud.CloudTarget(Cloud.CloudKind.Folder, "/mnt/nas/SaveVault", Guid.NewGuid())],
         });
         var engine = Engine();
         await engine.StartAsync(Ct);
@@ -154,6 +154,41 @@ public sealed class WatcherEngineTests : IDisposable
 
         await Poll(engine, TimeSpan.FromMinutes(30));
         Assert.Equal(2, _syncs.Count); // nothing new to sync
+    }
+
+    [Fact]
+    public async Task A_backup_is_synced_to_every_cloud_place()
+    {
+        var id = Guid.NewGuid();
+        new SettingsFile(_paths.Settings).Save(new AppSettings
+        {
+            Clouds =
+            [
+                new Cloud.CloudTarget(Cloud.CloudKind.Folder, "/mnt/nas/SaveVault", id),
+                new Cloud.CloudTarget(Cloud.CloudKind.Rclone, "gdrive:SaveVault", id) { Destination = Guid.NewGuid() },
+            ],
+        });
+        var engine = Engine();
+        await engine.StartAsync(Ct);
+
+        await PlayAndClose(engine);
+
+        Assert.Equal(["/mnt/nas/SaveVault", "gdrive:SaveVault"], _syncs);
+    }
+
+    [Fact]
+    public void Settings_written_by_one_dot_oh_keep_their_cloud_as_the_first_place()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_paths.Settings)!);
+        var id = Guid.NewGuid();
+        File.WriteAllText(_paths.Settings,
+            $$$"""{"Cloud":{"Kind":"Folder","Location":"/mnt/nas/SaveVault","VaultId":"{{{id}}}"}}""");
+
+        var settings = new SettingsFile(_paths.Settings).Load();
+
+        var place = Assert.Single(settings.Clouds);
+        Assert.Equal(id, place.VaultId);
+        Assert.Equal("/mnt/nas/SaveVault", settings.Cloud!.Location);
     }
 
     private async Task PlayAndClose(WatcherEngine engine)

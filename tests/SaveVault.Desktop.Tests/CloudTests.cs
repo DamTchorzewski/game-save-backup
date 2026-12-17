@@ -54,7 +54,8 @@ public sealed class CloudTests
 
         Assert.NotNull(recovery);
         Assert.True(settings.CloudOn);
-        Assert.Contains("synced", settings.CloudText, StringComparison.Ordinal);
+        Assert.Contains("end-to-end encrypted", settings.CloudText, StringComparison.Ordinal);
+        Assert.StartsWith("Synced just now", Assert.Single(settings.CloudPlaces).Text, StringComparison.Ordinal);
         Assert.NotNull(new SettingsFile(box.Paths.Settings).Load().Cloud);
         Assert.True(File.Exists(Path.Combine(cloud, "keys.json")));
         model.Library!.Reveal(Application.Saves.GameKey.Of("Hollow Lantern"));

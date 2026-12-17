@@ -55,7 +55,7 @@ public sealed class GamepadTests
         Assert.Equal("Moss and Marrow", library.Selected!.Title);
 
         GamepadInput.Perform(window, GamepadAction.NextPage);
-        Assert.True(model.IsStorage);
+        Assert.True(model.IsTree);
         GamepadInput.Perform(window, GamepadAction.PreviousPage);
         GamepadInput.Perform(window, GamepadAction.PreviousPage);
         Assert.True(model.IsSettings);

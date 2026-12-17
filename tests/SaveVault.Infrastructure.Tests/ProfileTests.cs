@@ -204,6 +204,48 @@ public sealed class ProfileTests : IDisposable
     }
 
     [Fact]
+    public async Task Forking_an_older_snapshot_starts_a_profile_from_it_and_leaves_the_live_save_alone()
+    {
+        var store = Store();
+        var old = await store.BackupAsync(Game, SnapshotReason.Manual, Ct);
+        File.WriteAllText(Path.Combine(Folder, "slot1.sav"), "GVAS main campaign, chapter 4" + new string('n', 9000));
+        await store.BackupAsync(Game, SnapshotReason.Manual, Ct);
+        var live = Live;
+
+        var fork = await store.ForkProfileAsync(Key, old.Snapshot.Id, " Hardcore run ", Ct);
+
+        Assert.Equal("Hardcore run", fork.Profile);
+        Assert.Equal(old.Snapshot.Id, fork.ForkOf);
+        Assert.Equal(GameProfile.Default, fork.ForkProfile);
+        Assert.Equal(live, Live);
+        var profiles = await store.ProfilesAsync(Key, Ct);
+        Assert.True(profiles.Single(p => p.Name == GameProfile.Default).IsActive);
+        var listed = (await store.ListAsync(Key, Ct)).Single(s => s.Id == fork.Id);
+        Assert.Equal(old.Snapshot.Id, listed.ForkOf);
+        await store.SwitchProfileAsync(Game, "Hardcore run", Ct);
+        Assert.Equal(MainSave, Live);
+        await Assert.ThrowsAsync<VaultException>(() => store.ForkProfileAsync(Key, old.Snapshot.Id, "hardcore RUN", Ct));
+    }
+
+    [Fact]
+    public async Task Renaming_the_profile_a_fork_came_from_keeps_the_fork_linked()
+    {
+        var store = Store();
+        var old = await store.BackupAsync(Game, SnapshotReason.Manual, Ct);
+        await store.ForkProfileAsync(Key, old.Snapshot.Id, "Hardcore run", Ct);
+        var made = await store.CreateProfileAsync(Game, "Modded", Ct);
+        Assert.Equal(old.Snapshot.Id, made.ForkOf);
+
+        await store.RenameProfileAsync(Key, GameProfile.Default, "Story", Ct);
+
+        var snapshots = await store.ListAsync(Key, Ct);
+        var forks = snapshots.Where(s => s.ForkOf is not null).ToList();
+        Assert.Equal(2, forks.Count);
+        Assert.All(forks, f => Assert.Equal("Story", f.ForkProfile));
+        Assert.All(forks, f => Assert.Contains(snapshots, s => s.Id == f.ForkOf && s.Profile == "Story"));
+    }
+
+    [Fact]
     public async Task Renaming_a_profile_relabels_its_snapshots_and_keeps_it_active_and_switchable()
     {
         var store = Store();
