@@ -114,12 +114,12 @@ public sealed partial class CloudSetupViewModel(ICloud cloud) : ObservableObject
     public string StepText => AddingPlace
         ? Step == CloudStep.Where ? "Another place · the same encrypted copy, the same passphrase" : ""
         : Step switch
-    {
-        CloudStep.Where => "Step 1 of 3 · Where",
-        CloudStep.Secret => "Step 2 of 3 · Key",
-        CloudStep.Recovery => "Step 3 of 3 · Recovery key",
-        _ => "",
-    };
+        {
+            CloudStep.Where => "Step 1 of 3 · Where",
+            CloudStep.Secret => "Step 2 of 3 · Key",
+            CloudStep.Recovery => "Step 3 of 3 · Recovery key",
+            _ => "",
+        };
 
     public string SecretTitle => Existing
         ? "A SaveVault cloud copy is already there. Unlock it with its passphrase or recovery key."

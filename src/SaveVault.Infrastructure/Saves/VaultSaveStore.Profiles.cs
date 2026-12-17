@@ -136,8 +136,8 @@ public sealed partial class VaultSaveStore
                 meta.Remove(BeforeSwitchMeta);
                 return snapshot with { Time = Now(), Parent = source.Id, Tags = [], Meta = meta };
             });
-            return ToGameSnapshot(copyId, vault.GetSnapshot(copyId), accepted)
-                with { ForkOf = source.Id.ToString(), ForkProfile = from };
+            var fork = ToGameSnapshot(copyId, vault.GetSnapshot(copyId), accepted);
+            return fork with { ForkOf = source.Id.ToString(), ForkProfile = from };
         }, cancellationToken);
 
     public Task<ProfileSwitchResult> SwitchProfileAsync(DetectedGame game, string name,
