@@ -40,6 +40,34 @@ done about it.
   cards, Timeline, Guard with the honeycomb and the dedup ring, Cloud per place, Settings) and a bottom tab bar with
   44 px targets. It is the same app, not a separate mobile app.
 
+## The third pass (2026-12-17)
+
+The owner found the app still far from the concepts; this pass follows them screen by screen (the "Third pass" table in
+[docs/concept-review.md](docs/concept-review.md)).
+
+- **Density**: 13 px body text, 14 px card padding, 32 px buttons, 30 px small and 24 px tiny buttons in the desktop
+  window. Hit targets stay 48 px in the Deck layout and 44 px in the phone layout.
+- **Library column**: a search box and a filter button (All, Installed, Backed up, Look for games again); one bordered
+  card per game with its cover, source, size, a status dot (green backed up, amber not yet, red damaged) and "✓ Cloud".
+  The chosen card has a lime border and glow. The rail reads "Library (N)".
+- **Game header**: "<game> - Active Session" and small outlined actions: Time Travel / Restore, New Snapshot, Fork
+  State, Sync Matrix, and a ⋯ menu with Change art and Rescan. "Back up all" in the top bar is the primary action.
+- **Hero**: a lime-edged band 164 px high, the title in white, chips under it, four numbers split by hairlines; the art
+  fades in from the right.
+- **Timeline** (`VersionTree`, `TreeGutter`): the line of the profile on disk runs down the left; every other profile is
+  an "(Alternate Fork)" node with its snapshots indented under it, hung where it left the line. Rows are compact cards:
+  "Snapshot #N • name", then age, a chip (Active State, Synced, Safety, Suspicious), size and hash. The newest row has
+  Restore; the others a Quick Actions menu (Restore, Fork from here). The panel's Quick Actions menu holds the profile
+  actions (new, fork, switch, show, rename, snapshots to keep, delete).
+- **Side column**: Corruption Guard Matrix (`Honeycomb`: three rows of hexes, unused ones dim), Deduplication Engine
+  (ring, Raw, Deduplicated, "−N% Storage Saved"), Cloud Destinations (an Encryption badge, a cloud or storage icon per
+  place). The Changes card moved under the timeline.
+- **Phone**: "SaveVault vX" with a "N Guarded • Cloud Synced" pill and a small "+ Add" menu (back up every game, look
+  for new games); "Search games or saves…"; compact cards with an "Active Session" chip on the open game. The timeline
+  screen puts Restore, Snapshot and Fork State inside the hero and the tree right under it. The Guard screen uses the
+  same honeycomb and ends the cloud card with "Cloud: Synced (E2E Encrypted)".
+- A `Violet` token (`#B59CFF` dark, `#6A3FCB` light) colours the Deduplicated chip.
+
 ## What not to copy
 
 - Copyrighted game art in the repository, README or screenshots: the app shows art from the user's own launchers at
@@ -65,6 +93,7 @@ the primary button is lime with near-black text.
 | `Primary`       | `#C6F432` | `#4F7A00` | primary action, active node, focus |
 | `OnPrimary`     | `#0B0F05` | `#FFFFFF` | text on primary                    |
 | `Info`          | `#5CC8FF` | `#0B6FA8` | cloud, sync                        |
+| `Violet`        | `#B59CFF` | `#6A3FCB` | the Deduplicated chip              |
 | `Success`       | `#3BE38E` | `#0E7A45` | verified, synced                   |
 | `Warning`       | `#FFC247` | `#9A5B00` | guard: suspicious                  |
 | `Danger`        | `#FF5D5D` | `#B42318` | guard: blocked, restore conflicts  |
@@ -74,8 +103,8 @@ the primary button is lime with near-black text.
 - **Inter** (UI) and **JetBrains Mono** (hashes, sizes), embedded as Avalonia font resources; the title in the hero may
   use **Space Grotesk**. JetBrains Mono 2.304 (Regular, Medium, SemiBold) and Space Grotesk 2.0.0 (Medium, Bold) are
   in `src/SaveVault.Desktop/Assets/Fonts`, each with its `OFL.txt`; they come from the official GitHub releases.
-- 4 px grid; radius 6 / 12 / 16; focus visuals thick (2 px lime) for gamepad and keyboard; hit targets ≥ 40 px, ≥ 48 px
-  in the Deck layout.
+- 4 px grid; radius 6 / 12 / 16; focus visuals thick (2 px lime) for gamepad and keyboard; hit targets ≥ 32 px in the
+  desktop window, ≥ 48 px in the Deck layout and ≥ 44 px in the phone layout.
 - Motion: Avalonia transitions 150–200 ms; timeline nodes ease in; no motion while a game is running.
 
 ## Libraries

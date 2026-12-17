@@ -207,7 +207,7 @@
                       <Run Text="{Binding StoredText}" FontWeight="SemiBold" />
                     </TextBlock>
                   </StackPanel>
-                  <TextBlock Classes="small" Margin="14,0,0,0">
+                  <TextBlock Classes="small" Margin="14,0,0,0" TextWrapping="Wrap">
                     <Run Text="{Binding SavedDelta}" Foreground="{DynamicResource SvSuccessBrush}" FontWeight="SemiBold" />
                     <Run Text="Storage Saved" Foreground="{DynamicResource SvTextMutedBrush}" />
                   </TextBlock>

@@ -1,4 +1,4 @@
-# Concept review, second pass
+# Concept review
 
 The app on `develop` after the first redesign (2026-12-16, "library and game page in the look of the concept") compared
 with the owner's two concept images: the desktop concept (one window: rail, library, game page with a branching
@@ -50,6 +50,27 @@ Linux phones and tablets that run the AppImage; the window's minimum width drops
 ## Left out, and why
 
 - Register Game / Add: see above.
-- The concept's "Quick Actions" menu per row: the row's Restore and Fork from here are the actions there are.
 - The status bar clock, notch and home indicator of the phone mock-ups: the compact layout runs in a window.
 - Copyrighted game art and the concept's game names: never in the repository; screenshots use fictional games.
+
+## Third pass (2026-12-17)
+
+After the second pass the owner found the app still far from the concepts: oversized everywhere, with chips and rows
+the concepts do not have. This pass compares each screen side by side with the concepts and follows them closely.
+
+| Area           | Concept                                                                                        | Before                                                         | Now                                                                                                                |
+| -------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Density        | Small text, tight cards, small outlined buttons                                                | 14 px text, 40 px buttons, a 236 px hero, tall rows            | 13 px text, 32 / 30 / 24 px buttons, a 164 px hero, compact rows                                                   |
+| Rail, top bar  | "Library (24)", Version Tree, Sync Matrix, Corruption Guard, Storage Hub; outlined logo        | "Library", short labels; logo in a lime tile                   | The concept's labels with the real game count; outlined logo; pills "N Games Monitored • N% Guarded" and the cloud |
+| Library        | "Search…" with a filter button; bordered cards with a status dot, size and "✓ Cloud"           | A "Library" heading and All / Installed / Backed up chips      | Search and a filter menu; bordered cards; the chosen one lime with a glow                                          |
+| Page header    | "<game> - Active Session"; Time Travel / Restore, New Snapshot, Fork State, Sync Matrix        | Big Back up now and Art… buttons                               | The concept's title and four small actions; Change art and Rescan in a ⋯ menu                                      |
+| Hero           | White title, chips under it, four numbers split by hairlines, art fading in on the right       | Uppercase pink title, taller                                   | As in the concept                                                                                                  |
+| Timeline       | "Branching Save Timeline" with Quick Actions; compact cards; a fork as a nested group          | Profile chips and buttons in the panel; full-width rows; lanes | As in the concept; profile actions in the Quick Actions menu; each row has Restore (newest) or Quick Actions       |
+| Side column    | Guard (three rows of hexes), Deduplication Engine, Cloud Destinations with an Encryption badge | A Changes card in the column; one row of hexes                 | The concept's order and cards; Changes moved under the timeline                                                    |
+| Phone library  | "SaveVault vX", a pill, a small "+ Add"; "Search games or saves…"; an "Active Session" chip    | A big "Back up" button, big cards                              | As in the concept; "+ Add" backs up every game or looks for new ones                                               |
+| Phone timeline | Restore / Snapshot / Fork State inside the hero, then the tree                                 | Buttons under the banner, a panel header with chips            | As in the concept                                                                                                  |
+| Phone guard    | Three rows of hexes; the cloud card ends with "Cloud: Synced (E2E Encrypted)"                  | A wrap of hexes                                                | As in the concept; the damaged snapshot shows only when there is one                                               |
+| Tab bar        | A thin lime line above the active tab                                                          | A 3 px mark                                                    | A 2 px line, 62 px bar                                                                                             |
+
+Still different on purpose: the top bar's primary action is "Back up all", not "Register Game" (see above); snapshot
+names appear only where the user gave one (the demo vault has none); and the numbers come from the store.

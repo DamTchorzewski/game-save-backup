@@ -189,6 +189,10 @@ public sealed partial class GameViewModel : ObservableObject
 
     public bool IsBackedUp => Latest is not null;
 
+    /// <summary>The game open on the game page: its phone card says "Active Session".</summary>
+    [ObservableProperty]
+    public partial bool IsCurrent { get; set; }
+
     /// <summary>The newest snapshot is backed up and the guard trusts it: the card's green dot.</summary>
     public bool IsTrusted => Latest is { IsTrusted: true };
 

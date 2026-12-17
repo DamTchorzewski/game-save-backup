@@ -299,6 +299,9 @@
     <Setter Property="FontSize" Value="12.5" />
     <Setter Property="Background" Value="Transparent" />
   </Style>
+  <Style Selector="Button.primary.small">
+    <Setter Property="Background" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
   <Style Selector="Button.small > StackPanel > c|StrokeIcon">
     <Setter Property="Width" Value="14" />
     <Setter Property="Height" Value="14" />
@@ -447,13 +450,15 @@
     <Setter Property="Margin" Value="4,4,0,4" />
     <Setter Property="Padding" Value="12,8,8,8" />
     <Setter Property="MaxWidth" Value="460" />
-    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="Width" Value="460" />
     <Setter Property="CornerRadius" Value="{StaticResource SvRadius}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="BorderBrush" Value="{DynamicResource SvBorderBrush}" />
     <Setter Property="Background" Value="{DynamicResource SvSurfaceRaisedBrush}" />
   </Style>
   <Style Selector="Border.tcard.child">
+    <Setter Property="Width" Value="NaN" />
     <Setter Property="Margin" Value="2,3,0,3" />
     <Setter Property="Padding" Value="10,4,4,4" />
     <Setter Property="MaxWidth" Value="330" />
@@ -884,7 +889,7 @@
 
   <!-- The phone layout: a header per screen, big game cards and a bottom tab bar -->
   <Style Selector="Border.phonehead">
-    <Setter Property="Padding" Value="16,18,16,12" />
+    <Setter Property="Padding" Value="14,14,14,10" />
     <Setter Property="Background" Value="{DynamicResource SvBgBrush}" />
   </Style>
   <Style Selector="Border.phonehead.compact">
@@ -893,15 +898,40 @@
   <Style Selector="Border.phonehead TextBox.search">
     <Setter Property="Width" Value="NaN" />
   </Style>
+  <Style Selector="Window.phone Button">
+    <Setter Property="MinHeight" Value="44" />
+  </Style>
   <Style Selector="Button.gamecard">
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="Padding" Value="12" />
-    <Setter Property="Margin" Value="0,0,0,12" />
-    <Setter Property="CornerRadius" Value="{StaticResource SvRadiusLarge}" />
+    <Setter Property="Padding" Value="10" />
+    <Setter Property="Margin" Value="0,0,0,10" />
+    <Setter Property="CornerRadius" Value="{StaticResource SvRadius}" />
     <Setter Property="Background" Value="{DynamicResource SvSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource SvBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Button.gamecard.current">
+    <Setter Property="BorderBrush" Value="{DynamicResource SvPrimaryBrush}" />
+    <Setter Property="BorderThickness" Value="1.5" />
+    <Setter Property="Background" Value="{DynamicResource SvPrimarySoftBrush}" />
+  </Style>
+  <Style Selector="Button.gamecard.current /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="0 0 16 0 #44C6F432" />
+  </Style>
+  <Style Selector="Button.primary.add">
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+  <Style Selector="Window.phone Button.iconbutton">
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Width" Value="36" />
+    <Setter Property="Height" Value="36" />
+  </Style>
+  <Style Selector="Window.phone TextBox.listsearch">
+    <Setter Property="MinHeight" Value="36" />
   </Style>
   <Style Selector="Button.gamecard:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource SvSurfaceRaisedBrush}" />
@@ -911,7 +941,7 @@
     <Setter Property="Background" Value="{DynamicResource SvSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource SvBorderBrush}" />
     <Setter Property="BorderThickness" Value="0,1,0,0" />
-    <Setter Property="Height" Value="68" />
+    <Setter Property="Height" Value="62" />
   </Style>
   <Style Selector="Button.tab">
     <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -935,8 +965,8 @@
     <Setter Property="Foreground" Value="{DynamicResource SvPrimaryBrush}" />
   </Style>
   <Style Selector="Border.tabmark">
-    <Setter Property="Height" Value="3" />
-    <Setter Property="Width" Value="36" />
+    <Setter Property="Height" Value="2" />
+    <Setter Property="Width" Value="44" />
     <Setter Property="CornerRadius" Value="0,0,3,3" />
     <Setter Property="Background" Value="{DynamicResource SvPrimaryBrush}" />
     <Setter Property="VerticalAlignment" Value="Top" />
@@ -952,8 +982,31 @@
     <Setter Property="Height" Value="20" />
     <Setter Property="Stretch" Value="Uniform" />
   </Style>
-  <Style Selector="Window.phone Button">
-    <Setter Property="MinHeight" Value="44" />
+  <Style Selector="Border.hero.phonehero">
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvBorderBrush}" />
+    <Setter Property="BoxShadow" Value="none" />
+  </Style>
+  <Style Selector="Window.phone Button.small">
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="Height" Value="34" />
+  </Style>
+  <Style Selector="v|TimelineCard.phone Border.tcard">
+    <Setter Property="Width" Value="NaN" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="v|TimelineCard.phone StackPanel.thash">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="v|TimelineCard.phone WrapPanel.tmeta">
+    <Setter Property="ItemSpacing" Value="7" />
+    <Setter Property="Grid.ColumnSpan" Value="2" />
+  </Style>
+  <Style Selector="v|TimelineCard.phone Panel.tact">
+    <Setter Property="Grid.RowSpan" Value="1" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Margin" Value="0,-3,0,0" />
   </Style>
   <Style Selector="v|TimelineCard.phone Border.cardhead">
     <Setter Property="IsVisible" Value="False" />

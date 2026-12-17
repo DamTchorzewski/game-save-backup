@@ -12,7 +12,7 @@ namespace SaveVault.Desktop.ViewModels;
 public sealed partial class StorageViewModel(ISaveStore store, IDialogs dialogs) : ObservableObject
 {
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(LogicalText), nameof(StoredText), nameof(SavedText), nameof(SavedShare),
+    [NotifyPropertyChangedFor(nameof(LogicalText), nameof(StoredText), nameof(SavedText), nameof(SavedDelta), nameof(SavedShare),
         nameof(PackText), nameof(CountsText), nameof(Location), nameof(SnapshotsText))]
     public partial VaultSummary? Summary { get; set; }
 
@@ -37,6 +37,9 @@ public sealed partial class StorageViewModel(ISaveStore store, IDialogs dialogs)
     public double SavedShare => Summary?.Footprint.Saved ?? 0;
 
     public string SavedText => Format.Percent(SavedShare);
+
+    /// <summary>"−89% Storage Saved", as the concept writes it.</summary>
+    public string SavedDelta => $"−{SavedText} Storage Saved";
 
     public string SnapshotsText => (Summary?.Snapshots ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture);
 

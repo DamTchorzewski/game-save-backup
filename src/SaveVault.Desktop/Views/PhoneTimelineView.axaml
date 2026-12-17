@@ -21,63 +21,61 @@
 
     <Panel>
       <ScrollViewer IsVisible="{Binding Library.Selected, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
-        <StackPanel Margin="16,8,16,20" Spacing="14" DataContext="{Binding Library.Selected}" x:DataType="vm:GameViewModel">
-          <!-- The banner: the game's art, its name and chips -->
-          <Border Height="150" CornerRadius="{StaticResource SvRadiusLarge}" ClipToBounds="True"
-                  BorderBrush="{DynamicResource SvBorderBrush}" BorderThickness="1">
+        <StackPanel Margin="0,0,0,16" Spacing="10" DataContext="{Binding Library.Selected}" x:DataType="vm:GameViewModel">
+          <!-- The hero: the game's art, its name, chips and the three actions -->
+          <Border Classes="hero phonehero">
             <Panel>
               <c:GameCover Title="{Binding Title}" Image="{Binding HeroImage}" IsHero="True" CornerRadius="0" />
               <Border>
                 <Border.Background>
                   <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
                     <GradientStop Offset="0" Color="{DynamicResource SvHeroShade}" />
-                    <GradientStop Offset="0.55" Color="{DynamicResource SvHeroShade}" />
+                    <GradientStop Offset="0.5" Color="{DynamicResource SvHeroShade}" />
                     <GradientStop Offset="1" Color="Transparent" />
                   </LinearGradientBrush>
                 </Border.Background>
               </Border>
-              <StackPanel Margin="16,14" Spacing="4" VerticalAlignment="Bottom">
-                <TextBlock Classes="h2" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                <TextBlock Classes="muted small" Text="{Binding Source}" />
-                <WrapPanel ItemSpacing="6" LineSpacing="4" Margin="0,4,0,0">
+              <StackPanel Margin="14,12" Spacing="3">
+                <TextBlock Classes="herotitle" FontSize="19" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="muted small" Text="{Binding SourceText}" TextTrimming="CharacterEllipsis" />
+                <WrapPanel ItemSpacing="6" LineSpacing="4" Margin="0,5,0,0">
                   <Border Classes="chip violet" IsVisible="{Binding IsDeduplicated}">
                     <TextBlock Text="Deduplicated" />
                   </Border>
-                  <Border Classes="chip accent" IsVisible="{Binding GuardChecked}">
-                    <TextBlock Text="Guard: valid" />
+                  <Border Classes="chip good" IsVisible="{Binding GuardChecked}">
+                    <TextBlock Text="Guard: Valid" />
                   </Border>
-                  <Border Classes="chip">
-                    <TextBlock Text="{Binding ActiveProfile, StringFormat='On disk: {0}'}" />
+                  <Border Classes="chip accent">
+                    <TextBlock Text="Active Session" />
                   </Border>
                 </WrapPanel>
+                <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="8" Margin="0,10,0,0">
+                  <Button Classes="primary small" Command="{Binding RestoreCommand}"
+                          ToolTip.Tip="Restore the selected snapshot">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <c:StrokeIcon Data="{StaticResource IconRestore}" />
+                      <TextBlock Text="Restore" />
+                    </StackPanel>
+                  </Button>
+                  <Button Grid.Column="1" Classes="small" Command="{Binding BackupCommand}"
+                          ToolTip.Tip="Back up this game now">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <c:StrokeIcon Data="{StaticResource IconPlus}" />
+                      <TextBlock Text="Snapshot" />
+                    </StackPanel>
+                  </Button>
+                  <Button Grid.Column="2" Classes="small" Command="{Binding ForkCommand}"
+                          ToolTip.Tip="Start a new profile from the selected snapshot">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <c:StrokeIcon Data="{StaticResource IconBranch}" />
+                      <TextBlock Text="Fork State" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
               </StackPanel>
             </Panel>
           </Border>
-
-          <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-            <Button Classes="primary" Command="{Binding RestoreCommand}" HorizontalAlignment="Stretch"
-                    ToolTip.Tip="Restore the selected snapshot">
-              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                <c:StrokeIcon Data="{StaticResource IconRestore}" />
-                <TextBlock Text="Restore" />
-              </StackPanel>
-            </Button>
-            <Button Grid.Column="1" Command="{Binding BackupCommand}" HorizontalAlignment="Stretch"
-                    ToolTip.Tip="Back up this game now">
-              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                <c:StrokeIcon Data="{StaticResource IconPlus}" />
-                <TextBlock Text="Snapshot" />
-              </StackPanel>
-            </Button>
-            <Button Grid.Column="2" Command="{Binding ForkCommand}" HorizontalAlignment="Stretch"
-                    ToolTip.Tip="Start a new profile from the selected snapshot">
-              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                <c:StrokeIcon Data="{StaticResource IconBranch}" />
-                <TextBlock Text="Fork" />
-              </StackPanel>
-            </Button>
-          </Grid>
-          <TextBlock Text="{Binding Status}" Classes="muted small" Classes.error="{Binding StatusIsError}"
+          <TextBlock Text="{Binding Status}" Classes="muted small" Margin="14,0" Classes.error="{Binding StatusIsError}"
                      TextWrapping="Wrap" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
           <v:TimelineCard Classes="phone" />
