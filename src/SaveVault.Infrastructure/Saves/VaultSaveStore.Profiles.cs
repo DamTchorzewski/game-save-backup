@@ -21,6 +21,14 @@ public sealed partial class VaultSaveStore
 {
     private const string ProfileMeta = "profile";
 
+    /// <summary>On the first snapshot of a profile: the profile it was started from.</summary>
+    private const string ProfileFromMeta = "profile-from";
+
+    private const string BeforeSwitchMeta = "before-switch";
+
+    /// <summary>On the first snapshot of a profile: the id of the snapshot it was started from.</summary>
+    private const string ForkOfMeta = "fork-of";
+
     private string ActivePath => Path.Combine(VaultPath, "profiles", "active");
 
     private string SwitchPath => Path.Combine(VaultPath, "profiles", "switch.json");
@@ -80,13 +88,57 @@ public sealed partial class VaultSaveStore
 
             // The live save stays in the old profile too, so it is not lost when the new one moves on.
             var active = ActiveProfile(key);
-            await Backup(vault, key, game.Title, SnapshotReason.Manual, sources, cancellationToken).ConfigureAwait(false);
+            var kept = await Backup(vault, key, game.Title, SnapshotReason.Manual, sources, cancellationToken).ConfigureAwait(false);
             var copy = await Backup(vault, key, game.Title, SnapshotReason.Manual, sources, cancellationToken,
-                new Dictionary<string, string> { ["profile-from"] = active }, clean).ConfigureAwait(false);
+                new Dictionary<string, string> { [ProfileFromMeta] = active, [ForkOfMeta] = kept.Id.ToString() }, clean)
+                .ConfigureAwait(false);
             SetActiveProfile(key, clean);
-            return ToGameSnapshot(copy.Id, copy.Snapshot, Accepted());
+            return ToGameSnapshot(copy.Id, copy.Snapshot, Accepted()) with { ForkOf = kept.Id.ToString(), ForkProfile = active };
         }, cancellationToken);
     }
+
+    public Task<GameSnapshot> ForkProfileAsync(string gameKey, string snapshotId, string name,
+        CancellationToken cancellationToken) =>
+        Task.Run(() =>
+        {
+            var clean = GameProfile.Clean(name)
+                ?? throw new VaultException($"A profile name needs 1 to {GameProfile.MaxNameLength} characters.");
+            using var vault = Vault.Open(VaultPath, options);
+            RecoverSwitch(vault);
+            var history = History(vault, gameKey).ToList();
+            var id = vault.ResolveSnapshotId(snapshotId);
+            var source = history.FirstOrDefault(e => e.Id == id)
+                ?? throw new VaultException("That snapshot is not one of this game's.");
+            if (history.Any(e => string.Equals(ProfileOf(e.Snapshot), clean, StringComparison.OrdinalIgnoreCase))
+                || string.Equals(ActiveProfile(gameKey), clean, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new VaultException($"There is already a profile named {clean}.");
+            }
+
+            var accepted = Accepted();
+            if (Verdict(source.Id, source.Snapshot, accepted) == GuardVerdict.Suspicious)
+            {
+                throw new VaultException(
+                    "The Corruption Guard flagged that snapshot. Mark it as good first if you want to start from it.");
+            }
+
+            // Same files and guard record, a new place in the tree: the fork is its own profile's first snapshot.
+            var from = ProfileOf(source.Snapshot);
+            var copyId = vault.CopySnapshot(source.Id, snapshot =>
+            {
+                var meta = new Dictionary<string, string>(snapshot.Meta, StringComparer.Ordinal)
+                {
+                    [ProfileMeta] = clean,
+                    [ReasonMeta] = "manual",
+                    [ProfileFromMeta] = from,
+                    [ForkOfMeta] = source.Id.ToString(),
+                };
+                meta.Remove(BeforeSwitchMeta);
+                return snapshot with { Time = Now(), Parent = source.Id, Tags = [], Meta = meta };
+            });
+            return ToGameSnapshot(copyId, vault.GetSnapshot(copyId), accepted)
+                with { ForkOf = source.Id.ToString(), ForkProfile = from };
+        }, cancellationToken);
 
     public Task<ProfileSwitchResult> SwitchProfileAsync(DetectedGame game, string name,
         CancellationToken cancellationToken)
@@ -110,7 +162,7 @@ public sealed partial class VaultSaveStore
             if (live.Count > 0)
             {
                 var backup = await Backup(vault, key, game.Title, SnapshotReason.Safety, live, cancellationToken,
-                    new Dictionary<string, string> { ["before-switch"] = name }, from).ConfigureAwait(false);
+                    new Dictionary<string, string> { [BeforeSwitchMeta] = name }, from).ConfigureAwait(false);
                 kept = ToGameSnapshot(backup.Id, backup.Snapshot, accepted);
             }
 
@@ -258,6 +310,38 @@ public sealed partial class VaultSaveStore
         }
 
         return count;
+    }
+
+    private DateTimeOffset Now() => (options?.Time ?? TimeProvider.System).GetUtcNow();
+
+    /// <summary>
+    /// A game's history (oldest first) as the app shows it, each forked profile's first snapshot pointing at the
+    /// snapshot it started from. Profiles made before forks were recorded point at the newest snapshot of the profile
+    /// they came from that is not newer than them.
+    /// </summary>
+    private static List<GameSnapshot> ToHistory(IReadOnlyList<SnapshotEntry> history, HashSet<string> accepted)
+    {
+        var ids = history.Select(e => e.Id.ToString()).ToHashSet(StringComparer.Ordinal);
+        var result = new List<GameSnapshot>(history.Count);
+        foreach (var entry in history)
+        {
+            var game = ToGameSnapshot(entry.Id, entry.Snapshot, accepted);
+            if (entry.Snapshot.Meta.GetValueOrDefault(ProfileFromMeta) is { } from && from != game.Profile)
+            {
+                var forkOf = entry.Snapshot.Meta.GetValueOrDefault(ForkOfMeta);
+                if (forkOf is null || !ids.Contains(forkOf))
+                {
+                    forkOf = history.LastOrDefault(o => o.Id != entry.Id && ProfileOf(o.Snapshot) == from
+                                                        && o.Snapshot.Time <= entry.Snapshot.Time)?.Id.ToString();
+                }
+
+                game = game with { ForkOf = forkOf, ForkProfile = from };
+            }
+
+            result.Add(game);
+        }
+
+        return result;
     }
 
     private static string ProfileOf(Snapshot snapshot) =>

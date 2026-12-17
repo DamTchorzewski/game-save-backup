@@ -106,7 +106,14 @@ public sealed partial class CloudSetupViewModel(ICloud cloud) : ObservableObject
 
     public bool IsNew => !Existing;
 
-    public string StepText => Step switch
+    /// <summary>Adding another place to a cloud copy that exists: only where, then a first sync with it.</summary>
+    public bool AddingPlace { get; init; }
+
+    public bool IsFirstPlace => !AddingPlace;
+
+    public string StepText => AddingPlace
+        ? Step == CloudStep.Where ? "Another place · the same encrypted copy, the same passphrase" : ""
+        : Step switch
     {
         CloudStep.Where => "Step 1 of 3 · Where",
         CloudStep.Secret => "Step 2 of 3 · Key",
@@ -156,6 +163,13 @@ public sealed partial class CloudSetupViewModel(ICloud cloud) : ObservableObject
     {
         await Busy(async () =>
         {
+            if (AddingPlace)
+            {
+                var place = await cloud.AddAsync(Kind, Location, CancellationToken.None);
+                await SyncAsync(place);
+                return;
+            }
+
             Existing = await cloud.HasVaultAsync(Kind, Location, CancellationToken.None);
             Step = CloudStep.Secret;
         });
@@ -188,7 +202,7 @@ public sealed partial class CloudSetupViewModel(ICloud cloud) : ObservableObject
         : Passphrase.Length >= CloudKeys.MinimumPassphrase && Passphrase == Confirm);
 
     [RelayCommand(CanExecute = nameof(CanFinish))]
-    public Task FinishAsync() => Busy(SyncAsync);
+    public Task FinishAsync() => Busy(() => SyncAsync());
 
     private bool CanFinish() => !IsBusy && SavedRecovery;
 
@@ -206,7 +220,7 @@ public sealed partial class CloudSetupViewModel(ICloud cloud) : ObservableObject
         Closed?.Invoke();
     }
 
-    private async Task SyncAsync()
+    private async Task SyncAsync(CloudTarget? only = null)
     {
         Step = CloudStep.Syncing;
         var progress = new Progress<SyncProgress>(p => Progress = p.Phase switch
@@ -219,14 +233,16 @@ public sealed partial class CloudSetupViewModel(ICloud cloud) : ObservableObject
         });
         try
         {
-            var result = await cloud.SyncAsync(progress, CancellationToken.None);
+            var result = only is null
+                ? await cloud.SyncAsync(progress, CancellationToken.None)
+                : await cloud.SyncAsync(only, progress, CancellationToken.None);
             Summary = $"{Format.Plural(result.Snapshots, "snapshot")} in sync with {(UseFolder ? Format.Home(Location) : Location)}: "
                       + $"{Format.Size(result.BytesUp)} uploaded, {Format.Size(result.BytesDown)} downloaded.";
             Step = CloudStep.Done;
         }
         catch (Exception ex) when (ex is VaultException or IOException or HttpRequestException)
         {
-            Summary = $"The cloud is set up, but the first sync failed: {ex.Message} It is tried again after the next backup.";
+            Summary = $"{(AddingPlace ? "The place is added" : "The cloud is set up")}, but the first sync failed: {ex.Message} It is tried again after the next backup.";
             Step = CloudStep.Done;
         }
     }

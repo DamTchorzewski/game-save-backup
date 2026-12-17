@@ -103,24 +103,32 @@ public sealed partial class WatcherEngine(
     private async Task SyncAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
         _syncTried = now;
-        if (sync is null || _settings.Cloud is not { } target || !_settings.SyncAfterBackup)
+        if (sync is null || _settings.Clouds.Count == 0 || !_settings.SyncAfterBackup)
         {
             _syncDue = false;
             return;
         }
 
-        try
+        // Every place in turn: what one brings down from another computer goes up to the next.
+        var failed = false;
+        foreach (var target in _settings.Clouds)
         {
-            var result = await sync(_settings.VaultFolder ?? paths.DefaultVault, target, cancellationToken).ConfigureAwait(false);
-            _syncDue = false;
-            Record(ActivityKind.Synced, "Cloud", result.Uploaded == 0 && result.Downloaded == 0
-                ? "Up to date."
-                : $"Synced: {result.Uploaded} up, {result.Downloaded} down.");
+            try
+            {
+                var result = await sync(_settings.VaultFolder ?? paths.DefaultVault, target, cancellationToken).ConfigureAwait(false);
+                Record(ActivityKind.Synced, "Cloud", (result.Uploaded == 0 && result.Downloaded == 0
+                    ? "Up to date"
+                    : $"Synced: {result.Uploaded} up, {result.Downloaded} down") + $" ({target.Location}).");
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                failed = true;
+                Record(ActivityKind.SyncFailed, "Cloud",
+                    $"The sync with {target.Location} failed and will be retried: {ex.Message}");
+            }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Record(ActivityKind.SyncFailed, "Cloud", $"The sync failed and will be retried: {ex.Message}");
-        }
+
+        _syncDue = failed;
     }
 
     private async Task BackupAsync(BackupDue due, CancellationToken cancellationToken)

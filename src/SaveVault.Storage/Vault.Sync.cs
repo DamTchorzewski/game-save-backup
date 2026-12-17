@@ -32,7 +32,7 @@ public sealed partial class Vault
         var remoteFiles = (await remote.ListAsync(cancellationToken).ConfigureAwait(false))
             .Select(f => f.Path).Where(p => p != KeysFile).ToHashSet(StringComparer.Ordinal);
         var local = LocalSyncFiles();
-        var statePath = Path.Combine(_layout.Root, "sync", remoteId.ToString("N") + ".json");
+        var statePath = Path.Combine(_layout.Root, "sync", (options.StateName ?? remoteId.ToString("N")) + ".json");
         var synced = LoadSyncState(statePath);
 
         // A cloud that lost the config it had is a broken or wrong place (an emptied folder, another remote), not a
@@ -136,8 +136,12 @@ public sealed partial class Vault
         }
 
         progress?.Report(new SyncProgress(SyncPhase.Done, 1, 1, up + down));
-        return new SyncResult(uploaded, downloaded, deletedRemote, forgotten, up, down,
-            VaultLayout.ListIds(_layout.SnapshotsDirectory).Count());
+        var snapshots = VaultLayout.ListIds(_layout.SnapshotsDirectory).Select(e => e.Id.ToString()).ToList();
+        return new SyncResult(uploaded, downloaded, deletedRemote, forgotten, up, down, snapshots.Count)
+        {
+            // Everything here is in the cloud now: the union went both ways.
+            SnapshotIds = snapshots,
+        };
     }
 
     private async Task CheckConfigAsync(IRemoteStore remote, FileCipher cipher, HashSet<string> remoteFiles,

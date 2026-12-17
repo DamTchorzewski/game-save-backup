@@ -122,22 +122,48 @@ public sealed partial class GameViewModel : ObservableObject
 
     // ---- the cloud card ------------------------------------------------------------------------------------------
 
-    /// <summary>The game's latest snapshot is in the cloud.</summary>
-    public bool CloudSynced => Cloud?.Target is not null && Cloud.Status?.LastSuccess is { } synced && Latest is not null
-                               && synced >= Latest.Time && Cloud.Status.Error is null;
+    /// <summary>Every snapshot of the game, all profiles, newest first.</summary>
+    private IReadOnlyList<GameSnapshot> _all = [];
 
-    public bool CloudFailed => Cloud?.Target is not null && Cloud.Status?.Error is not null;
+    /// <summary>Where the game is in every place of the cloud copy, for the cloud card.</summary>
+    public ObservableCollection<PlaceRow> Places { get; } = [];
 
-    public string CloudTitle => Cloud?.Target is null ? "Cloud copy"
-        : CloudSynced ? "In the cloud"
+    public bool HasPlaces => Places.Count > 0;
+
+    /// <summary>Every snapshot of the game is in every place.</summary>
+    public bool CloudSynced => Places.Count > 0 && Places.All(p => p.State.Cell == SyncCell.Synced);
+
+    public bool CloudFailed => Places.Any(p => p.State.Cell == SyncCell.Failed);
+
+    public string CloudTitle => Places.Count == 0 ? "Cloud copy"
         : CloudFailed ? "Cloud sync failed"
+        : Places.Count > 1 ? "Cloud destinations"
+        : CloudSynced ? "In the cloud"
         : "Cloud copy";
 
-    public string CloudText => Cloud?.Target is not { } target
+    public string CloudText => Cloud?.Target is null
         ? "This computer only. Turn on encrypted cloud sync in Settings."
-        : CloudSynced ? $"Encrypted in {(target.Kind == Infrastructure.Cloud.CloudKind.Folder ? Format.Home(target.Location) : target.Location)}, synced {Format.Relative(Cloud.Status!.LastSuccess!.Value, _time.GetUtcNow())}."
-        : CloudFailed ? Cloud.Status!.Error!
-        : Latest is null ? "Synced after the first backup." : "The latest snapshot syncs after the next backup or with Sync now.";
+        : CloudFailed ? Places.Select(p => Cloud.StatusOf(p.Target)?.Error).FirstOrDefault(e => e is not null) ?? ""
+        : CloudSynced ? Places.Count == 1
+            ? $"Encrypted in {Services.Places.Name(Places[0].Target)}, synced {Format.Relative(Cloud.StatusOf(Places[0].Target)!.LastSuccess!.Value, _time.GetUtcNow())}."
+            : $"End-to-end encrypted in {Format.Plural(Places.Count, "place")}; every snapshot is in each."
+        : Latest is null ? "Synced after the first backup." : "The newest snapshots sync after the next backup or with Sync now.";
+
+    /// <summary>Reads the places and how far each has this game's snapshots.</summary>
+    public void RefreshCloud()
+    {
+        Places.Clear();
+        foreach (var target in Cloud?.Targets ?? [])
+        {
+            Places.Add(new PlaceRow(target, SyncCellState.Of([.. _all], Cloud!.StatusOf(target))));
+        }
+
+        OnPropertyChanged(nameof(HasPlaces));
+        OnPropertyChanged(nameof(CloudSynced));
+        OnPropertyChanged(nameof(CloudFailed));
+        OnPropertyChanged(nameof(CloudTitle));
+        OnPropertyChanged(nameof(CloudText));
+    }
 
     public string Key => GameKey.Of(Game);
 
@@ -164,11 +190,11 @@ public sealed partial class GameViewModel : ObservableObject
     public bool IsBackedUp => Latest is not null;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RestoreCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RestoreCommand), nameof(ForkCommand))]
     public partial SnapshotViewModel? SelectedSnapshot { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(BackupCommand), nameof(RestoreCommand))]
+    [NotifyCanExecuteChangedFor(nameof(BackupCommand), nameof(RestoreCommand), nameof(ForkCommand))]
     public partial bool IsBusy { get; set; }
 
     /// <summary>The last thing that happened, shown under the actions.</summary>
@@ -197,6 +223,9 @@ public sealed partial class GameViewModel : ObservableObject
 
     public int SnapshotCount => Snapshots.Count;
 
+    /// <summary>"6 snapshots", all profiles; "Not backed up" before the first.</summary>
+    public string SnapshotCountText => _all.Count == 0 ? "Not backed up" : Format.Plural(_all.Count, "snapshot");
+
     public bool HasSnapshots => Snapshots.Count > 0;
 
     // ---- the Corruption Guard card -------------------------------------------------------------------------------
@@ -204,6 +233,11 @@ public sealed partial class GameViewModel : ObservableObject
     public int Flagged => Snapshots.Count(s => s.IsSuspicious);
 
     public bool HasFlags => Flagged > 0;
+
+    /// <summary>The share of the game's snapshots the guard trusts, 0 to 1.</summary>
+    public double Integrity => Snapshots.Count == 0 ? 0 : (double)(Snapshots.Count - Flagged) / Snapshots.Count;
+
+    public string IntegrityText => Flagged == 0 ? "Valid" : $"{Format.Percent(Integrity)} trusted";
 
     /// <summary>The newest snapshot was checked and is trusted.</summary>
     public bool GuardChecked => !HasFlags && Latest?.Guard is GuardVerdict.Good or GuardVerdict.Accepted;
@@ -268,6 +302,8 @@ public sealed partial class GameViewModel : ObservableObject
 
         HasManyProfiles = profiles.Count > 1;
         var history = shown is null ? all : [.. all.Where(s => s.Profile == shown)];
+        var tree = VersionTree.Layout(history);
+        Lanes = tree.Count > 0 ? tree[0].Lanes : 1;
         Snapshots.Clear();
         for (var i = 0; i < history.Count; i++)
         {
@@ -276,6 +312,11 @@ public sealed partial class GameViewModel : ObservableObject
             {
                 ShowProfile = HasManyProfiles,
                 IsOtherProfile = history[i].Profile != ActiveProfile,
+                Tree = tree[i],
+                Fork = ForkSnapshotCommand,
+                ForkText = history[i].ForkProfile is { } from && history[i].ForkOf is { } of
+                    ? $"Forked from {from} · {Format.Date(all.FirstOrDefault(s => s.Id == of)?.Time ?? history[i].Time)}"
+                    : null,
             });
         }
 
@@ -292,15 +333,53 @@ public sealed partial class GameViewModel : ObservableObject
         OnPropertyChanged(nameof(GuardText));
         OnPropertyChanged(nameof(GuardChecked));
         OnPropertyChanged(nameof(GuardCountText));
-        OnPropertyChanged(nameof(CloudSynced));
-        OnPropertyChanged(nameof(CloudFailed));
-        OnPropertyChanged(nameof(CloudTitle));
-        OnPropertyChanged(nameof(CloudText));
+        OnPropertyChanged(nameof(Integrity));
+        OnPropertyChanged(nameof(IntegrityText));
+        _all = all;
+        OnPropertyChanged(nameof(SnapshotCountText));
+        RefreshCloud();
         OnPropertyChanged(nameof(IsDeduplicated));
         SelectedSnapshot = Snapshots.FirstOrDefault(s => s.Snapshot.Id == selected) ?? Snapshots.FirstOrDefault();
     }
 
+    /// <summary>How many lanes the version tree has: one per profile line that overlaps another.</summary>
+    [ObservableProperty]
+    public partial int Lanes { get; set; } = 1;
+
     // ---- profiles --------------------------------------------------------------------------------------------------
+
+    /// <summary>"Fork…": a new profile that starts at the selected snapshot.</summary>
+    [RelayCommand(CanExecute = nameof(CanRestore))]
+    public Task ForkAsync() => SelectedSnapshot is null ? Task.CompletedTask : ForkSnapshotAsync(SelectedSnapshot);
+
+    /// <summary>
+    /// Starts a new profile at a snapshot of the tree. Nothing on disk changes; switching to the new profile puts its
+    /// files back.
+    /// </summary>
+    [RelayCommand]
+    public async Task ForkSnapshotAsync(SnapshotViewModel? row)
+    {
+        if (row is null || IsBusy)
+        {
+            return;
+        }
+
+        var name = await _dialogs.AskTextAsync("Fork from this snapshot",
+            $"A new profile starts with the files of {row.When} ({row.Profile}). The save on disk stays as it is; switch to the new profile when you want to play it.",
+            "Alternate route", "Fork");
+        if (name is null)
+        {
+            return;
+        }
+
+        await Run(async () =>
+        {
+            var fork = await _store.ForkProfileAsync(Key, row.Snapshot.Id, name, CancellationToken.None);
+            ShownProfile = null;
+            await LoadHistoryAsync();
+            return $"Started {fork.Profile} from the snapshot of {row.When}. Switch to it to play from there.";
+        });
+    }
 
     public ObservableCollection<ProfileChip> Profiles { get; } = [];
 
@@ -620,6 +699,20 @@ public sealed class SnapshotViewModel(GameSnapshot snapshot, TimeProvider time, 
     public bool HasBadge => Badge.Length > 0;
 
     public System.Windows.Input.ICommand? Restore { get; } = restore;
+
+    /// <summary>Starts a new profile at this snapshot.</summary>
+    public System.Windows.Input.ICommand? Fork { get; init; }
+
+    /// <summary>Where this row sits in the version tree.</summary>
+    public TreeRow Tree { get; init; } = TreeRow.Straight(!isLatest, !isLast);
+
+    /// <summary>On a forked profile's first snapshot: "Forked from Main · 14 Dec 2026, 21:30".</summary>
+    public string? ForkText { get; init; }
+
+    public bool HasForkText => ForkText is not null;
+
+    /// <summary>A flagged snapshot cannot start a fork until it is marked as good.</summary>
+    public bool CanFork => !IsSuspicious;
 }
 
 /// <summary>What the restore dialog shows before anything is written.</summary>
@@ -704,4 +797,24 @@ public sealed class ProfileChip(string? name, int snapshots, bool isActive, bool
         : IsActive ? $"The save on disk is {Name}'s" : $"Show {Name}'s snapshots";
 
     public System.Windows.Input.ICommand Show { get; } = show;
+}
+
+/// <summary>A place of the cloud copy and where one game (or the whole vault) is in it.</summary>
+public sealed class PlaceRow(Infrastructure.Cloud.CloudTarget target, SyncCellState state)
+{
+    public Infrastructure.Cloud.CloudTarget Target { get; } = target;
+
+    public SyncCellState State { get; } = state;
+
+    public string Name => Services.Places.Name(Target);
+
+    public string Kind => Services.Places.Kind(Target);
+
+    public string StateText => State.Text;
+
+    public bool IsSynced => State.Cell == SyncCell.Synced;
+
+    public bool IsFailed => State.Cell == SyncCell.Failed;
+
+    public bool IsWaiting => State.Cell is SyncCell.Waiting or SyncCell.Never;
 }

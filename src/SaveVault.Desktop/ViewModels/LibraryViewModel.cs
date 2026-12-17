@@ -56,6 +56,27 @@ public sealed partial class LibraryViewModel(IGameScanner scanner, ISaveStore st
 
     public int Count => _all.Count;
 
+    /// <summary>Every game found, whatever the search and filter.</summary>
+    public IReadOnlyList<GameViewModel> AllGames => _all;
+
+    /// <summary>Backed-up games whose newest snapshot the guard trusts, for the status pills.</summary>
+    public int Guarded => _all.Count(g => g.Latest is { IsTrusted: true });
+
+    /// <summary>A game was opened from its card (the phone layout goes to its timeline).</summary>
+    public event Action<GameViewModel>? Opened;
+
+    [RelayCommand]
+    public void Open(GameViewModel? game)
+    {
+        if (game is null)
+        {
+            return;
+        }
+
+        Selected = game;
+        Opened?.Invoke(game);
+    }
+
     [RelayCommand(CanExecute = nameof(IsIdle))]
     public async Task ScanAsync()
     {
@@ -204,6 +225,8 @@ public sealed partial class LibraryViewModel(IGameScanner scanner, ISaveStore st
     {
         Summary = $"{Format.Plural(_all.Count(g => g.HasSaves), "game")} · {_all.Count(g => g.Latest is not null)} backed up";
         OnPropertyChanged(nameof(Count));
+        OnPropertyChanged(nameof(Guarded));
+        OnPropertyChanged(nameof(AllGames));
     }
 
     partial void OnSearchChanged(string value) => Apply();

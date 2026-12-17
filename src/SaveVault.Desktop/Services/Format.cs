@@ -83,6 +83,10 @@ public static class Format
     public static string Plural(int count, string noun) =>
         string.Create(CultureInfo.InvariantCulture, $"{count} {noun}{(count == 1 ? "" : "s")}");
 
+    /// <summary>"1 anomaly", "3 anomalies": for nouns whose plural is not an added s.</summary>
+    public static string Plural(int count, string noun, string plural) =>
+        string.Create(CultureInfo.InvariantCulture, $"{count} {(count == 1 ? noun : plural)}");
+
     /// <summary>What a retention policy keeps, as a sentence start: "Keeps the newest 20".</summary>
     public static string Retention(Domain.Games.RetentionPolicy policy)
     {

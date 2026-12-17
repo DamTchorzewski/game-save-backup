@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SaveVault.Desktop.ViewModels"
              xmlns:c="using:SaveVault.Desktop.Controls"
+             xmlns:v="using:SaveVault.Desktop.Views"
              x:Class="SaveVault.Desktop.Views.GameView"
              x:DataType="vm:GameViewModel">
   <ScrollViewer>
@@ -21,6 +22,20 @@
             <StackPanel Orientation="Horizontal" Spacing="8">
               <c:StrokeIcon Data="{StaticResource IconRestore}" />
               <TextBlock Text="Restore…" />
+            </StackPanel>
+          </Button>
+          <Button Command="{Binding ForkCommand}" ToolTip.Tip="Start a new profile from the selected snapshot"
+                  Name="ForkButton">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:StrokeIcon Data="{StaticResource IconBranch}" />
+              <TextBlock Text="Fork…" />
+            </StackPanel>
+          </Button>
+          <Button Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowMatrixCommand, FallbackValue={x:Null}}"
+                  ToolTip.Tip="Where every game is in every place of the cloud copy" Classes="widewindow">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:StrokeIcon Data="{StaticResource IconSync}" />
+              <TextBlock Text="Sync matrix" />
             </StackPanel>
           </Button>
           <Button Classes="primary" Command="{Binding BackupCommand}" Name="BackupButton"
@@ -107,98 +122,11 @@
       </Border>
 
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-        <!-- The timeline: newest on top, the latest node lit -->
-        <Border Classes="card" Padding="8,14,8,8" VerticalAlignment="Top">
-          <StackPanel Spacing="6">
-            <Grid ColumnDefinitions="*,Auto" Margin="10,0,6,4">
-              <TextBlock Classes="h3" Text="History" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Classes="muted small" Text="Newest first" VerticalAlignment="Center" />
-            </Grid>
-            <!-- Profiles: filter the timeline, switch, start a new one -->
-            <WrapPanel Margin="10,0,6,4" ItemSpacing="6" LineSpacing="6">
-              <ItemsControl ItemsSource="{Binding Profiles}" IsVisible="{Binding HasManyProfiles}">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="6" />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:ProfileChip">
-                    <Button Classes="profile" Classes.shown="{Binding IsShown}" Command="{Binding Show}"
-                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding Label}"
-                            ToolTip.Tip="{Binding Tip}">
-                      <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Ellipse Classes="ondisk" IsVisible="{Binding IsActive}" />
-                        <TextBlock Text="{Binding Label}" />
-                        <TextBlock Classes="muted" Text="{Binding Count}" />
-                      </StackPanel>
-                    </Button>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-              <Button Classes="profile" Content="{Binding SwitchText}" Command="{Binding SwitchProfileCommand}"
-                      IsVisible="{Binding CanSwitchToShown}" />
-              <Button Classes="profile" Content="+ New profile" Command="{Binding NewProfileCommand}"
-                      IsEnabled="{Binding HasSnapshots}"
-                      ToolTip.Tip="A second line of saves for this game: a new run, a modded playthrough, before a big choice" />
-              <Button Classes="profile" Content="Rename" Command="{Binding RenameProfileCommand}"
-                      IsEnabled="{Binding HasSnapshots}"
-                      AutomationProperties.Name="Rename profile"
-                      ToolTip.Tip="{Binding TargetProfile, StringFormat='Rename {0}'}" />
-              <Button Classes="profile" Content="Keep…" Command="{Binding RetentionCommand}"
-                      IsEnabled="{Binding HasSnapshots}"
-                      AutomationProperties.Name="Snapshots to keep"
-                      ToolTip.Tip="{Binding RetentionText}" />
-              <Button Classes="profile danger" Content="Delete" Command="{Binding DeleteProfileCommand}"
-                      IsVisible="{Binding CanDeleteShown}"
-                      AutomationProperties.Name="Delete profile"
-                      ToolTip.Tip="{Binding ShownProfile, StringFormat='Forget every snapshot of {0}'}" />
-            </WrapPanel>
-            <ListBox Name="Timeline" Classes="rows timeline" ItemsSource="{Binding Snapshots}"
-                     SelectedItem="{Binding SelectedSnapshot}" AutomationProperties.Name="History">
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:SnapshotViewModel">
-                  <Grid ColumnDefinitions="44,*,Auto">
-                    <!-- graph -->
-                    <Grid RowDefinitions="*,*">
-                      <Rectangle Classes="edge" IsVisible="{Binding !IsLatest}" />
-                      <Rectangle Grid.Row="1" Classes="edge" IsVisible="{Binding !IsLast}" />
-                    </Grid>
-                    <Ellipse Classes="halo" IsVisible="{Binding IsLatest}" />
-                    <Ellipse Classes="node" Classes.latest="{Binding IsLatest}" Classes.safety="{Binding IsSafety}"
-                             Classes.suspicious="{Binding IsSuspicious}" />
-                    <!-- what -->
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3" Margin="2,10,8,10">
-                      <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
-                        <Border Classes="chip" IsVisible="{Binding ShowProfile}" Classes.accent="{Binding !IsOtherProfile}">
-                          <TextBlock Text="{Binding Profile}" />
-                        </Border>
-                        <Border Classes="badge" Classes.latest="{Binding IsLatestBadge}" Classes.safety="{Binding IsSafety}"
-                                Classes.suspicious="{Binding IsSuspicious}"
-                                IsVisible="{Binding HasBadge}">
-                          <TextBlock Text="{Binding Badge}" />
-                        </Border>
-                      </StackPanel>
-                      <TextBlock Classes="muted small">
-                        <Run Text="{Binding When}" />
-                        <Run Text="·" />
-                        <Run Text="{Binding Ago}" />
-                      </TextBlock>
-                      <TextBlock Classes="mono muted" Text="{Binding Details}" />
-                    </StackPanel>
-                    <Button Grid.Column="2" Content="Restore" Command="{Binding Restore}" CommandParameter="{Binding}"
-                            VerticalAlignment="Center" AutomationProperties.Name="Restore this snapshot" />
-                  </Grid>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-            <StackPanel IsVisible="{Binding !HasSnapshots}" Spacing="6" Margin="12,8,12,16">
-              <TextBlock Classes="h3" Text="No snapshots yet" />
-              <TextBlock Classes="muted small" TextWrapping="Wrap"
-                         Text="Back up now to start this game's history. Each backup only stores what changed." />
-            </StackPanel>
-            <StackPanel Spacing="4" Margin="12,4,12,8">
+        <!-- The version tree, then where the saves are on disk -->
+        <StackPanel Spacing="12">
+          <v:TimelineCard />
+          <Border Classes="card">
+            <StackPanel Spacing="4">
               <TextBlock Classes="label" Text="SAVE LOCATIONS" />
               <ItemsControl ItemsSource="{Binding Locations}">
                 <ItemsControl.ItemTemplate>
@@ -208,8 +136,8 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </StackPanel>
-          </StackPanel>
-        </Border>
+          </Border>
+        </StackPanel>
 
         <!-- Side cards -->
         <StackPanel Grid.Column="1" Spacing="12" Classes="sidecards">
@@ -289,22 +217,58 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
+              <StackPanel Spacing="4" IsVisible="{Binding HasSnapshots}">
+                <TextBlock Classes="muted small">
+                  <Run Text="Integrity:" />
+                  <Run Text="{Binding IntegrityText}" Foreground="{DynamicResource SvSuccessBrush}" />
+                </TextBlock>
+                <ProgressBar Classes="integrity" Value="{Binding Integrity}" Maximum="1" Height="6"
+                             AutomationProperties.Name="Share of trusted snapshots" />
+              </StackPanel>
               <StackPanel Spacing="2">
                 <TextBlock FontWeight="SemiBold" Text="{Binding GuardTitle}" Name="GuardTitle" TextWrapping="Wrap" />
                 <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding GuardText}" />
               </StackPanel>
             </StackPanel>
           </Border>
+          <!-- Cloud destinations: every place of the encrypted copy, and whether this game is all there -->
           <Border Classes="card" Classes.flagged="{Binding CloudFailed}">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-              <Border Classes="iconwell" Classes.good="{Binding CloudSynced}" Classes.flagged="{Binding CloudFailed}">
-                <c:StrokeIcon Data="{StaticResource IconCloud}" />
-              </Border>
-              <StackPanel Grid.Column="1" Spacing="2">
-                <TextBlock Classes="h3" Text="{Binding CloudTitle}" Name="CloudTitle" TextWrapping="Wrap" />
-                <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding CloudText}" />
-              </StackPanel>
-            </Grid>
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <c:StrokeIcon Data="{StaticResource IconCloud}" Width="16" Height="16" VerticalAlignment="Center"
+                              Foreground="{DynamicResource SvInfoBrush}" />
+                <TextBlock Grid.Column="1" Classes="h3" Text="{Binding CloudTitle}" Name="CloudTitle"
+                           TextWrapping="Wrap" VerticalAlignment="Center" />
+                <Border Grid.Column="2" Classes="chip accent" IsVisible="{Binding HasPlaces}" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <c:StrokeIcon Data="{StaticResource IconLock}" Width="11" Height="11"
+                                  Foreground="{DynamicResource SvPrimaryBrush}" />
+                    <TextBlock Text="E2E" />
+                  </StackPanel>
+                </Border>
+              </Grid>
+              <ItemsControl ItemsSource="{Binding Places}" IsVisible="{Binding HasPlaces}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PlaceRow">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,3" ToolTip.Tip="{Binding StateText}">
+                      <c:StrokeIcon Data="{StaticResource IconStorage}" Width="14" Height="14"
+                                    Foreground="{DynamicResource SvTextMutedBrush}" VerticalAlignment="Center" />
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="muted" FontSize="11" Text="{Binding Kind}" />
+                      </StackPanel>
+                      <Panel Grid.Column="2" VerticalAlignment="Center">
+                        <c:StrokeIcon Data="{StaticResource IconCheck}" Width="16" Height="16" StrokeWidth="2.4"
+                                      Foreground="{DynamicResource SvSuccessBrush}" IsVisible="{Binding IsSynced}" />
+                        <Ellipse Width="8" Height="8" Fill="{DynamicResource SvWarningBrush}" IsVisible="{Binding IsWaiting}" />
+                        <Ellipse Width="8" Height="8" Fill="{DynamicResource SvDangerBrush}" IsVisible="{Binding IsFailed}" />
+                      </Panel>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding CloudText}" />
+            </StackPanel>
           </Border>
         </StackPanel>
       </Grid>

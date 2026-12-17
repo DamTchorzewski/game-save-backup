@@ -32,6 +32,23 @@ public sealed partial class GuardViewModel(ISaveStore store, IWatcherControl? wa
 
     public bool HasFlags => Flagged > 0;
 
+    private const int MaxCells = 40;
+
+    /// <summary>Every snapshot in the vault; each was checked when it was made.</summary>
+    [ObservableProperty]
+    public partial int Checked { get; set; }
+
+    /// <summary>The honeycomb: one cell per snapshot, true for a flagged one.</summary>
+    public ObservableCollection<bool> Cells { get; } = [];
+
+    /// <summary>"42 saves verified · 0 anomalies".</summary>
+    public string MatrixText => $"{Format.Plural(Checked, "save")} verified · {Format.Plural(Flagged, "anomaly", "anomalies")}";
+
+    /// <summary>The share of snapshots that are not flagged, 0 to 1.</summary>
+    public double Integrity => Checked == 0 ? 0 : (double)(Checked - Flagged) / Checked;
+
+    public string IntegrityText => Checked == 0 ? "No snapshots yet" : Flagged == 0 ? "Valid" : $"{Format.Percent(Integrity)} trusted";
+
     public bool IsClear => Flagged == 0;
 
     public bool HasActivity => Activity.Count > 0;
@@ -51,6 +68,18 @@ public sealed partial class GuardViewModel(ISaveStore store, IWatcherControl? wa
         }
 
         Flagged = events.Count(e => e.Snapshot.Guard == GuardVerdict.Suspicious);
+        Checked = (await store.SummaryAsync(CancellationToken.None)).Snapshots;
+        Cells.Clear();
+        // One cell per snapshot, flagged ones first, at most a honeycomb of 40.
+        var cells = Math.Min(Checked, MaxCells);
+        for (var i = 0; i < cells; i++)
+        {
+            Cells.Add(i < Flagged);
+        }
+
+        OnPropertyChanged(nameof(MatrixText));
+        OnPropertyChanged(nameof(Integrity));
+        OnPropertyChanged(nameof(IntegrityText));
         Activity.Clear();
         watcher?.Refresh();
         foreach (var a in watcher?.Status?.Activity.Take(12) ?? [])

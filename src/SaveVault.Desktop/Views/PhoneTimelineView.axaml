@@ -1,0 +1,96 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SaveVault.Desktop.ViewModels"
+             xmlns:c="using:SaveVault.Desktop.Controls"
+             xmlns:v="using:SaveVault.Desktop.Views"
+             x:Class="SaveVault.Desktop.Views.PhoneTimelineView"
+             x:DataType="vm:MainWindowViewModel">
+  <!-- 02, the branching timeline of the open game -->
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Classes="phonehead compact">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Button Classes="ghost square" Command="{Binding ShowTabCommand}" CommandParameter="{x:Static vm:PhoneTab.Library}"
+                AutomationProperties.Name="Back to the library">
+          <c:StrokeIcon Data="{StaticResource IconBack}" Width="20" Height="20" />
+        </Button>
+        <TextBlock Grid.Column="1" Classes="h2" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" Text="{Binding Library.Selected.Title, FallbackValue='Timeline'}" />
+        <Border Grid.Column="2" Width="40" />
+      </Grid>
+    </Border>
+
+    <Panel>
+      <ScrollViewer IsVisible="{Binding Library.Selected, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+        <StackPanel Margin="16,8,16,20" Spacing="14" DataContext="{Binding Library.Selected}" x:DataType="vm:GameViewModel">
+          <!-- The banner: the game's art, its name and chips -->
+          <Border Height="150" CornerRadius="{StaticResource SvRadiusLarge}" ClipToBounds="True"
+                  BorderBrush="{DynamicResource SvBorderBrush}" BorderThickness="1">
+            <Panel>
+              <c:GameCover Title="{Binding Title}" Image="{Binding HeroImage}" IsHero="True" CornerRadius="0" />
+              <Border>
+                <Border.Background>
+                  <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                    <GradientStop Offset="0" Color="{DynamicResource SvHeroShade}" />
+                    <GradientStop Offset="0.55" Color="{DynamicResource SvHeroShade}" />
+                    <GradientStop Offset="1" Color="Transparent" />
+                  </LinearGradientBrush>
+                </Border.Background>
+              </Border>
+              <StackPanel Margin="16,14" Spacing="4" VerticalAlignment="Bottom">
+                <TextBlock Classes="h2" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="muted small" Text="{Binding Source}" />
+                <WrapPanel ItemSpacing="6" LineSpacing="4" Margin="0,4,0,0">
+                  <Border Classes="chip violet" IsVisible="{Binding IsDeduplicated}">
+                    <TextBlock Text="Deduplicated" />
+                  </Border>
+                  <Border Classes="chip accent" IsVisible="{Binding GuardChecked}">
+                    <TextBlock Text="Guard: valid" />
+                  </Border>
+                  <Border Classes="chip">
+                    <TextBlock Text="{Binding ActiveProfile, StringFormat='On disk: {0}'}" />
+                  </Border>
+                </WrapPanel>
+              </StackPanel>
+            </Panel>
+          </Border>
+
+          <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+            <Button Classes="primary" Command="{Binding RestoreCommand}" HorizontalAlignment="Stretch"
+                    ToolTip.Tip="Restore the selected snapshot">
+              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                <c:StrokeIcon Data="{StaticResource IconRestore}" />
+                <TextBlock Text="Restore" />
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="1" Command="{Binding BackupCommand}" HorizontalAlignment="Stretch"
+                    ToolTip.Tip="Back up this game now">
+              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                <c:StrokeIcon Data="{StaticResource IconPlus}" />
+                <TextBlock Text="Snapshot" />
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="2" Command="{Binding ForkCommand}" HorizontalAlignment="Stretch"
+                    ToolTip.Tip="Start a new profile from the selected snapshot">
+              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                <c:StrokeIcon Data="{StaticResource IconBranch}" />
+                <TextBlock Text="Fork" />
+              </StackPanel>
+            </Button>
+          </Grid>
+          <TextBlock Text="{Binding Status}" Classes="muted small" Classes.error="{Binding StatusIsError}"
+                     TextWrapping="Wrap" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+          <v:TimelineCard Classes="phone" />
+        </StackPanel>
+      </ScrollViewer>
+      <StackPanel IsVisible="{Binding Library.Selected, Converter={x:Static ObjectConverters.IsNull}, FallbackValue=True}"
+                  VerticalAlignment="Center" Spacing="8" Margin="24">
+        <c:StrokeIcon Data="{StaticResource IconPulse}" Width="40" Height="40" HorizontalAlignment="Center"
+                      Foreground="{DynamicResource SvTextMutedBrush}" />
+        <TextBlock Classes="h3" Text="Pick a game" HorizontalAlignment="Center" />
+        <TextBlock Classes="muted small" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"
+                   Text="Open a game in the library to see its timeline." />
+      </StackPanel>
+    </Panel>
+  </DockPanel>
+</UserControl>

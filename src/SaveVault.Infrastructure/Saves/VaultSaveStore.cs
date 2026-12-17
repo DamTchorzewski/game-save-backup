@@ -81,11 +81,9 @@ public sealed partial class VaultSaveStore(string vaultPath, VaultOptions? optio
             }
 
             using var vault = Vault.Open(VaultPath, options);
-            var accepted = Accepted();
-            return
-            [
-                .. History(vault, gameKey).Select(e => ToGameSnapshot(e.Id, e.Snapshot, accepted)).Reverse(),
-            ];
+            var history = ToHistory([.. History(vault, gameKey)], Accepted());
+            history.Reverse();
+            return history;
         }, cancellationToken);
 
     public Task<IReadOnlyDictionary<string, GameSnapshot>> LatestAsync(CancellationToken cancellationToken) =>

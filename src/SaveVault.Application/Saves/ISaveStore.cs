@@ -63,6 +63,13 @@ public interface ISaveStore
     Task<GameSnapshot> CreateProfileAsync(DetectedGame game, string name, CancellationToken cancellationToken);
 
     /// <summary>
+    /// A new profile that starts at one of the game's snapshots (a fork of the version tree). The save on disk and the
+    /// active profile stay as they are; switching to the new profile puts the fork's files back.
+    /// </summary>
+    Task<GameSnapshot> ForkProfileAsync(string gameKey, string snapshotId, string name,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Keeps the live save in the active profile, then puts back the newest good snapshot of the other one, in one
     /// journaled step that a crash cannot leave half done.
     /// </summary>

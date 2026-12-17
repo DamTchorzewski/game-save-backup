@@ -1,0 +1,150 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SaveVault.Desktop.ViewModels"
+             xmlns:c="using:SaveVault.Desktop.Controls"
+             x:Class="SaveVault.Desktop.Views.PhoneGuardView"
+             x:DataType="vm:MainWindowViewModel">
+  <!-- 03, Corruption Guard and storage: the whole vault's checks, its footprint and where the copy is -->
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Classes="phonehead compact">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Button Classes="ghost square" Command="{Binding ShowTabCommand}" CommandParameter="{x:Static vm:PhoneTab.Library}"
+                AutomationProperties.Name="Back to the library">
+          <c:StrokeIcon Data="{StaticResource IconBack}" Width="20" Height="20" />
+        </Button>
+        <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+          <TextBlock Classes="h2" Text="Corruption Guard &amp; Storage" HorizontalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" />
+          <Border Classes="chip accent" HorizontalAlignment="Center">
+            <TextBlock Text="{Binding Guard.MatrixText, FallbackValue=''}" />
+          </Border>
+        </StackPanel>
+        <Border Grid.Column="2" Width="40" />
+      </Grid>
+    </Border>
+
+    <ScrollViewer>
+      <StackPanel Margin="16,8,16,20" Spacing="14">
+        <!-- The guard matrix: one cell per snapshot of the vault -->
+        <Border Classes="card" Classes.flagged="{Binding Guard.HasFlags, FallbackValue=False}">
+          <StackPanel Spacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:StrokeIcon Data="{StaticResource IconShield}" Width="18" Height="18"
+                            Foreground="{DynamicResource SvSuccessBrush}" />
+              <TextBlock Classes="h3" Text="Corruption Guard matrix" />
+            </StackPanel>
+            <TextBlock Classes="muted small" Text="{Binding Guard.MatrixText, FallbackValue=''}" Margin="0,-6,0,0" />
+            <ItemsControl ItemsSource="{Binding Guard.Cells, FallbackValue={x:Null}}" AutomationProperties.Name="Checked snapshots">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel ItemSpacing="3" LineSpacing="1" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:Boolean">
+                  <Path Classes="hexcell big" Classes.suspicious="{Binding}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="muted small">
+              <Run Text="Real-time integrity:" />
+              <Run Text="{Binding Guard.IntegrityText, FallbackValue=''}" Foreground="{DynamicResource SvSuccessBrush}" />
+            </TextBlock>
+            <ProgressBar Classes="integrity" Value="{Binding Guard.Integrity, FallbackValue=0}" Maximum="1" Height="6" />
+            <ItemsControl ItemsSource="{Binding Guard.Events, FallbackValue={x:Null}}"
+                          IsVisible="{Binding Guard.HasFlags, FallbackValue=False}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:GuardEventViewModel">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,6,0,0" IsVisible="{Binding IsSuspicious}">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                      <TextBlock Classes="muted small" Text="{Binding Findings[0], FallbackValue=''}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Open" Command="{Binding Open}" CommandParameter="{Binding}"
+                            VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- The deduplication engine: every version in full against what the vault takes -->
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:StrokeIcon Data="{StaticResource IconDedup}" Width="18" Height="18"
+                            Foreground="{DynamicResource SvPrimaryBrush}" />
+              <TextBlock Classes="h3" Text="Deduplication engine" />
+            </StackPanel>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18">
+              <Panel Width="104" Height="104">
+                <c:DedupRing Value="{Binding Storage.SavedShare, FallbackValue=0}" Thickness="11"
+                             Track="{DynamicResource SvSurfaceRaisedBrush}" Fill="{DynamicResource SvInfoBrush}" />
+                <TextBlock Text="{Binding Storage.SavedText, FallbackValue=''}" HorizontalAlignment="Center"
+                           VerticalAlignment="Center" FontWeight="SemiBold" />
+              </Panel>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Ellipse Width="8" Height="8" Fill="{DynamicResource SvTextMutedBrush}" VerticalAlignment="Center" />
+                  <TextBlock>
+                    <Run Text="Raw:" Foreground="{DynamicResource SvTextMutedBrush}" />
+                    <Run Text="{Binding Storage.LogicalText, FallbackValue=''}" FontWeight="SemiBold" />
+                  </TextBlock>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Ellipse Width="8" Height="8" Fill="{DynamicResource SvInfoBrush}" VerticalAlignment="Center" />
+                  <TextBlock>
+                    <Run Text="Stored:" Foreground="{DynamicResource SvTextMutedBrush}" />
+                    <Run Text="{Binding Storage.StoredText, FallbackValue=''}" FontWeight="SemiBold" />
+                  </TextBlock>
+                </StackPanel>
+                <Border Classes="chip accent" HorizontalAlignment="Left">
+                  <TextBlock Text="{Binding Storage.SavedText, StringFormat='{}{0} storage saved', FallbackValue=''}" />
+                </Border>
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <!-- Cloud destinations -->
+        <Border Classes="card" Classes.flagged="{Binding Matrix.PillFailed, FallbackValue=False}">
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+              <c:StrokeIcon Data="{StaticResource IconCloud}" Width="18" Height="18" VerticalAlignment="Center"
+                            Foreground="{DynamicResource SvInfoBrush}" />
+              <TextBlock Grid.Column="1" Classes="h3" Text="Cloud destinations" VerticalAlignment="Center" />
+              <Border Grid.Column="2" Classes="chip accent" IsVisible="{Binding Matrix.CloudOn, FallbackValue=False}">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <c:StrokeIcon Data="{StaticResource IconLock}" Width="11" Height="11"
+                                Foreground="{DynamicResource SvPrimaryBrush}" />
+                  <TextBlock Text="E2E encryption" />
+                </StackPanel>
+              </Border>
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Matrix.Places, FallbackValue={x:Null}}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MatrixPlace">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,4">
+                    <c:StrokeIcon Data="{StaticResource IconStorage}" Width="16" Height="16" VerticalAlignment="Center"
+                                  Foreground="{DynamicResource SvTextMutedBrush}" />
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="muted" FontSize="11" Text="{Binding Kind}" />
+                    </StackPanel>
+                    <c:StrokeIcon Grid.Column="2" Data="{StaticResource IconCheck}" Width="18" Height="18" StrokeWidth="2.4"
+                                  Foreground="{DynamicResource SvSuccessBrush}" IsVisible="{Binding IsSynced}"
+                                  VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="muted small" Text="{Binding Matrix.Pill, FallbackValue=''}" />
+            <Button Content="Set up cloud sync" Command="{Binding Matrix.SetUpCloudCommand, FallbackValue={x:Null}}"
+                    IsVisible="{Binding Matrix.CloudOff, FallbackValue=False}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

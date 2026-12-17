@@ -206,6 +206,25 @@ public sealed partial class Vault : IDisposable
         return renamed;
     }
 
+    /// <summary>
+    /// Writes a new snapshot with the same files as an existing one and other metadata (a fork into a new profile).
+    /// The chunks are shared, so it costs one small file. The existing snapshot stays.
+    /// </summary>
+    public ContentId CopySnapshot(ContentId id, Func<Snapshot, Snapshot> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        var copy = change(GetSnapshot(id));
+        var bytes = SnapshotSerializer.Encode(copy);
+        var newId = ContentId.Compute(bytes);
+        if (newId == id)
+        {
+            throw new VaultException("A copy of a snapshot must differ from it.");
+        }
+
+        AtomicFile.Write(_layout.SnapshotPath(newId), bytes, Faults, "snapshot");
+        return newId;
+    }
+
     /// <summary>The bytes of one file of a snapshot, read from its chunks.</summary>
     public byte[] ReadFile(SnapshotFile file)
     {
