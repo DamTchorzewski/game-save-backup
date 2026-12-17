@@ -57,7 +57,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public FirstRunViewModel? FirstRun { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsConfigured))]
+    [NotifyPropertyChangedFor(nameof(IsConfigured), nameof(HasTitleBar))]
     public partial LibraryViewModel? Library { get; set; }
 
     [ObservableProperty]
@@ -76,7 +76,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>The window is narrow: the bottom tab bar instead of the rail (set by the window).</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTitleBar))]
     public partial bool IsPhone { get; set; }
+
+    /// <summary>
+    /// The app's top bar is the window's title bar: the window draws into the system title bar, which drags the window
+    /// and keeps the minimise, maximise and close buttons. The phone layout and the first run keep the system one.
+    /// </summary>
+    public bool HasTitleBar => IsConfigured && !IsPhone && !IsFirstRun;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLibraryTab), nameof(IsTimelineTab), nameof(IsGuardTab), nameof(IsCloudTab),
@@ -183,7 +190,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLibrary), nameof(IsStorage), nameof(IsSettings), nameof(IsFirstRun),
-        nameof(IsGuard), nameof(IsMatrix), nameof(IsTree))]
+        nameof(IsGuard), nameof(IsMatrix), nameof(IsTree), nameof(HasTitleBar))]
     public partial ObservableObject? CurrentPage { get; set; }
 
     /// <summary>The view moves the keyboard focus to the search box (Ctrl+F).</summary>

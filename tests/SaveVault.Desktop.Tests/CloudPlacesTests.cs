@@ -70,10 +70,15 @@ public sealed class CloudPlacesTests
         var (window, model) = Demo.Open(box);
         await Ui.Until(() => model.Library!.HasScanned);
         Assert.False(model.IsPhone);
+        Assert.True(model.HasTitleBar);
+        Assert.True(window.ExtendClientAreaToDecorationsHint);
 
+        // The phone layout has no top bar, so the window keeps the system's title bar.
         window.Width = 390;
         await Ui.Until(() => model.IsPhone);
         Assert.True(model.IsLibraryTab);
+        Assert.False(model.HasTitleBar);
+        Assert.False(window.ExtendClientAreaToDecorationsHint);
 
         await model.ShowTabCommand.ExecuteAsync(PhoneTab.Cloud);
         Assert.True(model.IsCloudTab);
@@ -90,6 +95,7 @@ public sealed class CloudPlacesTests
 
         window.Width = 1440;
         await Ui.Until(() => !model.IsPhone);
+        Assert.True(window.ExtendClientAreaToDecorationsHint);
         window.Close();
     }
 }

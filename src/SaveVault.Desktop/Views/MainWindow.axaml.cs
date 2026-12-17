@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 using SaveVault.Desktop.ViewModels;
 
@@ -15,6 +16,14 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Opened += (_, _) => HideDrawnTitle();
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ExtendClientAreaToDecorationsHintProperty || e.Property == WindowStateProperty)
+            {
+                Dispatcher.UIThread.Post(HideDrawnTitle, DispatcherPriority.Loaded);
+            }
+        };
         Opened += async (_, _) =>
         {
             if (DataContext is MainWindowViewModel model)
@@ -78,6 +87,32 @@ public sealed partial class MainWindow : Window
         {
             e.Cancel = true;
             Hide();
+        }
+    }
+
+    /// <summary>
+    /// The top bar is the title bar and already shows the app's name, so the title the drawn window decorations put
+    /// over it is hidden, and so is their full screen button, which would cover "Back up all". The decorations live
+    /// above the window, out of reach of its styles.
+    /// </summary>
+    private void HideDrawnTitle()
+    {
+        if (this.GetVisualParent() is not { } host)
+        {
+            return;
+        }
+
+        foreach (var part in host.GetVisualDescendants().OfType<Control>())
+        {
+            switch (part.Name)
+            {
+                case "PART_TitleTextPanel" or "PART_FullScreenButton":
+                    part.IsVisible = false;
+                    break;
+                case "PART_OverlayPanel" when part is Panel panel:
+                    panel.Background = Avalonia.Media.Brushes.Transparent;
+                    break;
+            }
         }
     }
 }

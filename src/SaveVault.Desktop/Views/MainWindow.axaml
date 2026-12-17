@@ -3,11 +3,14 @@
         xmlns:vm="using:SaveVault.Desktop.ViewModels"
         xmlns:c="using:SaveVault.Desktop.Controls"
         xmlns:v="using:SaveVault.Desktop.Views"
+        xmlns:chrome="using:Avalonia.Controls.Chrome"
         x:Class="SaveVault.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="SaveVault"
         Width="1360" Height="860" MinWidth="360" MinHeight="560"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="{Binding HasTitleBar}"
+        ExtendClientAreaTitleBarHeightHint="64">
   <Window.KeyBindings>
     <KeyBinding Gesture="F5" Command="{Binding Library.ScanCommand, FallbackValue={x:Null}}" />
     <KeyBinding Gesture="Ctrl+B" Command="{Binding Library.Selected.BackupCommand, FallbackValue={x:Null}}" />
@@ -24,9 +27,11 @@
   <Panel>
     <!-- The desktop: the top bar over the rail and the page -->
     <Grid RowDefinitions="64,*" ColumnDefinitions="88,*" IsVisible="{Binding !IsPhone}" Name="DesktopShell">
-      <!-- The top bar: the app, state pills, search and the one primary action -->
-      <Border Grid.ColumnSpan="2" Classes="panel" BorderThickness="0,0,0,1" IsVisible="{Binding IsConfigured}">
-        <Grid ColumnDefinitions="88,Auto,*,Auto,Auto" Margin="0,0,16,0">
+      <!-- The top bar: the app, state pills, search and the one primary action. It is the window's title bar too:
+           dragging it moves the window, and the system's window buttons sit at its right end. -->
+      <Border Grid.ColumnSpan="2" Classes="panel" BorderThickness="0,0,0,1" IsVisible="{Binding IsConfigured}"
+              chrome:WindowDecorationProperties.ElementRole="TitleBar" Name="TopBar">
+        <Grid ColumnDefinitions="88,Auto,*,Auto,Auto" Classes="topbar" Classes.titlebar="{Binding $parent[Window].IsExtendedIntoWindowDecorations}">
           <c:StrokeIcon Data="{StaticResource IconLogo}" Width="34" Height="34" StrokeWidth="1.6"
                         Foreground="{DynamicResource SvPrimaryBrush}" ToolTip.Tip="SaveVault"
                         HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -68,7 +73,7 @@
               </StackPanel>
             </Border>
           </StackPanel>
-          <TextBox Grid.Column="3" Name="SearchBox" Classes="search" VerticalAlignment="Center" CornerRadius="999"
+          <TextBox Grid.Column="3" Name="SearchBox" chrome:WindowDecorationProperties.ElementRole="User" Classes="search" VerticalAlignment="Center" CornerRadius="999"
                    Margin="12,0,12,0"
                    Text="{Binding Library.Search, FallbackValue=''}" PlaceholderText="Search games…  (Ctrl+F)"
                    AutomationProperties.Name="Search games">
@@ -77,7 +82,8 @@
                             Foreground="{DynamicResource SvTextMutedBrush}" />
             </TextBox.InnerLeftContent>
           </TextBox>
-          <Button Grid.Column="4" Classes="primary" Command="{Binding Library.BackupAllCommand, FallbackValue={x:Null}}"
+          <Button Grid.Column="4" Classes="primary" chrome:WindowDecorationProperties.ElementRole="User"
+                  Command="{Binding Library.BackupAllCommand, FallbackValue={x:Null}}"
                   ToolTip.Tip="Back up every game with saves (Ctrl+Shift+B)" Name="BackupAllButton">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <c:StrokeIcon Data="{StaticResource IconPlus}" StrokeWidth="2.2" />

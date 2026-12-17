@@ -67,6 +67,10 @@ The owner found the app still far from the concepts; this pass follows them scre
   screen puts Restore, Snapshot and Fork State inside the hero and the tree right under it. The Guard screen uses the
   same honeycomb and ends the cloud card with "Cloud: Synced (E2E Encrypted)".
 - A `Violet` token (`#B59CFF` dark, `#6A3FCB` light) colours the Deduplicated chip.
+- **Title bar**: the top bar is the window's title bar. The window draws into it (`ExtendClientAreaToDecorationsHint`,
+  64 px); dragging the bar moves the window, the search and "Back up all" stay clickable, and the minimise, maximise
+  and close buttons sit at its right end. Avalonia's own title text and full screen button are hidden, since the bar
+  already names the app. The phone layout and the first run keep the system title bar.
 
 ## What not to copy
 
