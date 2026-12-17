@@ -153,9 +153,11 @@ public sealed partial class GameViewModel : ObservableObject
     public void RefreshCloud()
     {
         Places.Clear();
+        // Before the history is read (a game not opened yet) the newest snapshot stands for the game.
+        IReadOnlyList<GameSnapshot> snapshots = _all.Count > 0 ? _all : Latest is null ? [] : [Latest];
         foreach (var target in Cloud?.Targets ?? [])
         {
-            Places.Add(new PlaceRow(target, SyncCellState.Of([.. _all], Cloud!.StatusOf(target))));
+            Places.Add(new PlaceRow(target, SyncCellState.Of([.. snapshots], Cloud!.StatusOf(target))));
         }
 
         OnPropertyChanged(nameof(HasPlaces));
@@ -188,6 +190,8 @@ public sealed partial class GameViewModel : ObservableObject
     public partial GameSnapshot? Latest { get; set; }
 
     public bool IsBackedUp => Latest is not null;
+
+    partial void OnLatestChanged(GameSnapshot? value) => RefreshCloud();
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RestoreCommand), nameof(ForkCommand))]

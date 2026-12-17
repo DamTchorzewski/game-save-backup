@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:c="using:SaveVault.Desktop.Controls">
+        xmlns:c="using:SaveVault.Desktop.Controls"
+        xmlns:v="using:SaveVault.Desktop.Views">
   <!--
     SaveVault's look (DESIGN.md) on top of FluentAvalonia. Every colour is a token of Themes/Tokens.axaml, so the dark
     and the light theme come from the same styles. Hit targets are at least 40 px; focus is a 2 px primary ring for
@@ -565,5 +566,146 @@
   </Style>
   <Style Selector="Window.deck ToggleSwitch">
     <Setter Property="MinHeight" Value="48" />
+  </Style>
+
+  <!-- The top bar: the app's name beside the logo, and pills that turn green or red with the cloud -->
+  <Style Selector="TextBlock.brand">
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="Border.pill.good">
+    <Setter Property="BorderBrush" Value="{DynamicResource SvSuccessBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SvSuccessSoftBrush}" />
+  </Style>
+  <Style Selector="Border.pill.cloud">
+    <Setter Property="BorderBrush" Value="{DynamicResource SvInfoBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SvInfoSoftBrush}" />
+  </Style>
+  <Style Selector="Border.pill.cloud.failed">
+    <Setter Property="BorderBrush" Value="{DynamicResource SvDangerBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SvDangerSoftBrush}" />
+  </Style>
+  <Style Selector="Border.chip.violet">
+    <Setter Property="Background" Value="{DynamicResource SvInfoSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvInfoBrush}" />
+  </Style>
+  <Style Selector="ProgressBar.integrity">
+    <Setter Property="Foreground" Value="{DynamicResource SvSuccessBrush}" />
+    <Setter Property="MinHeight" Value="6" />
+    <Setter Property="CornerRadius" Value="3" />
+  </Style>
+  <Style Selector="Button.square">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <!-- The sync matrix: one cell per game and place -->
+  <Style Selector="Border.cell">
+    <Setter Property="Height" Value="48" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="CornerRadius" Value="{StaticResource SvRadius}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvBorderBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceBrush}" />
+  </Style>
+  <Style Selector="Border.cell.synced">
+    <Setter Property="Background" Value="{DynamicResource SvSuccessSoftBrush}" />
+  </Style>
+  <Style Selector="Border.cell.waiting">
+    <Setter Property="Background" Value="{DynamicResource SvWarningSoftBrush}" />
+  </Style>
+  <Style Selector="Border.cell.failed">
+    <Setter Property="Background" Value="{DynamicResource SvDangerSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvDangerBrush}" />
+  </Style>
+  <Style Selector="Button.matrixgame">
+    <Setter Property="Height" Value="48" />
+    <Setter Property="Padding" Value="6,0" />
+  </Style>
+
+  <!-- The phone layout: a header per screen, big game cards and a bottom tab bar -->
+  <Style Selector="Border.phonehead">
+    <Setter Property="Padding" Value="16,18,16,12" />
+    <Setter Property="Background" Value="{DynamicResource SvBgBrush}" />
+  </Style>
+  <Style Selector="Border.phonehead.compact">
+    <Setter Property="Padding" Value="12,12,12,8" />
+  </Style>
+  <Style Selector="Border.phonehead TextBox.search">
+    <Setter Property="Width" Value="NaN" />
+  </Style>
+  <Style Selector="Button.gamecard">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="12" />
+    <Setter Property="Margin" Value="0,0,0,12" />
+    <Setter Property="CornerRadius" Value="{StaticResource SvRadiusLarge}" />
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Button.gamecard:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceRaisedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <Style Selector="Border.tabbar">
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SvBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Height" Value="68" />
+  </Style>
+  <Style Selector="Button.tab">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource SvTextMutedBrush}" />
+  </Style>
+  <Style Selector="Button.tab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SvSurfaceRaisedBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.tab.active">
+    <Setter Property="Foreground" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <Style Selector="Button.tab.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource SvPrimaryBrush}" />
+  </Style>
+  <Style Selector="Border.tabmark">
+    <Setter Property="Height" Value="3" />
+    <Setter Property="Width" Value="36" />
+    <Setter Property="CornerRadius" Value="0,0,3,3" />
+    <Setter Property="Background" Value="{DynamicResource SvPrimaryBrush}" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.tablabel">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Path.hexcell.big">
+    <Setter Property="Width" Value="20" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="Stretch" Value="Uniform" />
+  </Style>
+  <Style Selector="Window.phone Button">
+    <Setter Property="MinHeight" Value="44" />
+  </Style>
+  <Style Selector="v|TimelineCard.phone StackPanel.rowactions Button.fork">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="v|TimelineCard.phone ListBox.timeline ListBoxItem">
+    <Setter Property="Padding" Value="0,0,8,0" />
+  </Style>
+  <Style Selector="Window.deck Button.widewindow">
+    <Setter Property="IsVisible" Value="False" />
   </Style>
 </Styles>
