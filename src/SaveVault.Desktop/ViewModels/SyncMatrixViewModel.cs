@@ -144,8 +144,9 @@ public sealed partial class SyncMatrixViewModel : ObservableObject
             Rows.Clear();
             foreach (var (game, snapshots) in histories)
             {
-                Rows.Add(new MatrixRow(game, [.. statuses.Select(s => new MatrixCell(game.Title, SyncCellState.Of([.. snapshots], s.Status)))],
-                    OpenCommand) { Snapshots = Format.Plural(snapshots.Count, "snapshot") });
+                var cells = statuses.Select(s => new MatrixCell(game.Title, SyncCellState.Of([.. snapshots], s.Status))).ToList();
+                var row = new MatrixRow(game, cells, OpenCommand) { Snapshots = Format.Plural(snapshots.Count, "snapshot") };
+                Rows.Add(row);
             }
 
             Waiting = Rows.Sum(r => r.Cells.Count == 0 ? 0 : r.Cells.Max(c => c.State.Missing));
