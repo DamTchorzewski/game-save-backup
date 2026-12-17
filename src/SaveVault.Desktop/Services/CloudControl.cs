@@ -68,6 +68,8 @@ public sealed partial class CloudControl(CloudService service, SettingsFile sett
 
     public IReadOnlyList<CloudTarget> Targets => settings.Load().Clouds;
 
+    public CloudTarget? Target => Targets.Count > 0 ? Targets[0] : null;
+
     public CloudStatus? StatusOf(CloudTarget target) => service.StatusOf(target);
 
     public bool IsUnlocked => Targets is [var first, ..] && service.IsUnlocked(first);

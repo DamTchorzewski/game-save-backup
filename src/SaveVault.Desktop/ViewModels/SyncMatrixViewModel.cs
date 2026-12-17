@@ -139,7 +139,7 @@ public sealed partial class SyncMatrixViewModel : ObservableObject
             foreach (var (game, snapshots) in histories)
             {
                 Rows.Add(new MatrixRow(game, [.. statuses.Select(s => new MatrixCell(game.Title, SyncCellState.Of([.. snapshots], s.Status)))],
-                    OpenCommand));
+                    OpenCommand) { Snapshots = Format.Plural(snapshots.Count, "snapshot") });
             }
 
             Waiting = Rows.Sum(r => r.Cells.Count == 0 ? 0 : r.Cells.Max(c => c.State.Missing));
@@ -286,4 +286,7 @@ public sealed class MatrixRow(GameViewModel game, IReadOnlyList<MatrixCell> cell
     public IReadOnlyList<MatrixCell> Cells { get; } = cells;
 
     public System.Windows.Input.ICommand Open { get; } = open;
+
+    /// <summary>"10 snapshots": every profile of the game.</summary>
+    public string Snapshots { get; init; } = "";
 }

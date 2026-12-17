@@ -107,9 +107,7 @@
                         <StackPanel VerticalAlignment="Center">
                           <TextBlock Text="{Binding Game.Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                      MaxWidth="180" />
-                          <TextBlock Classes="muted" FontSize="11">
-                            <Run Text="{Binding Game.SnapshotCountText}" />
-                          </TextBlock>
+                          <TextBlock Classes="muted" FontSize="11" Text="{Binding Snapshots}" />
                         </StackPanel>
                       </StackPanel>
                     </Button>

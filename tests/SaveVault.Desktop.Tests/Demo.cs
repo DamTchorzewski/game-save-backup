@@ -7,7 +7,7 @@ namespace SaveVault.Desktop.Tests;
 /// <summary>Fictional games with a real history in a real vault: what the screenshots and the window tests show.</summary>
 internal static class Demo
 {
-    public static async Task<DetectedGame> FillAsync(Sandbox box)
+    public static async Task<DetectedGame> FillAsync(Sandbox box, bool withFork = false)
     {
         var lantern = box.AddGame("Hollow Lantern", "Steam",
             new Dictionary<string, int> { ["slot1.sav"] = 1_400_000, ["profile.dat"] = 24_000, ["settings.ini"] = 2_000 },
@@ -44,6 +44,10 @@ internal static class Demo
         box.Time.Advance(TimeSpan.FromHours(5));
         Sandbox.Touch(lantern, "slot1.sav", 1_390_000, "Chapter 2 again, new route");
         await store.BackupAsync(lantern, SnapshotReason.Manual, CancellationToken.None);
+        if (withFork)
+        {
+            await ForkAsync(box, store, lantern);
+        }
 
         // A save the game wrote as zeros: kept, flagged by the Corruption Guard.
         box.Time.SetUtcNow(Sandbox.Now.AddHours(-3));
@@ -54,6 +58,55 @@ internal static class Demo
 
         box.Time.SetUtcNow(Sandbox.Now);
         return lantern;
+    }
+
+    /// <summary>
+    /// A second line of Hollow Lantern: forked from the Chapter 3 snapshot, switched to and played on, so the version
+    /// tree has a fork with its own snapshots.
+    /// </summary>
+    private static async Task ForkAsync(Sandbox box, Infrastructure.Saves.VaultSaveStore store, DetectedGame lantern)
+    {
+        var key = Application.Saves.GameKey.Of(lantern);
+        var history = await store.ListAsync(key, CancellationToken.None);
+        var chapter3 = history.OrderBy(s => s.Time).ElementAt(2);
+        box.Time.Advance(TimeSpan.FromHours(1));
+        await store.ForkProfileAsync(key, chapter3.Id, "Hardcore run", CancellationToken.None);
+        box.Time.Advance(TimeSpan.FromMinutes(10));
+        await store.SwitchProfileAsync(lantern, "Hardcore run", CancellationToken.None);
+        box.Time.Advance(TimeSpan.FromHours(8));
+        Sandbox.Touch(lantern, "slot1.sav", 1_330_000, "Hardcore: the bell tower again");
+        await store.BackupAsync(lantern, SnapshotReason.Automatic, CancellationToken.None);
+        box.Time.Advance(TimeSpan.FromHours(6));
+        Sandbox.Touch(lantern, "slot1.sav", 1_336_000, "Hardcore: sunken archive");
+        await store.BackupAsync(lantern, SnapshotReason.Manual, CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Shows the cloud places under the names people use (an rclone remote, a NAS share), their sync records moved
+    /// along; the keys and the files stay where the test made them.
+    /// </summary>
+    public static void ShowCloudAs(Sandbox box, params (Infrastructure.Cloud.CloudKind Kind, string Location)[] names)
+    {
+        var file = new Infrastructure.Settings.SettingsFile(box.Paths.Settings);
+        var settings = file.Load();
+        var book = Infrastructure.Cloud.CloudService.Read(box.Paths.CloudStatus);
+        var renamed = settings.Clouds.Select((place, i) =>
+        {
+            if (i >= names.Length)
+            {
+                return place;
+            }
+
+            var shown = place with { Kind = names[i].Kind, Location = names[i].Location };
+            if (book.Destinations.Remove(place.Key, out var status))
+            {
+                book.Destinations[shown.Key] = status;
+            }
+
+            return shown;
+        }).ToList();
+        file.Save(settings with { Clouds = renamed });
+        File.WriteAllText(box.Paths.CloudStatus, System.Text.Json.JsonSerializer.Serialize(book));
     }
 
     /// <summary>The app as a returning user sees it, in a shown window.</summary>
