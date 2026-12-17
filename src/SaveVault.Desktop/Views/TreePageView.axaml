@@ -1,0 +1,116 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SaveVault.Desktop.ViewModels"
+             xmlns:c="using:SaveVault.Desktop.Controls"
+             xmlns:v="using:SaveVault.Desktop.Views"
+             x:Class="SaveVault.Desktop.Views.TreePageView"
+             x:DataType="vm:TreePageViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="24,20,24,28" Spacing="16">
+      <!-- The page header: which game, and what can be done with the selected snapshot -->
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h1" Text="Version tree" />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <ComboBox ItemsSource="{Binding Games}" SelectedItem="{Binding Game}" MinWidth="260"
+                      AutomationProperties.Name="Game" Name="GamePicker">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:GameViewModel">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <c:GameCover Title="{Binding Title}" Image="{Binding Avatar}" Width="24" Height="24" CornerRadius="6" />
+                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Classes="muted small" VerticalAlignment="Center" Text="{Binding Game.Status, FallbackValue=''}"
+                       Classes.error="{Binding Game.StatusIsError, FallbackValue=False}" TextWrapping="Wrap" MaxWidth="420" />
+          </StackPanel>
+        </StackPanel>
+        <WrapPanel Grid.Column="1" ItemSpacing="8" LineSpacing="8" VerticalAlignment="Bottom"
+                   IsVisible="{Binding Game, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <Button Command="{Binding Game.RestoreCommand, FallbackValue={x:Null}}" ToolTip.Tip="Restore the selected snapshot">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:StrokeIcon Data="{StaticResource IconRestore}" />
+              <TextBlock Text="Time travel / Restore…" />
+            </StackPanel>
+          </Button>
+          <Button Command="{Binding Game.ForkCommand, FallbackValue={x:Null}}"
+                  ToolTip.Tip="Start a new profile from the selected snapshot">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:StrokeIcon Data="{StaticResource IconBranch}" />
+              <TextBlock Text="Fork…" />
+            </StackPanel>
+          </Button>
+          <Button Classes="primary" Command="{Binding Game.BackupCommand, FallbackValue={x:Null}}"
+                  ToolTip.Tip="Back up this game now (Ctrl+B)">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:StrokeIcon Data="{StaticResource IconPlus}" StrokeWidth="2.2" />
+              <TextBlock Text="New snapshot" />
+            </StackPanel>
+          </Button>
+        </WrapPanel>
+      </Grid>
+
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" IsVisible="{Binding Game, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <v:TimelineCard DataContext="{Binding Game}" />
+        <!-- What the selected snapshot holds and changed -->
+        <StackPanel Grid.Column="1" Spacing="12" Classes="sidecards">
+          <Border Classes="card">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="SELECTED SNAPSHOT" />
+              <TextBlock FontWeight="SemiBold" Text="{Binding Game.SelectedSnapshot.Label, FallbackValue='—'}" />
+              <TextBlock Classes="muted small" Text="{Binding Game.SelectedSnapshot.When, FallbackValue=''}" />
+              <TextBlock Classes="mono muted" Text="{Binding Game.SelectedSnapshot.Details, FallbackValue=''}"
+                         TextWrapping="Wrap" />
+              <TextBlock Classes="small" Foreground="{DynamicResource SvInfoBrush}" TextWrapping="Wrap"
+                         Text="{Binding Game.SelectedSnapshot.Profile, StringFormat='Profile: {0}', FallbackValue=''}" />
+            </StackPanel>
+          </Border>
+          <Border Classes="card">
+            <StackPanel Spacing="8">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <c:StrokeIcon Data="{StaticResource IconFile}" Width="16" Height="16"
+                              Foreground="{DynamicResource SvInfoBrush}" />
+                <TextBlock Classes="h3" Text="Changes" />
+              </StackPanel>
+              <TextBlock Classes="muted small" Text="{Binding Game.ChangesSummary, FallbackValue=''}" TextWrapping="Wrap" />
+              <ItemsControl ItemsSource="{Binding Game.Changes, FallbackValue={x:Null}}" MaxHeight="320">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ChangeViewModel">
+                    <Grid ColumnDefinitions="16,*" Margin="0,3" ToolTip.Tip="{Binding Path}">
+                      <TextBlock Classes="mono" Text="{Binding Symbol}" FontWeight="Bold" Classes.added="{Binding IsAdded}"
+                                 Classes.removed="{Binding IsRemoved}" Classes.modified="{Binding IsModified}" />
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Classes="mono" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="muted" FontSize="11" Text="{Binding SizeText}" />
+                      </StackPanel>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <Border Classes="card">
+            <StackPanel Spacing="6">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <c:StrokeIcon Data="{StaticResource IconBranch}" Width="16" Height="16"
+                              Foreground="{DynamicResource SvPrimaryBrush}" />
+                <TextBlock Classes="h3" Text="How forks work" />
+              </StackPanel>
+              <TextBlock Classes="muted small" TextWrapping="Wrap"
+                         Text="Fork starts a new profile at any good snapshot; the save on disk stays as it is. Each profile is its own line with its own history, and switching profiles keeps the save you had." />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+
+      <StackPanel IsVisible="{Binding Game, Converter={x:Static ObjectConverters.IsNull}}" Spacing="8" Margin="0,40">
+        <c:StrokeIcon Data="{StaticResource IconBranch}" Width="40" Height="40" HorizontalAlignment="Center"
+                      Foreground="{DynamicResource SvTextMutedBrush}" />
+        <TextBlock Classes="h3" Text="No history to draw yet" HorizontalAlignment="Center" />
+        <TextBlock Classes="muted small" HorizontalAlignment="Center" Text="Back up a game and its tree starts here." />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -27,6 +27,15 @@ public sealed record GameSnapshot(
     IReadOnlyList<GuardFinding>? Findings = null,
     string Profile = GameProfile.Default)
 {
+    /// <summary>
+    /// The first snapshot of a profile that was forked from another one: the id of the snapshot it started from (in
+    /// <see cref="ForkProfile"/>). Null for every other snapshot, and when that snapshot is gone.
+    /// </summary>
+    public string? ForkOf { get; init; }
+
+    /// <summary>The profile <see cref="ForkOf"/> belongs to.</summary>
+    public string? ForkProfile { get; init; }
+
     public IReadOnlyList<GuardFinding> GuardFindings => Findings ?? [];
 
     /// <summary>Counts as a good point to go back to: not flagged, or flagged and accepted by the user.</summary>

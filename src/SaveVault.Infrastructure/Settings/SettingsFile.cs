@@ -53,8 +53,20 @@ public sealed record AppSettings
     /// <summary>Closing the window leaves SaveVault in the tray.</summary>
     public bool CloseToTray { get; init; } = true;
 
-    /// <summary>Where the encrypted copy goes; null: no cloud sync.</summary>
-    public Cloud.CloudTarget? Cloud { get; init; }
+    /// <summary>
+    /// Where the encrypted copy goes, every place holding the same cloud vault (a NAS, an S3 bucket, a cloud drive);
+    /// empty: no cloud sync. The first one was set up first.
+    /// </summary>
+    public IReadOnlyList<Cloud.CloudTarget> Clouds { get; init; } = [];
+
+    /// <summary>The one place of settings written by 1.0; moved into <see cref="Clouds"/> when read.</summary>
+    [JsonPropertyName("Cloud")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Cloud.CloudTarget? LegacyCloud { get; init; }
+
+    /// <summary>The first place, which created the cloud vault; null: no cloud sync.</summary>
+    [JsonIgnore]
+    public Cloud.CloudTarget? Cloud => Clouds.Count > 0 ? Clouds[0] : null;
 
     /// <summary>Sync after every backup the watcher or the app makes.</summary>
     public bool SyncAfterBackup { get; init; } = true;
@@ -86,9 +98,12 @@ public sealed class SettingsFile(string path)
     {
         try
         {
-            return File.Exists(Path)
+            var settings = File.Exists(Path)
                 ? JsonSerializer.Deserialize(File.ReadAllText(Path), SettingsJson.Default.AppSettings) ?? new AppSettings()
                 : new AppSettings();
+            return settings.LegacyCloud is { } legacy
+                ? settings with { Clouds = settings.Clouds.Count == 0 ? [legacy] : settings.Clouds, LegacyCloud = null }
+                : settings;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {

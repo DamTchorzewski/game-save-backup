@@ -48,9 +48,32 @@ public sealed partial class VaultSaveStore
                 return meta;
             });
 
+            // Profiles forked from this one follow: their first snapshots name the new profile and the new ids.
+            var forks = History(vault, gameKey).Where(e =>
+                    e.Snapshot.Meta.GetValueOrDefault(ProfileFromMeta) == name
+                    || (e.Snapshot.Meta.GetValueOrDefault(ForkOfMeta) is { } of && ContentId.TryParse(of, out var parsed)
+                        && renamed.ContainsKey(parsed)))
+                .Select(e => e.Id).ToList();
+            var relinked = vault.Rewrite(forks, snapshot =>
+            {
+                var meta = new Dictionary<string, string>(snapshot.Meta, StringComparer.Ordinal);
+                if (meta.GetValueOrDefault(ProfileFromMeta) == name)
+                {
+                    meta[ProfileFromMeta] = clean;
+                }
+
+                if (meta.GetValueOrDefault(ForkOfMeta) is { } of && ContentId.TryParse(of, out var old)
+                    && renamed.TryGetValue(old, out var target))
+                {
+                    meta[ForkOfMeta] = target.ToString();
+                }
+
+                return meta;
+            });
+
             // Marks of "good" follow their snapshots to the new ids.
             var accepted = Accepted();
-            var moved = renamed.Where(p => accepted.Remove(p.Key.ToString())).ToList();
+            var moved = renamed.Concat(relinked).Where(p => accepted.Remove(p.Key.ToString())).ToList();
             if (moved.Count > 0)
             {
                 accepted.UnionWith(moved.Select(p => p.Value.ToString()));

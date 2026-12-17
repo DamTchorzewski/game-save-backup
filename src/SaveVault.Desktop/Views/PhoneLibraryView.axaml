@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SaveVault.Desktop.ViewModels"
+             xmlns:c="using:SaveVault.Desktop.Controls"
+             x:Class="SaveVault.Desktop.Views.PhoneLibraryView"
+             x:DataType="vm:MainWindowViewModel">
+  <!-- 01, the game library hub: the app, the state, search, and every game as a big card -->
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Classes="phonehead">
+      <StackPanel Spacing="14">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+          <c:StrokeIcon Data="{StaticResource IconLogo}" Width="38" Height="38" StrokeWidth="1.8"
+                        Foreground="{DynamicResource SvPrimaryBrush}" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+            <TextBlock>
+              <Run Classes="brand" Text="SaveVault" FontSize="20" FontWeight="Bold" />
+              <Run Text="{Binding Version}" Foreground="{DynamicResource SvTextMutedBrush}" FontSize="13" />
+            </TextBlock>
+            <Border Classes="chip accent" HorizontalAlignment="Left">
+              <TextBlock Text="{Binding PhonePill}" Name="PhonePill" />
+            </Border>
+          </StackPanel>
+          <Button Grid.Column="2" Classes="primary" Command="{Binding Library.BackupAllCommand, FallbackValue={x:Null}}"
+                  ToolTip.Tip="Back up every game with saves" VerticalAlignment="Center" Padding="14,0">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:StrokeIcon Data="{StaticResource IconPlus}" StrokeWidth="2.2" />
+              <TextBlock Text="Back up" />
+            </StackPanel>
+          </Button>
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBox Classes="search" Text="{Binding Library.Search, FallbackValue=''}" PlaceholderText="Search games…"
+                   AutomationProperties.Name="Search games" Name="PhoneSearch">
+            <TextBox.InnerLeftContent>
+              <c:StrokeIcon Data="{StaticResource IconSearch}" Width="16" Height="16" Margin="12,0,0,0"
+                            Foreground="{DynamicResource SvTextMutedBrush}" />
+            </TextBox.InnerLeftContent>
+          </TextBox>
+          <Button Grid.Column="1" Classes="square" ToolTip.Tip="Show" AutomationProperties.Name="Filter">
+            <c:StrokeIcon Data="{StaticResource IconFilter}" Width="18" Height="18" />
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedRight">
+                <ListBox Classes="chips" ItemsSource="{Binding Library.Filters, FallbackValue={x:Null}}"
+                         SelectedItem="{Binding Library.Filter, FallbackValue={x:Null}}" AutomationProperties.Name="Show">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:LibraryFilter">
+                      <TextBlock Text="{Binding Converter={x:Static vm:Labels.Filter}}" />
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+        </Grid>
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding Library.IsScanning, FallbackValue=False}" />
+      </StackPanel>
+    </Border>
+
+    <ScrollViewer>
+      <ItemsControl ItemsSource="{Binding Library.Games, FallbackValue={x:Null}}" Margin="16,4,16,16" Name="PhoneGames">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:GameViewModel">
+            <Button Classes="gamecard"
+                    Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).Library.OpenCommand, FallbackValue={x:Null}}"
+                    CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title}">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <c:GameCover Title="{Binding Title}" Image="{Binding Avatar}" Width="76" Height="96" CornerRadius="10" />
+                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="17" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="muted small" Text="{Binding Source}" TextTrimming="CharacterEllipsis" />
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0" IsVisible="{Binding IsBackedUp}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <c:StrokeIcon Data="{StaticResource IconDisk}" Width="14" Height="14"
+                                    Foreground="{DynamicResource SvTextMutedBrush}" />
+                      <TextBlock Classes="mono muted" FontSize="12" Text="{Binding SizeText}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" IsVisible="{Binding CloudSynced}">
+                      <c:StrokeIcon Data="{StaticResource IconCheck}" Width="14" Height="14" StrokeWidth="2.4"
+                                    Foreground="{DynamicResource SvSuccessBrush}" />
+                      <TextBlock FontSize="12" Text="Cloud" Foreground="{DynamicResource SvSuccessBrush}" />
+                    </StackPanel>
+                  </Grid>
+                  <TextBlock Classes="muted small" Text="{Binding LastBackupShort, StringFormat='Last backup: {0}'}"
+                             IsVisible="{Binding !IsBackedUp}" />
+                </StackPanel>
+                <Ellipse Grid.Column="2" Width="10" Height="10" VerticalAlignment="Top" Margin="0,4,0,0"
+                         Fill="{DynamicResource SvSuccessBrush}" IsVisible="{Binding IsBackedUp}" />
+                <Ellipse Grid.Column="2" Width="10" Height="10" VerticalAlignment="Top" Margin="0,4,0,0"
+                         Fill="{DynamicResource SvWarningBrush}" IsVisible="{Binding !IsBackedUp}"
+                         Opacity="{Binding HasSaves, Converter={x:Static vm:Labels.Dim}}" />
+              </Grid>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

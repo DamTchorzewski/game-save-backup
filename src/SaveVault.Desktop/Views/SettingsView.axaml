@@ -72,6 +72,30 @@
               <Button Content="Turn off" Command="{Binding DisconnectCloudCommand}" IsVisible="{Binding CloudOn}" />
             </StackPanel>
           </Grid>
+          <!-- Every place of the same encrypted copy -->
+          <ItemsControl ItemsSource="{Binding CloudPlaces}" IsVisible="{Binding CloudOn}" Name="CloudPlacesList">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CloudPlace">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,4">
+                  <c:StrokeIcon Data="{StaticResource IconStorage}" Width="16" Height="16" VerticalAlignment="Center"
+                                Foreground="{DynamicResource SvInfoBrush}" />
+                  <StackPanel Grid.Column="1" Spacing="1">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="muted small" TextWrapping="Wrap" Classes.error="{Binding IsFailed}">
+                      <Run Text="{Binding Kind}" />
+                      <Run Text="·" />
+                      <Run Text="{Binding Text}" />
+                    </TextBlock>
+                  </StackPanel>
+                  <Button Grid.Column="2" Content="Remove" Command="{Binding Remove}" CommandParameter="{Binding}"
+                          VerticalAlignment="Center" AutomationProperties.Name="{Binding Name, StringFormat='Remove {0}'}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Content="+ Add a place" Command="{Binding AddPlaceCommand}" IsVisible="{Binding CloudOn}"
+                  Name="AddPlaceButton"
+                  ToolTip.Tip="Keep the same encrypted copy in one more place: a NAS, an S3 bucket, another cloud drive" />
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" IsVisible="{Binding CloudOn}">
             <TextBlock Text="Sync after every backup" VerticalAlignment="Center" />
             <ToggleSwitch Grid.Column="1" IsChecked="{Binding SyncAfterBackup}" OnContent="" OffContent=""

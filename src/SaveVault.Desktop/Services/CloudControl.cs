@@ -8,18 +8,25 @@ using SaveVault.Storage.Sync;
 
 namespace SaveVault.Desktop.Services;
 
-/// <summary>The cloud copy as the app sees it: where it is, how the last sync went, and the steps of setting it up.</summary>
+/// <summary>
+/// The cloud copy as the app sees it: the places it goes to, how the last sync with each went, and the steps of setting
+/// it up. Every place holds the same encrypted cloud vault.
+/// </summary>
 public interface ICloud
 {
-    CloudTarget? Target { get; }
+    /// <summary>Every place, the first one (which created the cloud vault) first; empty: no cloud sync.</summary>
+    IReadOnlyList<CloudTarget> Targets { get; }
 
-    CloudStatus? Status { get; }
+    /// <summary>The first place; null: no cloud sync.</summary>
+    CloudTarget? Target => Targets.Count > 0 ? Targets[0] : null;
+
+    CloudStatus? StatusOf(CloudTarget target);
 
     bool IsUnlocked { get; }
 
     bool IsSyncing { get; }
 
-    /// <summary>A sync started or ended, here or in the watcher.</summary>
+    /// <summary>A sync started or ended, here or in the watcher, or a place was added or removed.</summary>
     event Action? Changed;
 
     Task<IReadOnlyList<string>> ListRemotesAsync(CancellationToken cancellationToken);
@@ -32,7 +39,18 @@ public interface ICloud
     /// <summary>Unlocks an existing cloud vault and saves it in the settings.</summary>
     Task ConnectAsync(CloudKind kind, string location, string secret, CancellationToken cancellationToken);
 
+    /// <summary>Adds another place for the same cloud vault and saves it in the settings.</summary>
+    Task<CloudTarget> AddAsync(CloudKind kind, string location, CancellationToken cancellationToken);
+
+    /// <summary>Stops syncing with one place; the last place turns cloud sync off. The files there stay.</summary>
+    void Remove(CloudTarget target);
+
+    /// <summary>Syncs with every place in turn; a failure with one does not stop the others.</summary>
+    /// <exception cref="Storage.VaultException">A place failed (after all were tried); its status has the error.</exception>
     Task<SyncResult> SyncAsync(IProgress<SyncProgress>? progress, CancellationToken cancellationToken);
+
+    /// <summary>Syncs with one place.</summary>
+    Task<SyncResult> SyncAsync(CloudTarget target, IProgress<SyncProgress>? progress, CancellationToken cancellationToken);
 
     /// <summary>Syncs soon, in the background, when the user wants syncs after backups.</summary>
     void RequestSync();
@@ -48,11 +66,11 @@ public sealed partial class CloudControl(CloudService service, SettingsFile sett
 
     public event Action? Changed;
 
-    public CloudTarget? Target => settings.Load().Cloud;
+    public IReadOnlyList<CloudTarget> Targets => settings.Load().Clouds;
 
-    public CloudStatus? Status => service.Status;
+    public CloudStatus? StatusOf(CloudTarget target) => service.StatusOf(target);
 
-    public bool IsUnlocked => Target is { } target && service.IsUnlocked(target);
+    public bool IsUnlocked => Targets is [var first, ..] && service.IsUnlocked(first);
 
     public bool IsSyncing => _gate.CurrentCount == 0;
 
@@ -66,7 +84,7 @@ public sealed partial class CloudControl(CloudService service, SettingsFile sett
         CancellationToken cancellationToken)
     {
         var (target, recovery) = await service.CreateAsync(kind, location, passphrase, cancellationToken).ConfigureAwait(false);
-        settings.Save(settings.Load() with { Cloud = target });
+        settings.Save(settings.Load() with { Clouds = [target] });
         Changed?.Invoke();
         return recovery;
     }
@@ -74,13 +92,85 @@ public sealed partial class CloudControl(CloudService service, SettingsFile sett
     public async Task ConnectAsync(CloudKind kind, string location, string secret, CancellationToken cancellationToken)
     {
         var target = await service.ConnectAsync(kind, location, secret, cancellationToken).ConfigureAwait(false);
-        settings.Save(settings.Load() with { Cloud = target });
+        var current = settings.Load();
+        // Unlocking again keeps the other places; a new cloud vault starts a new list.
+        var others = current.Clouds.Where(c => c.VaultId == target.VaultId && c.Key != target.Key).ToList();
+        settings.Save(current with { Clouds = [target, .. others] });
+        Changed?.Invoke();
+    }
+
+    public async Task<CloudTarget> AddAsync(CloudKind kind, string location, CancellationToken cancellationToken)
+    {
+        var current = settings.Load();
+        var first = current.Cloud ?? throw new InvalidOperationException("No cloud is set up.");
+        if (current.Clouds.Any(c => c.Kind == kind && string.Equals(c.Location, location, StringComparison.Ordinal)))
+        {
+            throw new Storage.VaultException($"{location} is already one of the places.");
+        }
+
+        var target = await service.AddDestinationAsync(first, kind, location, cancellationToken).ConfigureAwait(false);
+        settings.Save(settings.Load() with { Clouds = [.. settings.Load().Clouds, target] });
+        Changed?.Invoke();
+        return target;
+    }
+
+    public void Remove(CloudTarget target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var rest = Targets.Where(c => c.Key != target.Key).ToList();
+        if (rest.Count == 0)
+        {
+            Disconnect();
+            return;
+        }
+
+        service.Forget(target);
+        settings.Save(settings.Load() with { Clouds = rest });
         Changed?.Invoke();
     }
 
     public async Task<SyncResult> SyncAsync(IProgress<SyncProgress>? progress, CancellationToken cancellationToken)
     {
-        var target = Target ?? throw new InvalidOperationException("No cloud is set up.");
+        var targets = Targets;
+        if (targets.Count == 0)
+        {
+            throw new InvalidOperationException("No cloud is set up.");
+        }
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        Changed?.Invoke();
+        try
+        {
+            SyncResult? total = null;
+            var errors = new List<string>();
+            foreach (var target in targets)
+            {
+                try
+                {
+                    var result = await service.SyncAsync(vaultPath(), target, progress, cancellationToken).ConfigureAwait(false);
+                    total = total is null ? result : Add(total, result);
+                }
+                catch (Exception ex) when (ex is Storage.VaultException or IOException or HttpRequestException
+                                               or InvalidDataException or UnauthorizedAccessException)
+                {
+                    errors.Add($"{target.Location}: {ex.Message}");
+                }
+            }
+
+            return errors.Count == 0
+                ? total!
+                : throw new Storage.VaultException(string.Join(" ", errors));
+        }
+        finally
+        {
+            _gate.Release();
+            Changed?.Invoke();
+        }
+    }
+
+    public async Task<SyncResult> SyncAsync(CloudTarget target, IProgress<SyncProgress>? progress,
+        CancellationToken cancellationToken)
+    {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         Changed?.Invoke();
         try
@@ -94,9 +184,16 @@ public sealed partial class CloudControl(CloudService service, SettingsFile sett
         }
     }
 
+    private static SyncResult Add(SyncResult a, SyncResult b) => new(a.Uploaded + b.Uploaded,
+        a.Downloaded + b.Downloaded, a.DeletedRemote + b.DeletedRemote, a.ForgottenLocal + b.ForgottenLocal,
+        a.BytesUp + b.BytesUp, a.BytesDown + b.BytesDown, b.Snapshots)
+    {
+        SnapshotIds = b.SnapshotIds,
+    };
+
     public void RequestSync()
     {
-        if (Target is null || !IsUnlocked || !settings.Load().SyncAfterBackup
+        if (Targets.Count == 0 || !IsUnlocked || !settings.Load().SyncAfterBackup
             || Interlocked.Exchange(ref _requested, 1) == 1)
         {
             return;
@@ -113,7 +210,7 @@ public sealed partial class CloudControl(CloudService service, SettingsFile sett
             }
             catch (Exception ex)
             {
-                // cloud.json has the error; the settings card and the game page show it.
+                // cloud.json has the error; the settings card, the sync matrix and the game page show it.
                 LogBackgroundSyncFailed(logger, ex);
             }
         });
@@ -122,7 +219,7 @@ public sealed partial class CloudControl(CloudService service, SettingsFile sett
     public void Disconnect()
     {
         service.Disconnect();
-        settings.Save(settings.Load() with { Cloud = null });
+        settings.Save(settings.Load() with { Clouds = [] });
         Changed?.Invoke();
     }
 
@@ -172,6 +269,14 @@ public sealed class SyncingSaveStore(ISaveStore inner, Action changed) : ISaveSt
         CancellationToken cancellationToken)
     {
         var result = await inner.CreateProfileAsync(game, name, cancellationToken).ConfigureAwait(false);
+        changed();
+        return result;
+    }
+
+    public async Task<GameSnapshot> ForkProfileAsync(string gameKey, string snapshotId, string name,
+        CancellationToken cancellationToken)
+    {
+        var result = await inner.ForkProfileAsync(gameKey, snapshotId, name, cancellationToken).ConfigureAwait(false);
         changed();
         return result;
     }

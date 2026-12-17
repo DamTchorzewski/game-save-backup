@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SaveVault.Desktop.ViewModels"
+             xmlns:c="using:SaveVault.Desktop.Controls"
+             x:Class="SaveVault.Desktop.Views.PhoneCloudView"
+             x:DataType="vm:SyncMatrixViewModel">
+  <!-- The sync matrix on a phone: one card per place, each game's state in it -->
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Classes="phonehead compact">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="h2" Text="Cloud" />
+          <TextBlock Classes="muted small" Text="{Binding Summary}" TextWrapping="Wrap" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="primary" Command="{Binding SyncAllCommand}" IsEnabled="{Binding !IsSyncing}"
+                IsVisible="{Binding CloudOn}" VerticalAlignment="Center" Padding="14,0">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <c:StrokeIcon Data="{StaticResource IconSync}" StrokeWidth="2.2" />
+            <TextBlock Text="Sync" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </Border>
+
+    <ScrollViewer>
+      <StackPanel Margin="16,8,16,20" Spacing="14">
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsSyncing}" />
+        <TextBlock Classes="small" Text="{Binding Status}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap"
+                   IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <Border Classes="card" IsVisible="{Binding CloudOff}">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="h3" Text="No cloud copy yet" />
+            <TextBlock Classes="muted small" TextWrapping="Wrap"
+                       Text="Keep an encrypted copy in a folder, on a NAS or in a cloud drive, or in several at once." />
+            <Button Classes="primary" Content="Set up cloud sync" Command="{Binding SetUpCloudCommand}" />
+          </StackPanel>
+        </Border>
+        <ItemsControl ItemsSource="{Binding Places}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:MatrixPlace">
+              <Border Classes="card" Classes.flagged="{Binding IsFailed}" Margin="0,0,0,12">
+                <StackPanel Spacing="8">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                    <c:StrokeIcon Data="{StaticResource IconStorage}" Width="18" Height="18" VerticalAlignment="Center"
+                                  Foreground="{DynamicResource SvInfoBrush}" />
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="muted small" TextTrimming="CharacterEllipsis" Classes.error="{Binding IsFailed}">
+                        <Run Text="{Binding Kind}" />
+                        <Run Text="·" />
+                        <Run Text="{Binding LastSync}" />
+                      </TextBlock>
+                    </StackPanel>
+                    <Button Grid.Column="2" Classes="ghost square" Command="{Binding Sync}" CommandParameter="{Binding}"
+                            IsEnabled="{Binding CanSync}" AutomationProperties.Name="{Binding Name, StringFormat='Sync with {0}'}">
+                      <c:StrokeIcon Data="{StaticResource IconSync}" Width="18" Height="18" />
+                    </Button>
+                  </Grid>
+                  <ItemsControl ItemsSource="{Binding Cells}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:MatrixCell">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,5">
+                          <TextBlock Text="{Binding Game}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="1" Classes="muted small" Text="{Binding Text}" VerticalAlignment="Center" />
+                          <Panel Grid.Column="2" Width="16" VerticalAlignment="Center">
+                            <c:StrokeIcon Data="{StaticResource IconCheck}" Width="16" Height="16" StrokeWidth="2.4"
+                                          Foreground="{DynamicResource SvSuccessBrush}" IsVisible="{Binding IsSynced}" />
+                            <Ellipse Width="8" Height="8" Fill="{DynamicResource SvWarningBrush}" IsVisible="{Binding IsWaiting}" />
+                            <Ellipse Width="8" Height="8" Fill="{DynamicResource SvDangerBrush}" IsVisible="{Binding IsFailed}" />
+                          </Panel>
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Content="+ Add a place" Command="{Binding AddPlaceCommand}" IsVisible="{Binding CloudOn}"
+                HorizontalAlignment="Stretch" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

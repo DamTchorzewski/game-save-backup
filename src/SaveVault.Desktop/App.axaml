@@ -29,6 +29,12 @@
     <DataTemplate DataType="vm:StorageViewModel">
       <views:StorageView />
     </DataTemplate>
+    <DataTemplate DataType="vm:TreePageViewModel">
+      <views:TreePageView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:SyncMatrixViewModel">
+      <views:SyncMatrixView />
+    </DataTemplate>
     <DataTemplate DataType="vm:GuardViewModel">
       <views:GuardView />
     </DataTemplate>

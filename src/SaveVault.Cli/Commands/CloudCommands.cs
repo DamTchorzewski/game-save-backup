@@ -54,36 +54,109 @@ internal static class CloudCommands
             }
 
             var settings = new SettingsFile(context.Paths.Settings);
-            settings.Save(settings.Load() with { Cloud = target });
+            settings.Save(settings.Load() with { Clouds = [target] });
             return CliApp.Ok;
         }));
 
-        var sync = new Command("sync", "Upload new snapshots and download those made on other machines.");
+        var add = new Command("add", "Add another place for the same encrypted cloud vault (a NAS and a cloud drive at once).");
+        add.Arguments.Add(location);
+        add.Options.Add(rclone);
+        add.SetAction((result, cancellationToken) => context.Guard(async () =>
+        {
+            var settings = new SettingsFile(context.Paths.Settings);
+            var current = settings.Load();
+            var first = current.Cloud
+                ?? throw new VaultException("No cloud is set up; run `savevault-cli cloud setup` first.");
+            var kind = result.GetValue(rclone) ? CloudKind.Rclone : CloudKind.Folder;
+            var where = result.GetValue(location)!;
+            if (current.Clouds.Any(c => c.Kind == kind && c.Location == where))
+            {
+                throw new VaultException($"{where} is already one of the places.");
+            }
+
+            var target = await Service(context).AddDestinationAsync(first, kind, where, cancellationToken).ConfigureAwait(false);
+            settings.Save(current with { Clouds = [.. current.Clouds, target] });
+            await context.Output.WriteLineAsync($"Added {where}. The next sync fills it.").ConfigureAwait(false);
+            return CliApp.Ok;
+        }));
+
+        var removed = new Argument<string>("location") { Description = "The place to stop syncing with, as `cloud status` lists it." };
+        var remove = new Command("remove", "Stop syncing with one place; the files there stay.") { removed };
+        remove.SetAction((result, _) => context.Guard(async () =>
+        {
+            var settings = new SettingsFile(context.Paths.Settings);
+            var current = settings.Load();
+            var where = result.GetValue(removed)!;
+            var target = current.Clouds.FirstOrDefault(c => c.Location == where)
+                ?? throw new VaultException($"{where} is not one of the places.");
+            var service = Service(context);
+            service.Forget(target);
+            var rest = current.Clouds.Where(c => c != target).ToList();
+            if (rest.Count == 0)
+            {
+                service.Disconnect();
+            }
+
+            settings.Save(current with { Clouds = rest });
+            await context.Output.WriteLineAsync($"Removed {where}. The files there were not touched.").ConfigureAwait(false);
+            return CliApp.Ok;
+        }));
+
+        var sync = new Command("sync", "Upload new snapshots and download those made on other machines, with every place.");
         sync.SetAction((result, cancellationToken) => context.Guard(async () =>
         {
-            var target = new SettingsFile(context.Paths.Settings).Load().Cloud
-                ?? throw new VaultException("No cloud is set up; run `savevault-cli cloud setup` first.");
-            var r = await Service(context).SyncAsync(context.VaultPath(result), target, null, cancellationToken)
-                .ConfigureAwait(false);
-            await context.Output.WriteLineAsync(string.Create(CultureInfo.InvariantCulture,
-                $"Synced with {target.Location}: {r.Uploaded} files up ({CliContext.Size(r.BytesUp)}), {r.Downloaded} down ({CliContext.Size(r.BytesDown)}), {r.DeletedRemote} deleted there, {r.ForgottenLocal} snapshots pruned elsewhere; {r.Snapshots} snapshots."))
-                .ConfigureAwait(false);
-            return CliApp.Ok;
+            var targets = new SettingsFile(context.Paths.Settings).Load().Clouds;
+            if (targets.Count == 0)
+            {
+                throw new VaultException("No cloud is set up; run `savevault-cli cloud setup` first.");
+            }
+
+            var service = Service(context);
+            var failed = 0;
+            foreach (var target in targets)
+            {
+                try
+                {
+                    var r = await service.SyncAsync(context.VaultPath(result), target, null, cancellationToken).ConfigureAwait(false);
+                    await context.Output.WriteLineAsync(string.Create(CultureInfo.InvariantCulture,
+                        $"Synced with {target.Location}: {r.Uploaded} files up ({CliContext.Size(r.BytesUp)}), {r.Downloaded} down ({CliContext.Size(r.BytesDown)}), {r.DeletedRemote} deleted there, {r.ForgottenLocal} snapshots pruned elsewhere; {r.Snapshots} snapshots."))
+                        .ConfigureAwait(false);
+                }
+                catch (VaultException ex) when (targets.Count > 1)
+                {
+                    failed++;
+                    await context.Error.WriteLineAsync($"{target.Location}: {ex.Message}").ConfigureAwait(false);
+                }
+            }
+
+            return failed == 0 ? CliApp.Ok : throw new VaultException($"{failed} of {targets.Count} places failed.");
         }));
 
-        var status = new Command("status", "Show where the cloud copy is and how the last sync went.");
+        var status = new Command("status", "Show the places of the cloud copy and how the last sync with each went.");
         status.SetAction((_, _) => context.Guard(async () =>
         {
-            var target = new SettingsFile(context.Paths.Settings).Load().Cloud;
-            var last = CloudService.Read(context.Paths.CloudStatus);
-            await context.Output.WriteLineAsync(target is null
-                ? "No cloud is set up."
-                : string.Create(CultureInfo.InvariantCulture, $"""
+            var targets = new SettingsFile(context.Paths.Settings).Load().Clouds;
+            if (targets.Count == 0)
+            {
+                await context.Output.WriteLineAsync("No cloud is set up.").ConfigureAwait(false);
+                return CliApp.Ok;
+            }
+
+            var service = Service(context);
+            var book = CloudService.Read(context.Paths.CloudStatus);
+            await context.Output.WriteLineAsync(
+                $"Unlocked    {(service.IsUnlocked(targets[0]) ? "yes" : "no: run cloud setup again")}").ConfigureAwait(false);
+            foreach (var target in targets)
+            {
+                var last = book.Of(target);
+                await context.Output.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"""
+
                     Cloud       {target.Location} ({target.Kind})
-                    Unlocked    {(Service(context).IsUnlocked(target) ? "yes" : "no: run cloud setup again")}
                     Last sync   {last?.LastSuccess?.ToString("u", CultureInfo.InvariantCulture) ?? "never"}
                     Last error  {last?.Error ?? "none"}
                     """)).ConfigureAwait(false);
+            }
+
             return CliApp.Ok;
         }));
 
@@ -92,7 +165,7 @@ internal static class CloudCommands
         {
             Service(context).Disconnect();
             var settings = new SettingsFile(context.Paths.Settings);
-            settings.Save(settings.Load() with { Cloud = null });
+            settings.Save(settings.Load() with { Clouds = [] });
             await context.Output.WriteLineAsync("Disconnected. The cloud copy was not touched.").ConfigureAwait(false);
             return CliApp.Ok;
         }));
@@ -107,6 +180,8 @@ internal static class CloudCommands
         }));
 
         cloud.Subcommands.Add(setup);
+        cloud.Subcommands.Add(add);
+        cloud.Subcommands.Add(remove);
         cloud.Subcommands.Add(sync);
         cloud.Subcommands.Add(status);
         cloud.Subcommands.Add(disconnect);

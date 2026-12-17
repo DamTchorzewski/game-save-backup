@@ -140,22 +140,73 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public bool CloudOff => !CloudOn;
 
+    /// <summary>Every place of the cloud copy, the first one first.</summary>
+    public System.Collections.ObjectModel.ObservableCollection<CloudPlace> CloudPlaces { get; } = [];
+
     public void RefreshCloud()
     {
-        var target = _cloud?.Target;
-        CloudOn = target is not null;
+        var targets = _cloud?.Targets ?? [];
+        CloudOn = targets.Count > 0;
         CloudBusy = _cloud?.IsSyncing ?? false;
-        CloudLocked = target is not null && !_cloud!.IsUnlocked;
-        var status = _cloud?.Status;
-        CloudFailed = CloudOn && status?.Error is not null;
-        var where = target is null ? "" : target.Kind == Infrastructure.Cloud.CloudKind.Folder ? Format.Home(target.Location) : target.Location;
-        CloudText = target is null
+        CloudLocked = CloudOn && !_cloud!.IsUnlocked;
+        var now = _time.GetUtcNow();
+        CloudPlaces.Clear();
+        foreach (var target in targets)
+        {
+            var status = _cloud!.StatusOf(target);
+            CloudPlaces.Add(new CloudPlace(target, status?.Error is { } error
+                ? $"The last sync failed: {error}"
+                : status?.LastSuccess is { } last
+                    ? $"Synced {Format.Relative(last, now)}, {Format.Plural(status.Snapshots, "snapshot")}"
+                    : "Not synced yet", status?.Error is not null, RemovePlaceCommand));
+        }
+
+        CloudFailed = CloudPlaces.Any(p => p.IsFailed);
+        var where = targets.Count == 1 ? Places.Name(targets[0]) : Format.Plural(targets.Count, "place");
+        CloudText = targets.Count == 0
             ? "Off. Keep an encrypted copy in a folder, on a NAS or in a cloud drive; only you hold the key."
             : CloudLocked ? $"{where} · this computer needs the passphrase again."
             : CloudBusy ? $"{where} · syncing…"
-            : status?.Error is { } error ? $"{where} · the last sync failed: {error}"
-            : status?.LastSuccess is { } last ? $"{where} · synced {Format.Relative(last, _time.GetUtcNow())}, {Format.Plural(status.Snapshots, "snapshot")}"
-            : $"{where} · not synced yet";
+            : CloudFailed ? $"{where} · a sync failed; see below."
+            : $"{where} · end-to-end encrypted, the same copy in each.";
+        AddPlaceCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Another place for the same encrypted copy: a NAS and a cloud drive at once.</summary>
+    [RelayCommand(CanExecute = nameof(CanAddPlace))]
+    public async Task AddPlaceAsync()
+    {
+        if (_cloud is null || _dialogs is null)
+        {
+            return;
+        }
+
+        await _dialogs.ShowCloudSetupAsync(new CloudSetupViewModel(_cloud) { AddingPlace = true });
+        RefreshCloud();
+    }
+
+    private bool CanAddPlace() => CloudOn && !CloudLocked;
+
+    [RelayCommand]
+    public async Task RemovePlaceAsync(CloudPlace? place)
+    {
+        if (_cloud is null || place is null)
+        {
+            return;
+        }
+
+        var last = _cloud.Targets.Count == 1;
+        if (_dialogs is not null && !await _dialogs.ConfirmAsync($"Stop syncing with {place.Name}?",
+                last
+                    ? "It is the only place: this computer stops syncing and forgets the key. The encrypted copy there stays."
+                    : "The encrypted copy there stays as it is; the other places keep syncing.",
+                "Remove"))
+        {
+            return;
+        }
+
+        _cloud.Remove(place.Target);
+        RefreshCloud();
     }
 
     [RelayCommand]
@@ -369,4 +420,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         ThemeChoice.Dark => ThemeVariant.Dark,
         _ => ThemeVariant.Default,
     };
+}
+
+/// <summary>A place of the cloud copy on the settings card.</summary>
+public sealed record CloudPlace(Infrastructure.Cloud.CloudTarget Target, string Text, bool IsFailed,
+    System.Windows.Input.ICommand Remove)
+{
+    public string Name => Places.Name(Target);
+
+    public string Kind => Places.Kind(Target);
 }

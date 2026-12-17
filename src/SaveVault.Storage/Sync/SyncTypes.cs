@@ -14,6 +14,13 @@ public sealed record SyncOptions
     public bool FollowRemoteDeletes { get; init; } = true;
 
     public IProgress<SyncProgress>? Progress { get; init; }
+
+    /// <summary>
+    /// The name of the file that remembers what was synced with this place; null: the cloud vault's id. Several places
+    /// that hold the same cloud vault (a NAS and a cloud drive) each need their own, or one would read the other's
+    /// uploads as prunes.
+    /// </summary>
+    public string? StateName { get; init; }
 }
 
 public enum SyncPhase
@@ -31,4 +38,7 @@ public sealed record SyncResult(int Uploaded, int Downloaded, int DeletedRemote,
     long BytesDown, int Snapshots)
 {
     public bool ChangedLocal => Downloaded > 0 || ForgottenLocal > 0;
+
+    /// <summary>The ids of every snapshot both sides hold after the sync.</summary>
+    public IReadOnlyList<string> SnapshotIds { get; init; } = [];
 }

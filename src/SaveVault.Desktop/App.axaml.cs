@@ -104,8 +104,9 @@ public sealed partial class App : Avalonia.Application
             var inner = openStore?.Invoke(vault) ?? new VaultSaveStore(vault, guard: file.Load().ToGuardOptions());
             current = inner as VaultSaveStore;
             ISaveStore store = cloud is null ? inner : new SyncingSaveStore(inner, cloud.RequestSync);
-            return new AppPages(new LibraryViewModel(scanner, store, dialogs, clock) { Cloud = cloud, Art = art },
-                new StorageViewModel(store, dialogs), new GuardViewModel(store, watcher, clock));
+            var library = new LibraryViewModel(scanner, store, dialogs, clock) { Cloud = cloud, Art = art };
+            return new AppPages(library, new StorageViewModel(store, dialogs), new GuardViewModel(store, watcher, clock),
+                new SyncMatrixViewModel(library, store, cloud, clock), new TreePageViewModel(library));
         }
 
         Func<Action<string>, FirstRunViewModel>? firstRun = saved.FirstRunDone

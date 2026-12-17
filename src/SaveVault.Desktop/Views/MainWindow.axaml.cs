@@ -34,14 +34,30 @@ public sealed partial class MainWindow : Window
     /// <summary>The window is as narrow as the Steam Deck's screen (1280 px) or narrower: the Deck layout.</summary>
     public const double DeckWidth = 1280;
 
+    /// <summary>The window is as narrow as a phone or a third of a wide screen: the phone layout (bottom tabs).</summary>
+    public const double PhoneWidth = 720;
+
     public bool IsDeckLayout => Classes.Contains("deck");
+
+    public bool IsPhoneLayout => Classes.Contains("phone");
 
     protected override void OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == ClientSizeProperty || change.Property == WidthProperty)
+        if (change.Property == ClientSizeProperty || change.Property == WidthProperty
+            || change.Property == DataContextProperty)
         {
-            Classes.Set("deck", ClientSize.Width <= DeckWidth || (!double.IsNaN(Width) && Width <= DeckWidth));
+            // A width set in code (tests, a saved size) counts at once; a resize by the user arrives as the client size.
+            var width = change.Property == WidthProperty && !double.IsNaN(Width) ? Width
+                : ClientSize.Width > 0 ? ClientSize.Width
+                : Width;
+            var phone = width <= PhoneWidth;
+            Classes.Set("deck", !phone && width <= DeckWidth);
+            Classes.Set("phone", phone);
+            if (DataContext is MainWindowViewModel model)
+            {
+                model.IsPhone = phone;
+            }
         }
     }
 
