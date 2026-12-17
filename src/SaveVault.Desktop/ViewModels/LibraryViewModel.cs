@@ -262,6 +262,19 @@ public sealed partial class LibraryViewModel(IGameScanner scanner, ISaveStore st
         }
     }
 
+    partial void OnSelectedChanged(GameViewModel? oldValue, GameViewModel? newValue)
+    {
+        if (oldValue is not null)
+        {
+            oldValue.IsCurrent = false;
+        }
+
+        if (newValue is not null)
+        {
+            newValue.IsCurrent = true;
+        }
+    }
+
     partial void OnSelectedChanged(GameViewModel? value)
     {
         if (value is not null)

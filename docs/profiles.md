@@ -7,20 +7,21 @@ the design.
 
 ## What the user sees
 
-- On the game page, chips above the timeline: "All" and one per profile, with a count. A dot marks the profile the
-  save on disk belongs to. The chips appear once a game has a second profile.
-- **+ New profile** asks for a name. The new profile starts as a copy of the save on disk, and later backups go to it.
+- The profile actions are in the timeline's **Quick Actions** menu. With more than one profile it has **Switch to**,
+  **Show** (all profiles, or one), **Rename**, **Snapshots to keep** and **Delete**, each with a submenu per profile.
+- **New profile from the save on disk…** asks for a name. The new profile starts as a copy of the save on disk, and later backups go to it.
   The profile you were on keeps a snapshot of the same save, so nothing moves out from under it.
-- **Fork…** in the header, or the fork button on a timeline row, starts a new profile from that snapshot (an older
-  one too) without touching the save on disk. Switch to it to play it.
-- The timeline is a version tree: each profile has its own lane in its own colour, and a fork is drawn as a curve from
-  the snapshot it started at. The **Version tree** page on the rail shows it for the selected game, wider.
-- Choosing a chip filters the timeline. **Switch to …** then asks to confirm, and puts that profile's save in place.
+- **Fork State** in the header, or **Fork from here** in a row's Quick Actions, starts a new profile from that
+  snapshot (an older one too) without touching the save on disk. Switch to it to play it.
+- The timeline is a version tree: the profile on disk runs down the left, and every other profile is an "(Alternate
+  Fork)" node with its snapshots indented under it, drawn where it left the line. The **Version Tree** page on the rail
+  shows it for the selected game.
+- **Show** filters the timeline to one profile. **Switch to** asks to confirm, and puts that profile's save in place.
 - With more than one profile, each timeline row names its profile. Restoring a snapshot of another profile also
   switches to that profile, so the next backups go to the right line.
-- **Rename** renames the shown profile (or the one on disk when "All" is shown). **Delete** appears on a shown profile
-  that is not on disk, asks to confirm, and forgets all its snapshots; Storage → Clean up frees the space.
-- **Keep…** sets the profile's retention: how many of the newest snapshots to keep (`20`), how many days (`90d`), or
+- **Rename** renames a profile. **Delete** lists the profiles that are not on disk, asks to confirm, and forgets all
+  the snapshots of the one chosen; Storage → Clean up frees the space.
+- **Snapshots to keep** sets the profile's retention: how many of the newest snapshots to keep (`20`), how many days (`90d`), or
   both (`20, 90d`). Empty keeps every snapshot, which is the default.
 
 ## How it is stored

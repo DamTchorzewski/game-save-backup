@@ -61,12 +61,12 @@
                       <c:StrokeIcon Data="{StaticResource IconDisk}" />
                       <TextBlock Text="{Binding SizeText}" ToolTip.Tip="{Binding FilesText}" />
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="4" Classes="thash">
                       <c:StrokeIcon Data="{StaticResource IconHash}" />
                       <TextBlock Classes="mono" Text="{Binding ShortId}" />
                     </StackPanel>
                   </WrapPanel>
-                  <Panel Grid.Column="1" Grid.RowSpan="2" VerticalAlignment="Center">
+                  <Panel Grid.Column="1" Grid.RowSpan="2" VerticalAlignment="Center" Classes="tact">
                     <Button Classes="tiny" Command="{Binding Restore}" CommandParameter="{Binding}"
                             IsVisible="{Binding IsLatest}" AutomationProperties.Name="Restore this snapshot">
                       <StackPanel Orientation="Horizontal" Spacing="4">

@@ -270,6 +270,9 @@ public sealed class MatrixPlace(CloudTarget target, CloudStatus? status, DateTim
 
     public string Kind => Places.Kind(Target);
 
+    /// <summary>A cloud drive through rclone, not a folder or a NAS share.</summary>
+    public bool IsRemote => Target.Kind == CloudKind.Rclone;
+
     public bool IsFailed => status?.Error is not null;
 
     public bool IsSynced => !IsFailed && Cells.All(c => c.IsSynced || c.State.Cell == SyncCell.Empty) && status?.LastSuccess is not null;
