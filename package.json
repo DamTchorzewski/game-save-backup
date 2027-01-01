@@ -26,10 +26,10 @@
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "git-cliff": "^2.14.2",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.2",
+    "lint-staged": "^17.7.1",
     "prettier": "^3.10.1"
   },
   "packageManager": "pnpm@11.18.0"
